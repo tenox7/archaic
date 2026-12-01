@@ -16,8 +16,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
   Elsewhere: `archaic HOST:8080`, or set `WRP` to `HOST:8080`.
 - The TT's screen in high resolution is 1280 x 960 with 1 bit (mono): the pictures are ABM, dithered to black and white.
   The picture test chose ABM (148 ms, ABM3 5.2 s).
-- `screenshots/hatari-asv.png`: the TT's screen, Archaic at 1240 x 920 (`archaic =1240x920+16+16`), Wikipedia's Atari TT030 article
-  (WRP 4.14.5 in Docker on the Mac).
+- `screenshots/hatari-asv.png`: Hatari's window, with WISH 2, xterms (`uname -a`, `top`), xload and Archaic v0.14
+  with www.atari-forum.com.
 
 ## Building on ASV
 

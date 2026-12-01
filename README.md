@@ -54,7 +54,7 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 
 ![Archaic in Hatari: NetBSD 6.1.4 with X11 on an Atari TT030, mono 1280x960, showing Reddit](screenshots/hatari-netbsd.png)
 
-![Archaic in Hatari: Atari System V 1.1-06 (UNIX System V Release 4.0) with X11 on an Atari TT030, mono 1280x960, showing Wikipedia](screenshots/hatari-asv.png)
+![Archaic in Hatari: Atari System V 1.1-06 (UNIX System V Release 4.0) with X11 on an Atari TT030, mono 1280x960, showing the Atari-Forum](screenshots/hatari-asv.png)
 
 ![Archaic in LEMU (QEMU): A/UX 3.1.1 with the Finder on a Quadra 800, showing Wikipedia in 216 colors](screenshots/lemu-aux.png)
 
