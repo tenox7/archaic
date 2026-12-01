@@ -1,0 +1,12 @@
+# mkaixia64 - build Archaic on AIX 5.1 for Itanium (IA-64) for X11:
+# sh mkaixia64
+# AIX 5.1 for IA-64 has no C compiler of its own: cc is gcc 3.1.1 from
+# the AIX5-IA64 freeware (/opt/freeware/bin, with binutils for its
+# assembler). It defines _AIX and __ia64, so archaic.h names the system
+# aixia64. X11R6 is on the default paths. The network is BSD sockets
+# (nsock.c), in libc.
+PATH=$PATH:/opt/freeware/bin; export PATH
+CC=${CC-gcc}
+$CC -O2 -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 &&
+ls -l archaic

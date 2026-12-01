@@ -146,6 +146,9 @@ extern char ident[];
 #ifdef ps2
 #define SYSID "@(#)Archaic for aixps2"
 #endif
+#ifdef __ia64
+#define SYSID "@(#)Archaic for aixia64"
+#endif
 #endif
 #ifdef ultrix
 #define SYSID "@(#)Archaic for ultrix4"

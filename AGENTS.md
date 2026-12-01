@@ -840,6 +840,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | DG/UX | `__DGUX__` | `dgux` |
 | AIX 3.2 | `_AIX`, `_IBMR2` | `aix3` |
 | AIX PS/2 1.3 | `_AIX`, `ps2` | `aixps2` |
+| AIX 5.1 for Itanium (IA-64) | `_AIX`, `__ia64` | `aixia64` |
 | Ultrix 4 | `ultrix` | `ultrix4` |
 | A/UX 3 | `AUX` (mkaux) | `aux3` |
 | FreeMiNT (Atari, ARAnyM) | `__MINT__` (m68k-atari-mint gcc) | `mint` |
@@ -889,9 +890,9 @@ make test         # sh test/run.sh
 ```
 
 - `make` needs X11 (on macOS: XQuartz in `/opt/X11`). On NetBSD, `make` adds `/usr/X11R7` and its run path (`-Wl,-R`).
-- On AIX 3, AIX PS/2, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX and ASV, `make` (or `gmake`) runs the system's script in `src`
+- On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX and ASV, `make` (or `gmake`) runs the system's script in `src`
   (see each system's file in `ports/`), and moves `archaic` up (on A/UX also `%archaic`). `CC` goes to the scripts that take it
-  (`mkaix`, `mkaixps2`, `mkultrix`): `CC=gcc gmake`. SunOS 3: put `/usr/5bin` (its `uname`) on the PATH.
+  (`mkaix`, `mkaixps2`, `mkaixia64`, `mkultrix`): `CC=gcc gmake`. SunOS 3: put `/usr/5bin` (its `uname`) on the PATH.
 - `make cocoa` needs only the Xcode command line tools.
 - `make sdl` needs SDL 2: `sdl2-config` on the PATH (`brew install sdl2`).
 - `make headless` needs only a C compiler.
@@ -1026,6 +1027,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | DG/UX R4.20 (X11) | [ports/dgux.md](ports/dgux.md) | 86Box |
 | AIX 3.2 (X11) | [ports/aix3.md](ports/aix3.md) | QEMU (LEMU) |
 | AIX PS/2 1.3 (X11) | [ports/aixps2.md](ports/aixps2.md) | QEMU (LEMU) |
+| AIX 5.1 for Itanium (X11) | [ports/aixia64.md](ports/aixia64.md) | QEMU (LEMU) |
 | Ultrix 4 (X11) | [ports/ultrix4.md](ports/ultrix4.md) | gxemul |
 | Mac OS 6 and 7.5 (68k Mac) | [ports/mac.md](ports/mac.md) | Snow |
 | FreeMiNT with GEM (Atari) | [ports/mint.md](ports/mint.md) | ARAnyM |
