@@ -54,6 +54,8 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 
 ![Archaic in Hatari: NetBSD 6.1.4 with X11 on an Atari TT030, mono 1280x960, showing Reddit](screenshots/hatari-netbsd.png)
 
+![Archaic in Hatari: Atari System V 1.1-06 (UNIX System V Release 4.0) with X11 on an Atari TT030, mono 1280x960, showing Wikipedia](screenshots/hatari-asv.png)
+
 ![Archaic in LEMU (QEMU): A/UX 3.1.1 with the Finder on a Quadra 800, showing Wikipedia in 216 colors](screenshots/lemu-aux.png)
 
 ![Archaic in LEMU (QEMU): Windows NT 3.1 on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-nt.png)
@@ -79,6 +81,7 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 | NetBSD 6 and newer on a 68k machine (Atari TT) | X11 | BSD sockets (NetUSBee, EtherNEC) | release: `archaic-netbsdm68k`, or `make` on NetBSD |
 | A/UX 3.1 on a 68k Mac (Quadra) | the A/UX Toolbox (QuickDraw), in color, multitasking | BSD sockets | in the A/UX kit, or build it on A/UX: `sh mkaux` |
 | Dell UNIX System V Release 4.0 (Issue 2.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-dellunix`, or in the Dell UNIX kit |
+| Atari System V 1.1-06 (UNIX System V Release 4.0) on an Atari TT030 | X11 | BSD sockets (Riebl card) | release: `archaic-asv`, or in the ASV disk `asv-ultimate` |
 | Windows NT 3.1 and newer on x86, MIPS and Alpha, NT 3.51 and newer on PowerPC, NT 3.5 and 4.0 on ARM (PINT, the Raspberry Pi) | Win32 (GDI), in color | Winsock | `make nt`: `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`, `archaic-ntarm.exe` |
 | Unix | X11 | BSD sockets | `make` |
 | macOS | Cocoa | BSD sockets | `make cocoa` |

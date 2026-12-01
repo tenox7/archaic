@@ -51,7 +51,8 @@ extern char ident[];
  * __DGUX__ DG/UX, _AIX AIX and __MINT__ FreeMiNT (ARAnyM's slirp), also
  * TOS (ATARITOS, mktos's build: Hatari's NetUSBee NAT) (WRP
  * does not run there), _WIN32 Windows NT (QEMU's NAT) and __NetBSD__
- * with __m68k__ NetBSD on the Atari TT (Hatari's NetUSBee NAT). AUX
+ * with __m68k__ NetBSD on the Atari TT (Hatari's NetUSBee NAT), ASV
+ * (mkasv's build) Atari System V on the TT (Hatari's Riebl NAT). AUX
  * (mkaux's build) is A/UX: in the A/UX kit, QEMU's NAT has the host at
  * 192.168.1.10, as in the Dell UNIX kit (DELLUNIX, mkdellunix's build). */
 #ifndef DEFURL
@@ -83,6 +84,9 @@ extern char ident[];
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
 #if defined(__NetBSD__) && defined(__m68k__)
+#define DEFURL "http://10.0.2.2:8080/"
+#endif
+#ifdef ASV
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
 #ifdef AUX
@@ -158,6 +162,9 @@ extern char ident[];
 #endif
 #ifdef DELLUNIX
 #define SYSID "@(#)Archaic for dellunix"
+#endif
+#ifdef ASV
+#define SYSID "@(#)Archaic for asv"
 #endif
 /* NetBSD on any 68k machine (Atari, Amiga, Mac, HP 300, Sun-3 ...):
  * one ELF program for all; built on NetBSD 6.1.4 */

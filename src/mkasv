@@ -1,0 +1,11 @@
+# mkasv - build Archaic on Atari System V (ASV) 1.1-06, UNIX System V
+# Release 4.0 on the Atari TT030, for X11: sh mkasv
+# cc is gcc 3.3.6 (in the asv-ultimate disk /usr/bin/cc is gcc 3.3.6, and
+# gcc is in /usr/local/bin). It defines __m68k__ and __svr4__, so -DASV
+# names the system (archaic.h). X11R4 is in /usr/include/X11 and /usr/lib.
+# The network is BSD sockets (nsock.c): in libsocket and libnsl, as on
+# System V Release 4.
+CC=${CC:-cc}
+$CC -O2 -DASV -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 -lsocket -lnsl &&
+ls -l archaic
