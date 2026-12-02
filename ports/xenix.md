@@ -2,13 +2,14 @@
 
 The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in [AGENTS.md](../AGENTS.md).
 
-![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with MGR on a 486 PC, showing Wikipedia](../screenshots/lemu-xenix.png)
+![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with MGR on a 486 PC, showing Wikipedia's MGR article](../screenshots/lemu-xenix.png)
 
 ## Running on SCO XENIX
 
 - **SCO XENIX System V 2.3.4** for the 386 with **MGR**, Bellcore's window system, in QEMU (LEMU, `-M isapc`, a 486).
   The user's VM (`~/VM/SCOXenix234`), not a kit yet. MGR there is the XENIX 386 port of 1990, with our patches: the Microsoft mouse, bigger screens (see the VM's README).
-- No release binary yet. Build it on XENIX: see Building on SCO XENIX. `SYSID` is `xenix386`.
+- Release binary: `archaic-xenix386`. Copy it with rcp or ftp as `/usr/local/bin/archaic`, then `chmod 755 /usr/local/bin/archaic`.
+  Or build it on XENIX: see Building on SCO XENIX. `SYSID` is `xenix386`.
 - Start MGR on the console: `startmgr` (1280 x 1024). In an MGR window, type `archaic`.
   `archaic =WxH+X+Y` first makes the window W x H inside, at X, Y.
 - Archaic draws in the window it runs in. **Ctrl-Q** quits: the window gets back its text, size and place.
