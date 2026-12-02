@@ -94,6 +94,7 @@ An MGR window is a terminal: Archaic talks to MGR with escape codes on its stand
   (`put_window.c`, W_TEXT). That breaks MGR's heap, and MGR hangs.
   So each row Archaic sends ends in a byte of padding (the width is 8 mod 16), and it sends n - 1 bytes:
   the 0 lands in the last row's padding.
+  The XENIX VM's MGR has the fix since 2026-12-02 (osarchive `xenixmgr-msmouse`). Archaic keeps the padding for other MGRs.
 - MGR's default raster op is BIT_SET (15): Archaic sets the op before each kind of drawing.
 - The events: button 1 (MGR's right button) down `\001d x y`, up `\001u x y`; button 2 (middle) `\001m`, `\001v`;
   reshape `\001s` (then Archaic asks G_COORDS again); redraw `\001r` (Archaic sends all its pixels again).
