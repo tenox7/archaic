@@ -17,8 +17,15 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
+#ifdef M_XENIX
+/* XENIX: Xlib.h has sys/types.h, which fails a second time; struct
+ * timeval is in sys/select.h; no gettimeofday() (ftime instead) */
+#include <sys/select.h>
+#include <sys/timeb.h>
+#else
 #include <sys/types.h>
 #include <sys/time.h>
+#endif
 #ifdef _AIX
 #include <sys/select.h>	/* AIX 3: fd_set is here */
 #endif
@@ -430,10 +437,17 @@ int g_fd()
 /* a clock in milliseconds (for the spinner) */
 long g_ms()
 {
+#ifdef M_XENIX
+	static struct timeb tb;
+
+	ftime(&tb);
+	return ((long)tb.time % 1000000L) * 1000L + tb.millitm;
+#else
 	struct timeval tv;
 
 	gettimeofday(&tv, (struct timezone *)0);
 	return (tv.tv_sec % 1000000L) * 1000L + tv.tv_usec / 1000;
+#endif
 }
 
 int g_event(e, wait)

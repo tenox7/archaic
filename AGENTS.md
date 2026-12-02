@@ -32,7 +32,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/update.c` | updates: asks WRP for a newer Archaic, and puts it in the place of the program (see Updates) |
 | `src/x10.c` | display for X10 (Idris) |
 | `src/nidris.c` | network for Idris: TCP through netd |
-| `src/x11.c` | display for X11 (Unix, HP-UX, DG/UX, AIX, Ultrix, macOS with XQuartz) |
+| `src/x11.c` | display for X11 (Unix, HP-UX, DG/UX, AIX, Ultrix, SCO XENIX, macOS with XQuartz) |
 | `src/cocoa.m` | display for macOS: a Cocoa window |
 | `src/sdl.c` | display for SDL 2 (macOS, Linux, Windows ...) |
 | `src/headless.c` | display with no window, for tests and automation: commands on standard input, screenshots |
@@ -70,6 +70,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/mkaux`, `auxrsrc.r` | A/UX 3 script: compile and link with A/UX's cc and the A/UX Toolbox (libmac), for `mac.c` and `nsock.c`. `auxrsrc.r`: the SIZE resource, which `rez` puts in `%archaic`, the resource file next to the program |
 | `src/mgr.c` | display for MGR (Bellcore), as on SCO XENIX: escape codes on the window's tty, bitmaps of 1 bit a pixel. It keeps the window's pixels and sends only what changed (see `ports/xenix.md`) |
 | `src/mkxenix` | SCO XENIX 386 script: compile and link with XENIX's cc, for MGR (`mgr.c`, `nsock.c`): each file in a cc of its own, 2 s apart |
+| `src/mkxenix11` | SCO XENIX 386 script: as `mkxenix`, for X11 (`x11.c`, `nsock.c`): X11R4 with X386. `make xenix11` runs it |
 | `tools/idris.py` | host tool: run commands in Idris over telnet, serve files |
 | `tools/hget.c` | Idris tool: download one file over HTTP (through netd) |
 | `tools/slowline.py` | host tool: a TCP proxy that is a slow line (bytes a second), to try Archaic on a slow line with WRP |
@@ -855,7 +856,8 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | Dell UNIX System V Release 4.0 (Intel) | `DELLUNIX` (mkdellunix) | `dellunix` |
 | UnixWare 1.0 (System V Release 4.2, Intel) | `UNIXWARE1` (mkunixware1) | `unixware1` |
 | Atari System V (ASV) on the Atari TT | `ASV` (mkasv) | `asv` |
-| SCO XENIX 386 2.3.4 | `M_XENIX` | `xenix386` |
+| SCO XENIX 386 2.3.4 with MGR | `M_XENIX` | `xenix386` |
+| SCO XENIX 386 2.3.4 with X11 | `M_XENIX`, `XENIX11` (mkxenix11) | `xenix386x11` |
 
 A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now). For a new port:
 `cc -DSYSID='"@(#)Archaic for NAME"'`, or a line in `archaic.h`.
@@ -1045,7 +1047,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | Dell UNIX System V Release 4.0 (X11) | [ports/dellunix.md](ports/dellunix.md) | QEMU (LEMU) |
 | UnixWare 1.0 (X11) | [ports/unixware1.md](ports/unixware1.md) | QEMU (LEMU) |
 | Atari System V (ASV) on the Atari TT (X11) | [ports/asv.md](ports/asv.md) | Hatari |
-| SCO XENIX 386 2.3.4 (MGR) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
+| SCO XENIX 386 2.3.4 (MGR, X11) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
 
 The next ports, for old systems with no web browser: [ports/roadmap.md](ports/roadmap.md).
 

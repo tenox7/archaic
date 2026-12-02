@@ -17,7 +17,7 @@
 # Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1, Atari System V and SCO
 # XENIX, make runs the system's script (mkaix, mkaixps2, mkaixia64, mkhpux,
 # mkdgux, mkultrix, mksunview, mkaux, mkdellunix, mkunixware1, mkasv,
-# mkxenix: XENIX's is for MGR, not X11) and moves its archaic
+# mkxenix: XENIX's is for MGR; make xenix11 runs mkxenix11, for X11) and moves its archaic
 # here (on A/UX also %archaic, its resources): their compilers do not know
 # the flags below. SunOS 3 has its uname in /usr/5bin: put it on the
 # PATH. CC is the compiler, also for the scripts that take one (mkaix,
@@ -92,6 +92,10 @@ tos:
 nt:
 	sh src/mknt
 
+# SCO XENIX with X11 (X11R4, X386): make runs mkxenix, for MGR
+xenix11:
+	cd src && sh mkxenix11 && mv archaic ..
+
 # the same, with the address and undefined behaviour sanitizers
 archaic-asan: $(CORE) src/x11.c src/nsock.c $(HDR)
 	$(CC) $(CFLAGS) -g -O1 -fsanitize=address,undefined -o $@ $(CORE) src/x11.c src/nsock.c $(LIBS)
@@ -107,4 +111,4 @@ test: archaic-asan archaic-headless
 clean:
 	rm -rf archaic archaic-asan archaic-asan.dSYM archaic-sdl archaic-cocoa archaic-headless archaic-mint.prg archaic-tos.prg archaic-nt*.exe %archaic src/build-mac
 
-.PHONY: sdl cocoa headless mac mint tos nt knr test clean
+.PHONY: sdl cocoa headless mac mint tos nt xenix11 knr test clean

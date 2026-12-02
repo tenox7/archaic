@@ -4,6 +4,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 
 ![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with MGR on a 486 PC, showing Wikipedia's MGR article](../screenshots/lemu-xenix.png)
 
+![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with X11R4 (X386, twm) at 1280 x 1024, showing Wikipedia's Xenix article](../screenshots/lemu-xenix-x11.png)
+
 ## Running on SCO XENIX
 
 - **SCO XENIX System V 2.3.4** for the 386 with **MGR**, Bellcore's window system, in QEMU (LEMU, `-M isapc`, a 486).
@@ -13,6 +15,9 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 - Start MGR on the console: `startmgr` (1280 x 1024). In an MGR window, type `archaic`.
   `archaic =WxH+X+Y` first makes the window W x H inside, at X, Y.
 - Archaic draws in the window it runs in. **Ctrl-Q** quits: the window gets back its text, size and place.
+- **X11** (since 2026-12-02): X11R4 with the X386 1.1b server, twm. Release binary: `archaic-xenix386x11`.
+  Copy it as `/usr/local/bin/xarchaic` (`archaic` is the MGR one), `chmod 755`. Start X (`startx`), then in an xterm: `xarchaic`.
+  The mouse and keys are X11's (see AGENTS.md). `SYSID` is `xenix386x11`.
 - Archaic looks for WRP at `http://192.168.1.10:8080/`: your computer on the LAN (`run.sh`).
   In QEMU NAT (`runs.sh`) the host is 192.168.1.1: `archaic 192.168.1.1:8080`. Elsewhere: `archaic HOST:8080`.
 
@@ -43,6 +48,9 @@ The VM has the XENIX Development System (`cc`) and SCO TCP/IP 1.1 with its devel
    `archaic` is about 115 KB. The build takes about 30 s: `mkxenix` waits 2 s after each file (see below).
 3. Test: `./archaic -t` (no window, from any shell), then `./archaic` in an MGR window.
 
+For X11: `make xenix11` (or: `cd src; sh mkxenix11`). It needs X11R4's headers and libraries (see X11 below).
+`archaic` is about 165 KB.
+
 ## SCO XENIX: what to know
 
 | Thing | SCO XENIX VM |
@@ -50,6 +58,7 @@ The VM has the XENIX Development System (`cc`) and SCO TCP/IP 1.1 with its devel
 | Computer | a PC in QEMU (LEMU, `-M isapc`): 486, 16 MB |
 | Screen | QEMU's VGA (`-vga std`, Bochs VBE), 1280 x 1024, black and white |
 | Window system | MGR (Bellcore), the XENIX 386 port of 1990, with our patches. The mouse: LEMU's msmouse on COM2 |
+| X11 | X11R4 with X386 1.1b, on QEMU's Cirrus VGA (`-vga cirrus`): 1280 x 1024, 256 colors (PseudoColor) |
 | Network | WD8003E, SCO TCP/IP 1.1 (Lachman STREAMS TCP): BSD sockets in `/lib/386/Slibsocket.a`. LAN: XENIX 192.168.1.86, your computer 192.168.1.10 |
 
 **The compiler and the system**
@@ -73,6 +82,21 @@ The VM has the XENIX Development System (`cc`) and SCO TCP/IP 1.1 with its devel
   (a second connect: `EPROTO`). So on XENIX the connect waits (`BLOCKCONN`), at most `CWAIT` seconds (`alarm()`).
   The window is not drawn meanwhile. The kernel then may print `soreceive: unexpected T_primitive 12`.
 - `select()` fails on a pipe (rsh's standard input): `g_fd()` is -1 when there is no window (`-t`).
+- The connect (an `ioctl()` in Lachman's library) waits or not as the process's last `read()` or `write()` did:
+  after a read on a non-blocking socket (Xlib's), the connect says `EWOULDBLOCK` (errno 90), even on a blocking socket.
+  So `nsock.c` reads 0 bytes from the new socket first. Found with X11; MGR's reads are on a blocking tty.
+
+**X11 (x11.c)**
+
+- X11R4 with X386 1.1b (`mit_tcp_compiled.tgz` on osarchive: compiled on XENIX with gcc, Xlib over SCO TCP/IP).
+  The Cirrus driver for 1280 x 1024 is ours: osarchive `os/xenix/sco/Applications/X11/X386-1.1b-cirrus.tar.lz`.
+- The headers are in `/usr/include/X11`, Xlib is `/lib/386/SlibX11.a`. XENIX's `cc` takes them (no prototypes: no `__STDC__`).
+- `Xlib.h` includes `sys/types.h`, which has no guard: a second one fails. So on XENIX `x11.c` does not include it.
+  `fd_set` is in `sys/types.h`, `struct timeval` in `sys/select.h`.
+- No `gettimeofday()`: `g_ms()` uses `ftime()`.
+- The display is TCP only (no UNIX sockets): `DISPLAY` is `:0` (this host) or `xenix:0`.
+- `-DXENIX11` gives the system name `xenix386x11`: an update never takes the MGR program.
+- X must start on the console screen that you see (`startx` after a console login).
 
 **MGR (mgr.c)**
 
@@ -117,3 +141,9 @@ On a copy of the VM's disk (snap/07), headless, QEMU NAT with the host at 192.16
 - `=700x500+60+60`: the window is reshaped, and back at the end. Reshape in MGR's menu: Archaic draws the new size.
 - `make` on XENIX. No MGR hang or crash.
 - Not tested: the redraw event, a covered window (bury).
+
+X11, on a copy of the VM's disk (snap/08) with `-vga cirrus`, QEMU NAT with the host at 192.168.1.10:
+
+- `make xenix11` on XENIX.
+- At 1280 x 1024, 216 colors: WRP's page, Wikipedia's Xenix article, Page Down, a click on a link (Bell Labs).
+- The system stays up. Not Archaic: the X demo `ico` froze X and the network (cause not known yet).

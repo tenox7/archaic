@@ -87,7 +87,7 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 | A/UX 3.1 on a 68k Mac (Quadra) | the A/UX Toolbox (QuickDraw), in color, multitasking | BSD sockets | in the A/UX kit, or build it on A/UX: `sh mkaux` |
 | Dell UNIX System V Release 4.0 (Issue 2.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-dellunix`, or in the Dell UNIX kit |
 | UnixWare 1.0 (UNIX System V Release 4.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-unixware1` |
-| SCO XENIX 386 2.3.4 on a PC (386, 486) | MGR | BSD sockets (SCO TCP/IP) | release: `archaic-xenix386`, or build it on XENIX: `make` |
+| SCO XENIX 386 2.3.4 on a PC (386, 486) | MGR, X11 | BSD sockets (SCO TCP/IP) | release: `archaic-xenix386` (MGR), `archaic-xenix386x11` (X11), or build it on XENIX: `make`, `make xenix11` |
 | Atari System V 1.1-06 (UNIX System V Release 4.0) on an Atari TT030 | X11 | BSD sockets (Riebl card) | release: `archaic-asv`, or in the ASV disk `asv-ultimate` |
 | Windows NT 3.1 and newer on x86, MIPS and Alpha, NT 3.51 and newer on PowerPC, NT 3.5 and 4.0 on ARM (PINT, the Raspberry Pi) | Win32 (GDI), in color | Winsock | `make nt`: `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`, `archaic-ntarm.exe` |
 | Unix | X11 | BSD sockets | `make` |

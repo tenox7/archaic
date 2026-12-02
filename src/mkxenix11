@@ -1,0 +1,14 @@
+# mkxenix11 - build Archaic on SCO XENIX 386 2.3.4 for X11: sh mkxenix11
+# As mkxenix (MGR), with x11.c: XENIX's cc, -DNOPROTO, each file 2 s
+# apart. -DXENIX11 gives the system its own name, xenix386x11
+# (archaic.h). X11 is X11R4 with the X386 server (mit_tcp_compiled.tgz
+# on osarchive): the headers in /usr/include/X11, Xlib in
+# /lib/386/SlibX11.a, over SCO TCP/IP (/lib/386/Slibsocket.a).
+CC=${CC:-cc}
+for f in main html http gif pic update x11 nsock
+do
+	$CC -O -DNOPROTO -DXENIX11 -c $f.c || exit 1
+	sleep 2
+done
+$CC -o archaic main.o html.o http.o gif.o pic.o update.o x11.o nsock.o /lib/386/SlibX11.a /lib/386/Slibsocket.a -lx &&
+ls -l archaic

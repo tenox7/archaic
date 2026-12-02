@@ -182,6 +182,10 @@ int port;
 		return -1;
 	}
 #ifdef BLOCKCONN
+	/* XENIX's connect (an ioctl) waits or not as the last read or write
+	 * of the process did: after Xlib's read on its non-blocking socket,
+	 * EWOULDBLOCK. A read of 0 bytes on this socket sets it back. */
+	read(s, (char *)&sa, 0);
 	signal(SIGALRM, onalrm);
 	alarm(CWAIT);
 	e = connect(s, (struct sockaddr *)&sa, sizeof sa) < 0 ? errno : 0;

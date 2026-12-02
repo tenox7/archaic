@@ -56,7 +56,7 @@ extern char ident[];
  * (mkaux's build) is A/UX: in the A/UX kit, QEMU's NAT has the host at
  * 192.168.1.10, as in the Dell UNIX kit (DELLUNIX, mkdellunix's build)
  * and on UnixWare 1.0 (UNIXWARE1, mkunixware1's build), and for SCO
- * XENIX (M_XENIX, MGR: mgr.c) on the LAN, as in its VM. */
+ * XENIX (M_XENIX, MGR: mgr.c, or X11: XENIX11) on the LAN, as in its VM. */
 #ifndef DEFURL
 #ifdef _WSLAS
 #define DEFURL "http://10.0.2.2:8080/"
@@ -181,7 +181,11 @@ extern char ident[];
 #define SYSID "@(#)Archaic for asv"
 #endif
 #ifdef M_XENIX
-#define SYSID "@(#)Archaic for xenix386"
+#ifdef XENIX11
+#define SYSID "@(#)Archaic for xenix386x11"	/* mkxenix11: X11 */
+#else
+#define SYSID "@(#)Archaic for xenix386"	/* mkxenix: MGR */
+#endif
 #define NORENAME
 #endif
 /* NetBSD on any 68k machine (Atari, Amiga, Mac, HP 300, Sun-3 ...):
