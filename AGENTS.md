@@ -39,7 +39,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c` and `headless.c`; writes PNG screenshots |
 | `src/font6x13.h` | the X11 6x13 font (public domain), for `fb.c` |
 | `src/candle.h` | Archaic's logo, the candle: 9 frames (no flame, then 8 lit), 1 bit a pixel. Made by `tools/candle.c` |
-| `src/nsock.c` | network for BSD sockets (Unix, macOS, FreeMiNT, A/UX). On A/UX it waits in the Toolbox's `WaitNextEvent` (see `ports/aux3.md`) |
+| `src/nsock.c` | network for BSD sockets (Unix, macOS, FreeMiNT, A/UX, SCO XENIX). On A/UX it waits in the Toolbox's `WaitNextEvent` (see `ports/aux3.md`) |
 | `src/fetch`, `mkinc`, `mk`, `lka` | Idris scripts: get the sources, headers, compile, link |
 | `src/heap.c` | Idris tool: sets how much memory a program file asks for. `lka` links with a copy of the linker that asks for more |
 | `src/unixpc.c` | display for the AT&T UNIX PC (3B1) window system |
@@ -68,6 +68,8 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/nwin.c` | network for Windows NT: Winsock 1.1 (WSOCK32.DLL) |
 | `src/mknt`, `archaic.rc`, `archaic.ico` | Windows NT: build with Microsoft's own SDKs in Docker (the image `tenox7/ntsdk`), on your computer (`make nt`): `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`; ARM (PINT) with the image `tenox7/pint35sdk`: `archaic-ntarm.exe`. `archaic.rc`: the icon |
 | `src/mkaux`, `auxrsrc.r` | A/UX 3 script: compile and link with A/UX's cc and the A/UX Toolbox (libmac), for `mac.c` and `nsock.c`. `auxrsrc.r`: the SIZE resource, which `rez` puts in `%archaic`, the resource file next to the program |
+| `src/mgr.c` | display for MGR (Bellcore), as on SCO XENIX: escape codes on the window's tty, bitmaps of 1 bit a pixel. It keeps the window's pixels and sends only what changed (see `ports/xenix.md`) |
+| `src/mkxenix` | SCO XENIX 386 script: compile and link with XENIX's cc, for MGR (`mgr.c`, `nsock.c`): each file in a cc of its own, 2 s apart |
 | `tools/idris.py` | host tool: run commands in Idris over telnet, serve files |
 | `tools/hget.c` | Idris tool: download one file over HTTP (through netd) |
 | `tools/slowline.py` | host tool: a TCP proxy that is a slow line (bytes a second), to try Archaic on a slow line with WRP |
@@ -548,6 +550,9 @@ its arrows and gray parts step while the button is down, and its box can be drag
 Control and a letter is its control code, as on Unix: Ctrl-U, Ctrl-Q. A keyboard with no Control key
 (the Mac Plus): Cmd-Q quits.
 
+**In MGR (SCO XENIX):** the right button clicks, the middle button scrolls a window (as the right button
+elsewhere). The left button is MGR's own menu. Page Up, Page Down, ↑ ↓, Home and End scroll. See `ports/xenix.md`.
+
 On the 3B1, the help line at the bottom of the screen lists the main keys.
 
 ## Typing into the page
@@ -850,6 +855,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | Dell UNIX System V Release 4.0 (Intel) | `DELLUNIX` (mkdellunix) | `dellunix` |
 | UnixWare 1.0 (System V Release 4.2, Intel) | `UNIXWARE1` (mkunixware1) | `unixware1` |
 | Atari System V (ASV) on the Atari TT | `ASV` (mkasv) | `asv` |
+| SCO XENIX 386 2.3.4 | `M_XENIX` | `xenix386` |
 
 A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now). For a new port:
 `cc -DSYSID='"@(#)Archaic for NAME"'`, or a line in `archaic.h`.
@@ -1039,6 +1045,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | Dell UNIX System V Release 4.0 (X11) | [ports/dellunix.md](ports/dellunix.md) | QEMU (LEMU) |
 | UnixWare 1.0 (X11) | [ports/unixware1.md](ports/unixware1.md) | QEMU (LEMU) |
 | Atari System V (ASV) on the Atari TT (X11) | [ports/asv.md](ports/asv.md) | Hatari |
+| SCO XENIX 386 2.3.4 (MGR) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
 
 The next ports, for old systems with no web browser: [ports/roadmap.md](ports/roadmap.md).
 

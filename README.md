@@ -62,6 +62,8 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 
 ![Archaic in LEMU (QEMU): UnixWare 1.0 with the UnixWare Desktop on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-unixware1.png)
 
+![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with MGR on a 486 PC, showing Wikipedia](screenshots/lemu-xenix.png)
+
 ## Platforms
 
 | System | Window system | Network | Get it |
@@ -85,6 +87,7 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 | A/UX 3.1 on a 68k Mac (Quadra) | the A/UX Toolbox (QuickDraw), in color, multitasking | BSD sockets | in the A/UX kit, or build it on A/UX: `sh mkaux` |
 | Dell UNIX System V Release 4.0 (Issue 2.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-dellunix`, or in the Dell UNIX kit |
 | UnixWare 1.0 (UNIX System V Release 4.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-unixware1` |
+| SCO XENIX 386 2.3.4 on a PC (386, 486) | MGR | BSD sockets (SCO TCP/IP) | build it on XENIX: `make` |
 | Atari System V 1.1-06 (UNIX System V Release 4.0) on an Atari TT030 | X11 | BSD sockets (Riebl card) | release: `archaic-asv`, or in the ASV disk `asv-ultimate` |
 | Windows NT 3.1 and newer on x86, MIPS and Alpha, NT 3.51 and newer on PowerPC, NT 3.5 and 4.0 on ARM (PINT, the Raspberry Pi) | Win32 (GDI), in color | Winsock | `make nt`: `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`, `archaic-ntarm.exe` |
 | Unix | X11 | BSD sockets | `make` |

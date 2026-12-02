@@ -1,0 +1,16 @@
+# mkxenix - build Archaic on SCO XENIX 386 2.3.4 for MGR: sh mkxenix
+# cc is XENIX's (the Development System): no prototypes (-DNOPROTO).
+# It defines M_XENIX, which names the system (archaic.h). The display is
+# MGR (mgr.c), the network BSD sockets (nsock.c) of SCO TCP/IP
+# (Lachman): /lib/386/Slibsocket.a.
+# Each file in a cc of its own, 2 s apart: cc names a static function
+# with the time in seconds after it (text6b0fe4c9), so two files'
+# static text() compiled in the same second clash at the link.
+CC=${CC:-cc}
+for f in main html http gif pic update mgr nsock
+do
+	$CC -O -DNOPROTO -c $f.c || exit 1
+	sleep 2
+done
+$CC -o archaic main.o html.o http.o gif.o pic.o update.o mgr.o nsock.o /lib/386/Slibsocket.a &&
+ls -l archaic

@@ -1,13 +1,18 @@
 /* nsock.c - Archaic's network for BSD sockets (Unix, macOS, Linux,
- * SunOS, HP-UX). An address such as 10.0.2.2 goes through inet_addr()
- * first: SunOS 4's gethostbyname() knows only names. The connect does
- * not hold up the window (FIONBIO): it is drawn while Archaic waits,
- * Esc stops the wait, and after CWAIT seconds Archaic gives up.
+ * SunOS, HP-UX, SCO XENIX). An address such as 10.0.2.2 goes through
+ * inet_addr() first: SunOS 4's gethostbyname() knows only names. The
+ * connect does not hold up the window (FIONBIO): it is drawn while
+ * Archaic waits, Esc stops the wait, and after CWAIT seconds Archaic
+ * gives up (on XENIX the connect waits: see BLOCKCONN).
  * A/UX (AUX, with mac.c): a wait for the network is a wait in the
  * Toolbox's WaitNextEvent (mac_sel), so the Finder and the other Mac
  * programs run meanwhile; select() then only looks, with no wait. */
 #include "archaic.h"
 #include <sys/types.h>
+#ifdef M_XENIX
+#include <sys/types.tcp.h>	/* XENIX's TCP/IP (Lachman): u_short ... */
+#define LAI_TCP			/* and its errno names (errno.h) */
+#endif
 #include <sys/socket.h>
 #include <sys/time.h>
 #ifdef _AIX
@@ -17,6 +22,9 @@
 #include <netinet/in.h>
 #include <netdb.h>
 #include <errno.h>
+#ifdef M_XENIX
+#include <signal.h>		/* alarm() for the connect (BLOCKCONN) */
+#endif
 #ifndef NOUNISTD
 #include <unistd.h>
 #endif
@@ -29,6 +37,12 @@ unsigned long inet_addr();
 extern int errno;
 #endif
 
+#ifdef M_XENIX
+/* netinet/in.h's htons() swaps no bytes unless i386 is defined, and
+ * XENIX's cc defines only M_I386 */
+#undef htons
+#define htons(n) (((n) & 0377) << 8 | ((n) >> 8 & 0377))
+#endif
 #ifndef FD_SET		/* 4.2BSD (SunOS 3): an fd_set of one int, no macros */
 #define FD_ZERO(p) ((p)->fds_bits[0] = 0)
 #define FD_SET(n, p) ((p)->fds_bits[0] |= 1 << (n))
@@ -36,6 +50,20 @@ extern int errno;
 #endif
 
 #define CWAIT 20		/* seconds to wait for a connect */
+
+/* XENIX's TCP/IP (Lachman STREAMS TCP): a connect with FIONBIO says
+ * EWOULDBLOCK, select() then never says it can write, and the socket
+ * never connects (a second connect: EPROTO). So the connect waits, at
+ * most CWAIT seconds (alarm), and the window is not drawn meanwhile. */
+#ifdef M_XENIX
+#define BLOCKCONN
+#endif
+#ifdef BLOCKCONN
+static void onalrm(sig)
+int sig;
+{
+}
+#endif
 
 /* the socket's calls wait for the network (on 0), or not (on 1) */
 static void nbio(s, on)
@@ -153,6 +181,16 @@ int port;
 		scopy(err, "no socket", 60);
 		return -1;
 	}
+#ifdef BLOCKCONN
+	signal(SIGALRM, onalrm);
+	alarm(CWAIT);
+	e = connect(s, (struct sockaddr *)&sa, sizeof sa) < 0 ? errno : 0;
+	alarm(0);
+	if (e == EINTR) {
+		scopy(err, "no answer", 60);
+		e = -1;
+	}
+#else
 	nbio(s, 1);
 	e = 0;
 	if (connect(s, (struct sockaddr *)&sa, sizeof sa) < 0) {
@@ -162,6 +200,7 @@ int port;
 			e = cwait(s, err);
 #endif
 	}
+#endif
 	if (e) {
 		if (e > 0)
 			why(err, e);
