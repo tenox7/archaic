@@ -14,11 +14,11 @@
 # The old systems have a build script of their own, in src. The Idris
 # (Atari ST) build is src/mk, run inside Idris; the AT&T UNIX PC (3B1)
 # build is src/mkunixpc. On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX,
-# Ultrix, SunOS, A/UX, Dell UNIX and Atari System V, make runs the system's
-# script (mkaix, mkaixps2, mkaixia64, mkhpux, mkdgux, mkultrix, mksunview,
-# mkaux, mkdellunix, mkasv) and moves its archaic here (on A/UX
-# also %archaic, its resources): their compilers do not know the flags
-# below. SunOS 3 has its uname in /usr/5bin: put it on the
+# Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1 and Atari System V, make runs
+# the system's script (mkaix, mkaixps2, mkaixia64, mkhpux, mkdgux, mkultrix,
+# mksunview, mkaux, mkdellunix, mkunixware1, mkasv) and moves its archaic
+# here (on A/UX also %archaic, its resources): their compilers do not know
+# the flags below. SunOS 3 has its uname in /usr/5bin: put it on the
 # PATH. CC is the compiler, also for the scripts that take one (mkaix,
 # mkaixps2, mkaixia64, mkultrix): CC=gcc gmake. On NetBSD, X11 is in /usr/X11R7,
 # and the program needs its run path (-R): make does both.
@@ -45,6 +45,7 @@ archaic: $(CORE) src/x11.c src/nsock.c $(HDR)
 	SunOS?[34]*) m=mksunview ;; \
 	A/UX*) m=mkaux ;; \
 	*" 4.0 i386") m=mkdellunix ;; \
+	UNIX_SV" 4.2 i386") m=mkunixware1 ;; \
 	*" 4.0 mc68"*) m=mkasv ;; \
 	NetBSD*) x="-I/usr/X11R7/include -L/usr/X11R7/lib -Wl,-R/usr/X11R7/lib" ;; \
 	esac; \

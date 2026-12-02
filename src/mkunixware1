@@ -1,0 +1,12 @@
+# mkunixware1 - build Archaic on UnixWare 1.0 (UNIX System V Release 4.2,
+# Intel) for X11: sh mkunixware1
+# cc is a System V Release 4 C compiler (/usr/ccs/bin/cc): UnixWare 1's
+# SDK, or the C Compilation System of a later UnixWare. -Xa: ANSI C. It
+# defines only i386 and unix, so -DUNIXWARE1 names the system (archaic.h).
+# X11 is in /usr/X: the libraries come with UnixWare, the headers
+# (/usr/X/include/X11) with the SDK. The network is BSD sockets (nsock.c):
+# in libsocket and libnsl, as on System V Release 4.
+CC=${CC:-cc}
+$CC -Xa -O -DUNIXWARE1 -I/usr/X/include -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -L/usr/X/lib -lX11 -lsocket -lnsl &&
+ls -l archaic

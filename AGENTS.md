@@ -89,7 +89,7 @@ archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] 
 
 | Option | Meaning |
 |---|---|
-| `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS and Windows NT: `10.0.2.2`, A/UX: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
+| `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS and Windows NT: `10.0.2.2`, A/UX and UnixWare 1: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
 | `=WxH+X+Y` | window size and place (also `-g WxH+X+Y`). Default on Idris and SunView: about 9/10 of the screen, in the middle. On the 3B1: 686 x 248 inside a frame; a larger size gets no frame, up to 720 x 288 (`-g 720x288`). On the classic Mac OS and A/UX: the screen under the menu bar (on System 7 and A/UX, less the column of disk icons at the right). On the DMD 5620: the layer as it is (Reshape in the layers menu changes it) |
 | `-a` | also show WRP's M, T and C menus, and send them as they are set |
 | `-c n` | start with pictures of n colors (2 to 256), not as many as the display shows (see Colors). With `-t`: as if the display showed n colors |
@@ -848,6 +848,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | Windows NT on x86, MIPS, Alpha, PowerPC | `_WIN32`, and `_M_IX86`, `_M_MRX000`, `_M_ALPHA`, `_M_PPC` | `ntx86`, `ntmips`, `ntalpha`, `ntppc` |
 | NetBSD on a 68k machine (Atari TT ...) | `__NetBSD__`, `__m68k__` | `netbsdm68k` |
 | Dell UNIX System V Release 4.0 (Intel) | `DELLUNIX` (mkdellunix) | `dellunix` |
+| UnixWare 1.0 (System V Release 4.2, Intel) | `UNIXWARE1` (mkunixware1) | `unixware1` |
 | Atari System V (ASV) on the Atari TT | `ASV` (mkasv) | `asv` |
 
 A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now). For a new port:
@@ -890,7 +891,7 @@ make test         # sh test/run.sh
 ```
 
 - `make` needs X11 (on macOS: XQuartz in `/opt/X11`). On NetBSD, `make` adds `/usr/X11R7` and its run path (`-Wl,-R`).
-- On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX and ASV, `make` (or `gmake`) runs the system's script in `src`
+- On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1 and ASV, `make` (or `gmake`) runs the system's script in `src`
   (see each system's file in `ports/`), and moves `archaic` up (on A/UX also `%archaic`). `CC` goes to the scripts that take it
   (`mkaix`, `mkaixps2`, `mkaixia64`, `mkultrix`): `CC=gcc gmake`. SunOS 3: put `/usr/5bin` (its `uname`) on the PATH.
 - `make cocoa` needs only the Xcode command line tools.
@@ -1036,6 +1037,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | Windows NT 3.1 and newer (x86, MIPS, Alpha, PowerPC) | [ports/nt.md](ports/nt.md) | QEMU (LEMU) |
 | NetBSD/m68k on the Atari TT (X11) | [ports/netbsd.md](ports/netbsd.md) | Hatari |
 | Dell UNIX System V Release 4.0 (X11) | [ports/dellunix.md](ports/dellunix.md) | QEMU (LEMU) |
+| UnixWare 1.0 (X11) | [ports/unixware1.md](ports/unixware1.md) | QEMU (LEMU) |
 | Atari System V (ASV) on the Atari TT (X11) | [ports/asv.md](ports/asv.md) | Hatari |
 
 The next ports, for old systems with no web browser: [ports/roadmap.md](ports/roadmap.md).

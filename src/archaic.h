@@ -54,7 +54,8 @@ extern char ident[];
  * with __m68k__ NetBSD on the Atari TT (Hatari's NetUSBee NAT), ASV
  * (mkasv's build) Atari System V on the TT (Hatari's Riebl NAT). AUX
  * (mkaux's build) is A/UX: in the A/UX kit, QEMU's NAT has the host at
- * 192.168.1.10, as in the Dell UNIX kit (DELLUNIX, mkdellunix's build). */
+ * 192.168.1.10, as in the Dell UNIX kit (DELLUNIX, mkdellunix's build)
+ * and on UnixWare 1.0 (UNIXWARE1, mkunixware1's build). */
 #ifndef DEFURL
 #ifdef _WSLAS
 #define DEFURL "http://10.0.2.2:8080/"
@@ -93,6 +94,9 @@ extern char ident[];
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
 #ifdef DELLUNIX
+#define DEFURL "http://192.168.1.10:8080/"
+#endif
+#ifdef UNIXWARE1
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
 #ifndef DEFURL
@@ -165,6 +169,9 @@ extern char ident[];
 #endif
 #ifdef DELLUNIX
 #define SYSID "@(#)Archaic for dellunix"
+#endif
+#ifdef UNIXWARE1
+#define SYSID "@(#)Archaic for unixware1"
 #endif
 #ifdef ASV
 #define SYSID "@(#)Archaic for asv"
