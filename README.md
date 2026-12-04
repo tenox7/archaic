@@ -64,6 +64,8 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 
 ![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with MGR on a 486 PC, showing Wikipedia's MGR article](screenshots/lemu-xenix.png)
 
+![Archaic in LEMU (QEMU): INTERACTIVE UNIX 2.2 with X11 on a 486 PC and a LaserView Plus screen, showing Wikipedia at 1664 x 1200](screenshots/lemu-isc.png)
+
 ## Platforms
 
 | System | Window system | Network | Get it |
@@ -88,6 +90,7 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 | Dell UNIX System V Release 4.0 (Issue 2.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-dellunix`, or in the Dell UNIX kit |
 | UnixWare 1.0 (UNIX System V Release 4.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-unixware1` |
 | SCO XENIX 386 2.3.4 on a PC (386, 486) | MGR, X11 | BSD sockets (SCO TCP/IP) | release: `archaic-xenix386` (MGR), `archaic-xenix386x11` (X11), or build it on XENIX: `make`, `make xenix11` |
+| INTERACTIVE UNIX 2.2 (System V Release 3.2) on a PC (386, 486) | X11, in color | BSD sockets (ISC TCP/IP) | release: `archaic-isc` |
 | Atari System V 1.1-06 (UNIX System V Release 4.0) on an Atari TT030 | X11 | BSD sockets (Riebl card) | release: `archaic-asv`, or in the ASV disk `asv-ultimate` |
 | Windows NT 3.1 and newer on x86, MIPS and Alpha, NT 3.51 and newer on PowerPC, NT 3.5 and 4.0 on ARM (PINT, the Raspberry Pi) | Win32 (GDI), in color | Winsock | `make nt`: `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`, `archaic-ntarm.exe` |
 | Unix | X11 | BSD sockets | `make` |
@@ -192,8 +195,9 @@ On the old systems, copy the sources in, then:
 | A/UX 3 | `sh mkaux` | A/UX's cc, with the A/UX Toolbox (libmac) |
 | Dell UNIX | `sh mkdellunix` | Dell's cc (`-Xa`) |
 | UnixWare 1.0 | `sh mkunixware1` | USL's cc (`-Xa`) |
+| INTERACTIVE UNIX | `sh mkisc` | ISC's cc |
 
-With the whole repository, `make` runs the right script on AIX, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX and UnixWare 1.
+With the whole repository, `make` runs the right script on AIX, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1 and INTERACTIVE UNIX.
 `CC=gcc make` uses gcc where the script takes it.
 
 Which files to copy and how, the facts of each system, and how to port:

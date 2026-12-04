@@ -29,6 +29,9 @@
 #ifdef _AIX
 #include <sys/select.h>	/* AIX 3: fd_set is here */
 #endif
+#ifdef ISC
+#include <sys/bsdtypes.h>	/* INTERACTIVE UNIX: fd_set is here */
+#endif
 #include <unistd.h>
 
 #ifdef NOPROTO

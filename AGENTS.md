@@ -71,6 +71,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/mgr.c` | display for MGR (Bellcore), as on SCO XENIX: escape codes on the window's tty, bitmaps of 1 bit a pixel. It keeps the window's pixels and sends only what changed (see `ports/xenix.md`) |
 | `src/mkxenix` | SCO XENIX 386 script: compile and link with XENIX's cc, for MGR (`mgr.c`, `nsock.c`): each file in a cc of its own, 2 s apart |
 | `src/mkxenix11` | SCO XENIX 386 script: as `mkxenix`, for X11 (`x11.c`, `nsock.c`): X11R4 with X386. `make xenix11` runs it |
+| `src/mkisc` | INTERACTIVE UNIX script (System V Release 3.2): ISC's cc, X11 (`x11.c`, `nsock.c`): X11R3, Xlib and ISC TCP/IP (`libinet.a`) linked in. `make` runs it |
 | `tools/idris.py` | host tool: run commands in Idris over telnet, serve files |
 | `tools/hget.c` | Idris tool: download one file over HTTP (through netd) |
 | `tools/slowline.py` | host tool: a TCP proxy that is a slow line (bytes a second), to try Archaic on a slow line with WRP |
@@ -92,7 +93,7 @@ archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] 
 
 | Option | Meaning |
 |---|---|
-| `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS and Windows NT: `10.0.2.2`, A/UX and UnixWare 1: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
+| `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS and Windows NT: `10.0.2.2`, A/UX, UnixWare 1 and INTERACTIVE UNIX: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
 | `=WxH+X+Y` | window size and place (also `-g WxH+X+Y`). Default on Idris and SunView: about 9/10 of the screen, in the middle. On the 3B1: 686 x 248 inside a frame; a larger size gets no frame, up to 720 x 288 (`-g 720x288`). On the classic Mac OS and A/UX: the screen under the menu bar (on System 7 and A/UX, less the column of disk icons at the right). On the DMD 5620: the layer as it is (Reshape in the layers menu changes it) |
 | `-a` | also show WRP's M, T and C menus, and send them as they are set |
 | `-c n` | start with pictures of n colors (2 to 256), not as many as the display shows (see Colors). With `-t`: as if the display showed n colors |
@@ -858,6 +859,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | Atari System V (ASV) on the Atari TT | `ASV` (mkasv) | `asv` |
 | SCO XENIX 386 2.3.4 with MGR | `M_XENIX` | `xenix386` |
 | SCO XENIX 386 2.3.4 with X11 | `M_XENIX`, `XENIX11` (mkxenix11) | `xenix386x11` |
+| INTERACTIVE UNIX (System V Release 3.2, Intel) | `ISC` (mkisc) | `isc` |
 
 A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now). For a new port:
 `cc -DSYSID='"@(#)Archaic for NAME"'`, or a line in `archaic.h`.
@@ -899,7 +901,7 @@ make test         # sh test/run.sh
 ```
 
 - `make` needs X11 (on macOS: XQuartz in `/opt/X11`). On NetBSD, `make` adds `/usr/X11R7` and its run path (`-Wl,-R`).
-- On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1 and ASV, `make` (or `gmake`) runs the system's script in `src`
+- On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1, ASV and INTERACTIVE UNIX, `make` (or `gmake`) runs the system's script in `src`
   (see each system's file in `ports/`), and moves `archaic` up (on A/UX also `%archaic`). `CC` goes to the scripts that take it
   (`mkaix`, `mkaixps2`, `mkaixia64`, `mkultrix`): `CC=gcc gmake`. SunOS 3: put `/usr/5bin` (its `uname`) on the PATH.
 - `make cocoa` needs only the Xcode command line tools.
@@ -1048,6 +1050,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | UnixWare 1.0 (X11) | [ports/unixware1.md](ports/unixware1.md) | QEMU (LEMU) |
 | Atari System V (ASV) on the Atari TT (X11) | [ports/asv.md](ports/asv.md) | Hatari |
 | SCO XENIX 386 2.3.4 (MGR, X11) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
+| INTERACTIVE UNIX 2.2 (X11) | [ports/isc.md](ports/isc.md) | QEMU (LEMU) |
 
 The next ports, for old systems with no web browser: [ports/roadmap.md](ports/roadmap.md).
 

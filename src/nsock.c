@@ -22,6 +22,9 @@
 #include <netinet/in.h>
 #include <netdb.h>
 #include <errno.h>
+#ifdef ISC
+#include <net/errno.h>	/* INTERACTIVE UNIX: the network's errno names */
+#endif
 #ifdef M_XENIX
 #include <signal.h>		/* alarm() for the connect (BLOCKCONN) */
 #endif

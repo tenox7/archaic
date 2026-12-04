@@ -1,0 +1,15 @@
+# mkisc - build Archaic on INTERACTIVE UNIX (ISC 386/ix, System V
+# Release 3.2) for X11: sh mkisc
+# cc is ISC's pcc (SDS), pre-ANSI: -DNOPROTO. It defines only i386 and
+# unix, so -DISC names the system (archaic.h). X11 is INTERACTIVE X11
+# 1.1 (X11R3): /usr/include/X11, Xlib in /usr/lib/libX11.a. The
+# network is ISC TCP/IP 1.2: BSD sockets, select() and gettimeofday() in
+# /usr/lib/libinet.a; fd_set is in sys/bsdtypes.h. Static libraries, so
+# the program needs no shared X library.
+CC=${CC:-cc}
+for f in main html http gif pic update x11 nsock
+do
+	$CC -O -DNOPROTO -DISC -c $f.c || exit 1
+done
+$CC -o archaic main.o html.o http.o gif.o pic.o update.o x11.o nsock.o -lX11 -linet &&
+ls -l archaic
