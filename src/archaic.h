@@ -191,7 +191,11 @@ extern char ident[];
 #ifdef XENIX11
 #define SYSID "@(#)Archaic for xenix386x11"	/* mkxenix11: X11 */
 #else
+#ifdef XENIXCGI
+#define SYSID "@(#)Archaic for xenix386cgi"	/* mkxenixcgi: SCO CGI */
+#else
 #define SYSID "@(#)Archaic for xenix386"	/* mkxenix: MGR */
+#endif
 #endif
 #define NORENAME
 #endif

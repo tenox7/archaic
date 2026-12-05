@@ -36,7 +36,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/cocoa.m` | display for macOS: a Cocoa window |
 | `src/sdl.c` | display for SDL 2 (macOS, Linux, Windows ...) |
 | `src/headless.c` | display with no window, for tests and automation: commands on standard input, screenshots |
-| `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c` and `headless.c`; writes PNG screenshots |
+| `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c`, `cgi.c` and `headless.c`; writes PNG screenshots. `FB_OWNCOPY`: the display has its own `g_copy` (`cgi.c`) |
 | `src/font6x13.h` | the X11 6x13 font (public domain), for `fb.c` |
 | `src/candle.h` | Archaic's logo, the candle: 9 frames (no flame, then 8 lit), 1 bit a pixel. Made by `tools/candle.c` |
 | `src/nsock.c` | network for BSD sockets (Unix, macOS, FreeMiNT, A/UX, SCO XENIX). On A/UX it waits in the Toolbox's `WaitNextEvent` (see `ports/aux3.md`) |
@@ -71,6 +71,8 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/mgr.c` | display for MGR (Bellcore), as on SCO XENIX: escape codes on the window's tty, bitmaps of 1 bit a pixel. It keeps the window's pixels and sends only what changed (see `ports/xenix.md`) |
 | `src/mkxenix` | SCO XENIX 386 script: compile and link with XENIX's cc, for MGR (`mgr.c`, `nsock.c`): each file in a cc of its own, 2 s apart |
 | `src/mkxenix11` | SCO XENIX 386 script: as `mkxenix`, for X11 (`x11.c`, `nsock.c`): X11R4 with X386. `make xenix11` runs it |
+| `src/cgi.c` | display for SCO CGI on SCO XENIX: the console's screen in graphics, through CGI's driver (`vga16`), with `fb.c`'s screen in memory. It reads the keys and the serial mouse itself (see `ports/xenix.md`) |
+| `src/mkxenixcgi` | SCO XENIX 386 script: as `mkxenix`, for SCO CGI (`cgi.c`, `fb.c`, `nsock.c`, `-lccgi`). `make xenixcgi` runs it |
 | `src/mkisc` | INTERACTIVE UNIX script (System V Release 3.2): ISC's cc, X11 (`x11.c`, `nsock.c`): X11R3, Xlib and ISC TCP/IP (`libinet.a`) linked in. `make` runs it |
 | `tools/idris.py` | host tool: run commands in Idris over telnet, serve files |
 | `tools/hget.c` | Idris tool: download one file over HTTP (through netd) |
@@ -203,6 +205,7 @@ The first status line says what it found, like `Archaic 0.10, millions of colors
 | Mac OS 6 and 7.5 | the main screen's depth, as set in Monitors: 2, 4, 16 or 256; millions with 16 or 32 bits. A Mac with no Color QuickDraw: black and white |
 | GEM on TOS (`tos.c`) | 1 plane (ST high, TT high) and ST medium's 4 colors: black and white. 16 and 256 colors (ST low, TT, Falcon, a card in 8 bits): 16 or 256. 15 to 32 bits (the Falcon's true color, cards): millions |
 | Windows NT (`ntwin.c`) | the screen's bits for a pixel: 2, 16, 256 (a palette: see `ports/nt.md`), 65536, millions |
+| SCO CGI on XENIX (`cgi.c`) | CGI's driver: `vga16` 16 (the VGA's 16 colors), `vga256` 256 (the 216 web colors), `vgabw` black and white |
 | `archaic-headless` | millions, like SDL (`-c 2` for black and white). `ARCHAIC_COLORS=N`: as a display of N colors (for the tests) |
 
 On a display with colors:
@@ -555,6 +558,8 @@ Control and a letter is its control code, as on Unix: Ctrl-U, Ctrl-Q. A keyboard
 **In MGR (SCO XENIX):** the right button clicks, the middle button scrolls a window (as the right button
 elsewhere). The left button is MGR's own menu. Page Up, Page Down, ↑ ↓, Home and End scroll. See `ports/xenix.md`.
 
+**With SCO CGI (SCO XENIX's console):** the left button clicks, the right button scrolls a window. The keys as in MGR.
+
 On the 3B1, the help line at the bottom of the screen lists the main keys.
 
 ## Typing into the page
@@ -859,6 +864,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | Atari System V (ASV) on the Atari TT | `ASV` (mkasv) | `asv` |
 | SCO XENIX 386 2.3.4 with MGR | `M_XENIX` | `xenix386` |
 | SCO XENIX 386 2.3.4 with X11 | `M_XENIX`, `XENIX11` (mkxenix11) | `xenix386x11` |
+| SCO XENIX 386 2.3.4 with SCO CGI | `M_XENIX`, `XENIXCGI` (mkxenixcgi) | `xenix386cgi` |
 | INTERACTIVE UNIX (System V Release 3.2, Intel) | `ISC` (mkisc) | `isc` |
 
 A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now). For a new port:
@@ -1049,7 +1055,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | Dell UNIX System V Release 4.0 (X11) | [ports/dellunix.md](ports/dellunix.md) | QEMU (LEMU) |
 | UnixWare 1.0 (X11) | [ports/unixware1.md](ports/unixware1.md) | QEMU (LEMU) |
 | Atari System V (ASV) on the Atari TT (X11) | [ports/asv.md](ports/asv.md) | Hatari |
-| SCO XENIX 386 2.3.4 (MGR, X11) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
+| SCO XENIX 386 2.3.4 (MGR, X11, SCO CGI) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
 | INTERACTIVE UNIX 2.2 (X11) | [ports/isc.md](ports/isc.md) | QEMU (LEMU) |
 
 The next ports, for old systems with no web browser: [ports/roadmap.md](ports/roadmap.md).

@@ -6,6 +6,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 
 ![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with X11R4 (X386, twm) at 1280 x 1024, showing Wikipedia's Xenix article](../screenshots/lemu-xenix-x11.png)
 
+![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 on the console with SCO CGI (vga16: 640 x 480, 16 colors), showing Wikipedia's Santa Cruz Operation article](../screenshots/lemu-xenix-cgi.png)
+
 ## Running on SCO XENIX
 
 - **SCO XENIX System V 2.3.4** for the 386 with **MGR**, Bellcore's window system, in QEMU (LEMU, `-M isapc`, a 486).
@@ -18,6 +20,12 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 - **X11** (since 2026-12-02): X11R4 with the X386 1.1b server, twm. Release binary: `archaic-xenix386x11`.
   Copy it as `/usr/local/bin/xarchaic` (`archaic` is the MGR one), `chmod 755`. Start X (`startx`), then in an xterm: `xarchaic`.
   The mouse and keys are X11's (see AGENTS.md). `SYSID` is `xenix386x11`.
+- **SCO CGI** (since 2026-12-05): the console's screen in graphics, with SCO's CGI 1.1 (1989). No window system.
+  Build it on XENIX: `make xenixcgi`. Run it on the console (not in MGR, X11 or rsh): `archaic`. `SYSID` is `xenix386cgi`.
+  `CGIDISP` names CGI's driver: `vga16` (the default: 640 x 480, 16 colors), `vgabw` (640 x 480, black and white),
+  `vga256` (320 x 200, 256 colors). `CGIPATH` is `/usr/lib/cgi` by default.
+  The mouse: the serial mouse on `/dev/tty2a` (COM2, LEMU's msmouse), or the tty in `CGIMOUSE`.
+  The left button clicks, the right button scrolls a window. The keys as in MGR. **Ctrl-Q** quits: the console is text again.
 - Archaic looks for WRP at `http://192.168.1.10:8080/`: your computer on the LAN (`run.sh`).
   In QEMU NAT (`runs.sh`) the host is 192.168.1.1: `archaic 192.168.1.1:8080`. Elsewhere: `archaic HOST:8080`.
 
@@ -51,6 +59,9 @@ The VM has the XENIX Development System (`cc`) and SCO TCP/IP 1.1 with its devel
 For X11: `make xenix11` (or: `cd src; sh mkxenix11`). It needs X11R4's headers and libraries (see X11 below).
 `archaic` is about 165 KB.
 
+For SCO CGI: `make xenixcgi` (or: `cd src; sh mkxenixcgi`). It needs CGI's library (`/usr/lib/386/Slibccgi.a`, from CGI's development disks).
+`archaic` is about 135 KB.
+
 ## SCO XENIX: what to know
 
 | Thing | SCO XENIX VM |
@@ -59,6 +70,7 @@ For X11: `make xenix11` (or: `cd src; sh mkxenix11`). It needs X11R4's headers a
 | Screen | QEMU's VGA (`-vga std`, Bochs VBE), 1280 x 1024, black and white |
 | Window system | MGR (Bellcore), the XENIX 386 port of 1990, with our patches. The mouse: LEMU's msmouse on COM2 |
 | X11 | X11R4 with X386 1.1b, on QEMU's Cirrus VGA (`-vga cirrus`): 1280 x 1024, 256 colors (PseudoColor) |
+| SCO CGI | CGI 1.1.0d (1989): the library and the drivers in `/usr/lib/cgi`. `vga16` uses the VGA's 640 x 480 in 16 colors (any VGA, the Cirrus too) |
 | Network | WD8003E, SCO TCP/IP 1.1 (Lachman STREAMS TCP): BSD sockets in `/lib/386/Slibsocket.a`. LAN: XENIX 192.168.1.86, your computer 192.168.1.10 |
 
 **The compiler and the system**
@@ -132,6 +144,31 @@ An MGR window is a terminal: Archaic talks to MGR with escape codes on its stand
 - Never start a test program from rsh on an MGR window's tty (`/dev/ttypN`): at rsh's end the hangup kills the window's processes, and MGR hung.
   Type the command into the window (in the VM: lemu `type-text`).
 
+**SCO CGI (cgi.c)**
+
+CGI is a library (`-lccgi`) and a program for each device, its driver (`/usr/lib/cgi/vga16` ...).
+`v_opnwk` starts the driver that `CGIDISP` names, and talks to it through shared memory and a pipe.
+The driver puts the console's screen in graphics. It wants standard output to be a tty (the console).
+
+| What | How |
+|---|---|
+| Open | `v_opnwk` with mode 2 (device units: pixels). `work_in[11]` to `[18]` is the name of the variable that names the driver: `CGIDISP ` |
+| Places | they count up from the bottom of the screen: y 0 is the bottom row |
+| Pixels | `vb_pixels`: a byte (a pen) for each pixel. The origin is the picture's bottom left, and its first row is the bottom one. Archaic draws into `fb.c`'s screen in memory and sends the part that changed, in bands of 64 KB at most. A full screen (640 x 480) takes about 150 ms in LEMU |
+| Colors | `vs_color` sets the pens: 16, the VGA's (CGA's) 16 colors; 256 (`vga256`), the 216 web colors; 2, black and white. Each pixel gets the nearest pen (a table of 4096 colors). WRP's C is then 16d, 216n or 2 |
+| A scroll | `vcp_bitmap` copies the screen's pixels (bitmap 0, from `vqd_bitmap`) to another place on the screen. Copies that overlap are right, up and down. `fb.c`'s `g_copy` is left out (`-DFB_OWNCOPY`) |
+| The pointer | CGI's arrow: `vsg_cursor` 1, `v_dspcur` (its tip at the place), `v_rmcur`. Archaic takes it away while it draws |
+
+- CGI's own input (`vsm_locator`, `vsm_string`) needs XENIX's event driver (`/dev/event`, from `mkdev mouse` and a new kernel).
+  The VM has none. So Archaic reads the keys itself (the console, raw, as in MGR) and the serial mouse:
+  Microsoft's protocol at 1200 baud, 7 bits. LEMU's msmouse adds a fourth byte for the middle button (0x20).
+  At open the mouse sends its name (`M3` and a Plug and Play ID): Archaic waits 1/2 s, then throws it away.
+- `v_opnwk` makes the console raw, and `v_clswk` sets back the modes it found.
+  So Archaic keeps the console's modes from before `v_opnwk`, and sets them back after `v_clswk`.
+  (Kept after `v_opnwk`, they left the console raw and with no echo after Archaic.)
+- XENIX's `cc` is Microsoft's: `near` is a keyword, and a system header defines `CGA`.
+- Not with MGR or X11 at the same time: they read the same mouse.
+
 ## Tests (2026-12-02)
 
 On a copy of the VM's disk (snap/07), headless, QEMU NAT with the host at 192.168.1.10:
@@ -147,3 +184,11 @@ X11, on a copy of the VM's disk (snap/08) with `-vga cirrus`, QEMU NAT with the 
 - `make xenix11` on XENIX.
 - At 1280 x 1024, 216 colors: WRP's page, Wikipedia's Xenix article, Page Down, a click on a link (Bell Labs).
 - The system stays up. Not Archaic: the X demo `ico` froze X and the network (cause not known yet).
+
+SCO CGI (2026-12-05), on the VM itself (bridged on the LAN; the test wrote only in `/u/tmp/cgi`), WRP on the Mac at 192.168.1.10:
+
+- `make xenixcgi` on XENIX.
+- `vga16`: WRP's page; Wikipedia's Xenix, Bochs and Santa Cruz Operation articles. Clicks on the address box and on links,
+  ↑ and ↓ (`vcp_bitmap` both ways), the right button, a drag of the scroll bar's knob, Ctrl-Q: the console is text again, with its modes.
+- `vgabw`: WRP's page in black and white (C 2c). `vga256`: 320 x 200, C 216n.
+- Not tested: `ega`, `hercules`, the middle button in Archaic, a mouse on another port.

@@ -102,7 +102,9 @@ int x, y, w, h, c;
 	}
 }
 
-/* x, y, w, h moved dy rows down (up if dy < 0), the part on the screen */
+/* x, y, w, h moved dy rows down (up if dy < 0), the part on the screen.
+ * FB_OWNCOPY: the display has its own (cgi.c moves the screen too) */
+#ifndef FB_OWNCOPY
 int g_copy(x, y, w, h, dy)
 int x, y, w, h, dy;
 {
@@ -137,6 +139,7 @@ int x, y, w, h, dy;
 	}
 	return 1;
 }
+#endif
 
 void g_invert(x, y, w, h)
 int x, y, w, h;

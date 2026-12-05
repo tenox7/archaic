@@ -1,0 +1,15 @@
+# mkxenixcgi - build Archaic on SCO XENIX 386 2.3.4 for SCO CGI (the
+# console's screen in graphics): sh mkxenixcgi
+# As mkxenix (XENIX's cc, each file 2 s apart), with cgi.c and fb.c in
+# place of mgr.c, and CGI's library (/usr/lib/386/Slibccgi.a), -lx for
+# nap(). XENIXCGI gives the system name xenix386cgi; FB_OWNCOPY leaves
+# out fb.c's g_copy (cgi.c's moves the screen too).
+CC=${CC:-cc}
+for f in main html http gif pic update cgi fb nsock
+do
+	$CC -O -DNOPROTO -DXENIXCGI -DFB_OWNCOPY -c $f.c || exit 1
+	sleep 2
+done
+$CC -o archaic main.o html.o http.o gif.o pic.o update.o cgi.o fb.o \
+	nsock.o /lib/386/Slibsocket.a -lccgi -lx &&
+ls -l archaic

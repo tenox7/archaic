@@ -18,7 +18,7 @@
 # and INTERACTIVE UNIX, make runs the system's script (mkaix, mkaixps2,
 # mkaixia64, mkhpux, mkdgux, mkultrix, mksunview, mkaux, mkdellunix,
 # mkunixware1, mkasv, mkxenix: XENIX's is for MGR; make xenix11 runs
-# mkxenix11, for X11; mkisc: INTERACTIVE UNIX's uname -s is the node
+# mkxenix11, for X11, make xenixcgi mkxenixcgi, for SCO CGI; mkisc: INTERACTIVE UNIX's uname -s is the node
 # name, so 3.2 on i386 with ISC's /usr/lib/libinet.a) and moves its archaic
 # here (on A/UX also %archaic, its resources): their compilers do not know
 # the flags below. SunOS 3 has its uname in /usr/5bin: put it on the
@@ -99,6 +99,10 @@ nt:
 xenix11:
 	cd src && sh mkxenix11 && mv archaic ..
 
+# SCO XENIX with SCO CGI (the console's screen in graphics)
+xenixcgi:
+	cd src && sh mkxenixcgi && mv archaic ..
+
 # the same, with the address and undefined behaviour sanitizers
 archaic-asan: $(CORE) src/x11.c src/nsock.c $(HDR)
 	$(CC) $(CFLAGS) -g -O1 -fsanitize=address,undefined -o $@ $(CORE) src/x11.c src/nsock.c $(LIBS)
@@ -114,4 +118,4 @@ test: archaic-asan archaic-headless
 clean:
 	rm -rf archaic archaic-asan archaic-asan.dSYM archaic-sdl archaic-cocoa archaic-headless archaic-mint.prg archaic-tos.prg archaic-nt*.exe %archaic src/build-mac
 
-.PHONY: sdl cocoa headless mac mint tos nt xenix11 knr test clean
+.PHONY: sdl cocoa headless mac mint tos nt xenix11 xenixcgi knr test clean
