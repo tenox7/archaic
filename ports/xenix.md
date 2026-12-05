@@ -21,7 +21,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
   Copy it as `/usr/local/bin/xarchaic` (`archaic` is the MGR one), `chmod 755`. Start X (`startx`), then in an xterm: `xarchaic`.
   The mouse and keys are X11's (see AGENTS.md). `SYSID` is `xenix386x11`.
 - **SCO CGI** (since 2026-12-05): the console's screen in graphics, with SCO's CGI 1.1 (1989). No window system.
-  Build it on XENIX: `make xenixcgi`. Run it on the console (not in MGR, X11 or rsh): `archaic`. `SYSID` is `xenix386cgi`.
+  Release binary: `archaic-xenix386cgi`. Copy it as `/usr/local/bin/cgiarchaic`, `chmod 755`. Or build it on XENIX: `make xenixcgi`.
+  Run it on the console (not in MGR, X11 or rsh): `cgiarchaic`. `SYSID` is `xenix386cgi`.
   `CGIDISP` names CGI's driver: `vga16` (the default: 640 x 480, 16 colors), `vgabw` (640 x 480, black and white),
   `vga256` (320 x 200, 256 colors). `CGIPATH` is `/usr/lib/cgi` by default.
   The mouse: the serial mouse on `/dev/tty2a` (COM2, LEMU's msmouse), or the tty in `CGIMOUSE`.
