@@ -64,6 +64,8 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 
 ![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with MGR on a 486 PC, showing Wikipedia's MGR article](screenshots/lemu-xenix.png)
 
+![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 on the console with SCO CGI on a 486 PC, VGA 640x480 in 16 colors, showing Wikipedia's SCO article](screenshots/lemu-xenix-cgi.png)
+
 ![Archaic in LEMU (QEMU): INTERACTIVE UNIX 2.2 with X11 on a 486 PC and a LaserView Plus screen, showing Wikipedia at 1664 x 1200](screenshots/lemu-isc.png)
 
 ## Platforms
