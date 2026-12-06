@@ -231,7 +231,8 @@ static char acc[100];		/* http_accept, as setaccept() makes it */
 #define NTRY 2			/* pictures of a kind before it is judged, */
 #define NTRYMAX 6		/*  and at most, with a clock too coarse to tell */
 #define GAP0 8			/* pictures until the other kind is tried */
-#define GAPMAX 64		/*  again: twice as many each time, up to this */
+#define GAPMAX 256		/*  again: twice as many each time, up to this; */
+#define GAPCLEAR 64		/*  at least this when it took 2 times as long */
 typedef struct choice {
 	int small;		/* Archaic asks for 1: the small kind, 0: the fast one */
 	long t[2];		/* ms its pictures took, asked for as [0] fast, [1] small, */
@@ -242,12 +243,15 @@ typedef struct choice {
 	int gap;		/* how many that was the last time */
 } Choice;
 static Choice chs[2];		/* [0] black and white, [1] colors */
+static int ahead;		/* the picture asked for is not drawn while it
+				 * comes (a slice ahead, the test): see askkind() */
 /* the two kinds' names for the user: [black and white or colors][kind] */
 static char *kindname[2][2] = { { "ABM", "ABM3" }, { "AB8", "GIF or AB8" } };
 /* The picture test: at its start Archaic gets a test picture from WRP in
  * each kind, and times them (pictest()). WRP's log gets a note of what
  * the test and the trials do (http_note). */
 static int ptest = 3;		/* the test is still to do: tries left */
+static int intest, tstop;	/* it runs; a scroll stopped it */
 static int wrptest;		/* this WRP has the test: it takes a note alone */
 static char pnote[220];		/* the note that waits */
 static int notenow;		/* send it after this picture */
@@ -2209,6 +2213,8 @@ int x, w, y0, y1, d;
 	return 1;
 }
 
+static int sneed();
+
 static void scrollto(v)
 long v;
 {
@@ -2232,6 +2238,8 @@ long v;
 	top = (int)v;
 	if (top == otop && oy == ooy)
 		return;
+	if (intest && sneed())		/* the frame waits for a slice: */
+		stop = tstop = 1;	/*  the picture test comes later */
 	popup = -1;
 	if (top == otop && opop < 0) {	/* only the frame changed */
 		it = &items[tall];
@@ -2548,6 +2556,8 @@ int f;
 /* a new choice in WRP's C menu: send the form now, with St, so that WRP
  * takes the picture again in those colors (and that dither). The next
  * pages keep the line. */
+static void newsums();
+
 static void newcol(it)
 Item *it;
 {
@@ -2560,6 +2570,7 @@ Item *it;
 	for (i = 0; v && v[i] && i < (int)sizeof(cval) - 1; ++i)
 		cval[i] = v[i];
 	cval[i] = 0;
+	newsums();
 	submit(it->form, stbutton(it->form));
 }
 
@@ -2737,7 +2748,7 @@ static void rowsdraw()
 {
 	Image *im = rim;
 	Item *it;
-	int i, a, y = ry0, n = ry1 - ry0;
+	int i, a, f, y = ry0, n = ry1 - ry0;
 	long p;
 
 	rim = 0;
@@ -2758,7 +2769,11 @@ static void rowsdraw()
 		if (im != &slices[i].im)
 			continue;
 		p = items[tall].y - top + slices[i].y0 - oy + y;
-		if (p < viewh && p + n > 0) {
+		f = items[tall].y - top;	/* the frame's first row */
+		/* only rows in the frame go to the screen (drawtall), and
+		 * count as drawn: the slice ahead below the frame is not
+		 * drawn (the frame ends M rows above the window's end) */
+		if (p < viewh && p + n > 0 && p < f + items[tall].h && p + n > f) {
 			a = p < 0 ? 0 : (int)p;
 			drawtall(a, p + n < viewh ? (int)(p + n) : viewh);
 			rdrawn = 1;
@@ -3032,6 +3047,19 @@ static void nopage()
 	redraw(0, 0, winw, viewh);
 }
 
+/* the kind to ask for in black and white (k 0) or colors (1): 1 the small
+ * one. In a trial, only pictures that are not drawn while they come (the
+ * slices ahead) are of the kind on trial; the frame's slices are of the
+ * kind in use, and do not wait for a slower one. With -t (no display)
+ * all pictures count, and all are of the kind on trial. */
+static int askkind(k)
+int k;
+{
+	Choice *c = &chs[k];
+
+	return c->trial && !headless && !ahead ? !c->small : c->small;
+}
+
 /* http_accept: the picture types Archaic takes. One that it takes but
  * does not want now has q=0.5: WRP sends the smallest picture of the
  * types with the highest q. ABM and AB8 are fast to decode; ABM3 is
@@ -3061,9 +3089,28 @@ static void setaccept()
 		return;
 	}
 	sprintf(acc, "text/html, image/x-abm, image/x-abm3%s%s, image/gif%s",
-		chs[0].small ? "" : ";q=0.5", col ? ", image/x-ab8" : "",
-		col && !chs[1].small ? ";q=0.5" : "");
+		askkind(0) ? "" : ";q=0.5", col ? ", image/x-ab8" : "",
+		col && !askkind(1) ? ";q=0.5" : "");
 	http_accept = acc;
+}
+
+/* New colors in C: the pictures are not the ones that were timed. Both
+ * kinds are timed again from the next pictures (a trial comes after 2):
+ * there is no test again, it would take long on a slow line. */
+static void newsums()
+{
+	Choice *c;
+	int k;
+
+	for (k = 0; k < 2; ++k) {
+		c = &chs[k];
+		if (c->trial)		/* back to the kind in use */
+			c->small = !c->small;
+		c->trial = 0;
+		c->t[0] = c->t[1] = c->r[0] = c->r[1] = 0;
+		c->n[0] = c->n[1] = 0;
+	}
+	setaccept();
 }
 
 /* A clock in ms for the pictures' times: the display's, or with none
@@ -3082,7 +3129,8 @@ long *res;
 /* Is kind a's time for a byte, times pct / 100, less than kind b's? The
  * clock is off by res at most: with sure 1, a's time counts as longer by
  * what that can be over its pictures, and b's as shorter (a is less for
- * sure); with -1 the other way (a may be less); with 0 as they are. */
+ * sure); with -1 the other way (a may be less); with 0 as they are.
+ * pct is a multiple of 10, up to 1270: the products fit in 32 bits. */
 static int lesstime(c, a, b, pct, sure, res)
 Choice *c;
 int a, b, pct, sure;
@@ -3108,7 +3156,7 @@ long res;
 		ra = 1;
 	if (rb < 1)
 		rb = 1;
-	return ta * rb * pct < tb * ra * 100;
+	return ta * rb * (pct / 10) < tb * ra * 10;
 }
 
 /* ms milliseconds for the status line: as "2.1 s", or "40 ms" if it is
@@ -3170,11 +3218,12 @@ char *s;
  * are counted for a byte of the fast type: WRP says how long a small
  * picture is in the fast type (http_fast). At the start, and from time
  * to time, Archaic tries the other kind for NTRY pictures (more, up to
- * NTRYMAX, while a coarse clock can't tell). The other kind takes over
+ * NTRYMAX, while a coarse clock can't tell). In a trial only the slices
+ * ahead are of the kind on trial (askkind()). The other kind takes over
  * when its time is 10% less. If not, the next trial comes after twice as
- * many pictures (GAP0 up to GAPMAX), or after GAPMAX at once when the
- * other kind took 2 times as long. A kind whose pictures take less than
- * 1/10 s stays: there is nothing to win.
+ * many pictures (GAP0 up to GAPMAX), and after GAPCLEAR at least when
+ * the other kind took 2 times as long. When the kind in use takes less
+ * than 1/10 s a picture, there is nothing to win: no trial.
  *
  * WRP's log gets a note of each trial: its start, and how it ended, with
  * the two kinds' times for 10 KB of the fast type ("pictures in black
@@ -3189,7 +3238,7 @@ long ms, res;
 	static char ta[16], tb[16];
 	Choice *c;
 	long r = http_fast > 0 ? http_fast : http_len;
-	int k, m, o, i, both, win;
+	int k, a, m, o, i, both, win;
 
 	if (im->kind == P_ABM || im->kind == P_AB3)
 		k = 0;
@@ -3200,12 +3249,13 @@ long ms, res;
 	if (fopt != F_AUTO || ms < 0 || r < 1024)
 		return;
 	c = &chs[k];
-	m = c->small;
+	a = askkind(k);			/* the kind this picture was asked as */
+	m = c->small;			/* the kind in use, or on trial */
 	o = !m;
 	/* the fast type was the smallest: this picture is the same in both kinds */
-	both = m && (im->kind == P_ABM || im->kind == P_AB8);
+	both = a && (im->kind == P_ABM || im->kind == P_AB8);
 	for (i = 0; i < 2; ++i)
-		if (i == m || both) {
+		if (i == a || both) {
 			if (c->n[i] >= 16) {	/* older pictures count less */
 				c->t[i] /= 2;
 				c->r[i] /= 2;
@@ -3218,6 +3268,10 @@ long ms, res;
 	if (c->n[m] < NTRY)
 		return;
 	if (c->n[o] < NTRY || (!c->trial && --c->left <= 0)) {
+		if (!c->trial && c->t[m] < 100L * c->n[m]) {
+			c->left = c->gap;	/* nothing to win: no trial */
+			return;
+		}
 		if (c->n[o] >= NTRY) {		/* not the first trial: */
 			c->t[o] = c->r[o] = 0;	/*  what is known is old */
 			c->n[o] = 0;
@@ -3251,8 +3305,10 @@ long ms, res;
 	if (win)
 		c->gap = GAP0;
 	else {
-		c->gap = lesstime(c, o, m, 200, 0, res) || c->gap >= GAPMAX / 2 ?
-			GAPMAX : c->gap < GAP0 ? GAP0 : 2 * c->gap;
+		c->gap = c->gap >= GAPMAX / 2 ? GAPMAX :
+			c->gap < GAP0 ? GAP0 : 2 * c->gap;
+		if (c->gap < GAPCLEAR && lesstime(c, o, m, 200, 0, res))
+			c->gap = GAPCLEAR;
 		c->small = o;
 		setaccept();
 	}
@@ -3442,6 +3498,26 @@ long k;
 		slices[i].y0 == a && slices[i].y0 + slices[i].im.h == b;
 }
 
+/* 1 if a slice that the frame shows is not here */
+static int sneed()
+{
+	long a, b, k, k1;
+	int j;
+
+	if (tall < 0 || ssize <= 0)
+		return 0;
+	k1 = sk(oy + items[tall].h - 1);
+	for (k = sk(oy); k <= k1; ++k) {
+		if (!srows(k, &a, &b))
+			continue;
+		for (j = 0; j < NSLICE && !sis(j, k); ++j)
+			;
+		if (j == NSLICE)
+			return 1;
+	}
+	return 0;
+}
+
 /* how far slot i is from the frame (0: it shows in it) */
 static long sdist(i)
 int i;
@@ -3482,6 +3558,8 @@ long a, b;
 	n = len(surl);
 	scopy(ssave, sline, (int)sizeof ssave);
 	loading = 1;
+	ahead = quiet;		/* a slice ahead: the kind on trial (askkind) */
+	setaccept();
 	if (n > MAXURL - 30)
 		say("Picture: the address is too long");
 	else {
@@ -3527,7 +3605,8 @@ long a, b;
 				sendnote();
 		}
 	}
-	loading = 0;
+	loading = ahead = 0;
+	setaccept();
 	spinto(was);
 	if (ok && !stop) {
 		s->state = 2;
@@ -4131,25 +4210,36 @@ static void autoupd()
 
 /* The picture test. Once a run, when WRP's page is here and Archaic has
  * nothing to do, it gets a test picture from WRP (a part of a sample
- * page, as large as the frame, in the colors in use), first in the kind
- * that is fast to decode, then in the small kind, and times the two. The
- * status line shows each one as it comes ("Picture test 1 of 2 (ABM): 3
- * of 7 KB"), then the result: "Picture test: ABM3 is used (2.2 s, ABM
- * 3.5 s)". The small kind is used if it took 10% less. WRP's log gets
- * the start and the result. Later the pictures of the pages are timed,
- * and the choice can change (choice()).
+ * page, as wide as the frame and a quarter as high: on a slow line the
+ * test takes long), in the colors in use, first in the kind that is fast
+ * to decode, then in the small kind, and times the two. The status line
+ * shows each one as it comes ("Picture test 1 of 2 (ABM): 3 of 7 KB"),
+ * then the result: "Picture test: ABM3 is used (2.2 s, ABM 3.5 s)". The
+ * small kind is used if it took 10% less. WRP's log gets the start and
+ * the result. Later the pictures of the pages are timed, and the choice
+ * can change (choice()): when the two took 2 times as long, one as the
+ * other, the next trial comes after GAPCLEAR pictures; when they were
+ * near (30%), with the next pictures (the small test picture shows less
+ * of what the small kind gains on a page).
+ * No second picture when the first one took less than 1/10 s (nothing to
+ * win), or when its answer's header says the fast type: the same picture
+ * (in colors AB8 is often smaller than the GIF).
  * A WRP with no test: Archaic starts with the fast kind, and choice()
- * does it all. A click or a key stops the test: it comes again later (3
- * times at most); Esc stops it for this run. Not with -f. */
+ * does it all. A click or a key stops the test, and a scroll when the
+ * frame needs a slice: it comes again later (3 times at most), with the
+ * first picture's time if that came whole. Esc stops it for this run.
+ * Not with -f. */
 static void pictest()
 {
 	static Image tim;
 	static char tu[MAXURL], cs[12], ta[16], tb[16];
 	static char *tname[2][2] = { { "ABM", "ABM3" }, { "AB8", "GIF" } };
+	static char ku[MAXURL];		/* a test whose first picture came: */
+	static long kt, kn;		/*  its address, time and bytes */
 	Choice *c;
 	long t0, res = 20, fast = 0;
 	long t[2], n[2];
-	int k, m, r = -1, w, h, win, was, same = 0, notest = 0, info = pinfo;
+	int k, m, r = -1, w, h, win, was, alike = 0, one, notest = 0, info = pinfo;
 
 	k = ncol > 2;
 	if (k && idepth != 8) {		/* colors on a black and white display: GIFs */
@@ -4159,9 +4249,7 @@ static void pictest()
 	c = &chs[k];
 	was = c->small;
 	picsize(&w, &h);
-#ifdef REMOTE
-	h = h / 4 > 64 ? h / 4 : 64;	/* a slow line: a small test picture */
-#endif
+	h = h / 4 > 64 ? h / 4 : 64;	/* a quarter: see above */
 	if (cval[0])
 		sprintf(cs, "%.7s", cval);
 	else if (wrpcol)
@@ -4174,23 +4262,34 @@ static void pictest()
 		sprintf(msg, "archaic-test?w=%d&h=%d&c=%s", w, h, cs);
 	url_join(wrpu, msg, tu);
 	scopy(ssave, sline, (int)sizeof ssave);
-	loading = 1;
+	loading = intest = ahead = 1;
+	tstop = 0;
 	t[0] = t[1] = n[0] = n[1] = 0;
-	for (m = 0; m < 2; ++m) {
+	m = 0;
+	if (kn > 0 && same(ku, tu)) {	/* the first picture came before */
+		t[0] = kt;
+		n[0] = kn;
+		m = 1;
+	}
+	kn = 0;
+	sprintf(pnote, "picture test starts: %s, then %s (%dx%d, %s)",
+		tname[k][0], tname[k][1], w, h, cs);
+	http_note = pnote;
+	for (; m < 2; ++m) {
 		c->small = m;
 		setaccept();
 		sprintf(what, "Picture test %d of 2", m + 1);
-		if (m == 0) {
-			sprintf(pnote, "picture test starts: %s, then %s (%dx%d, %s)",
-				tname[k][0], tname[k][1], w, h, cs);
-			http_note = pnote;
-		}
 		r = -1;
 		if (http_open(tu, (char *)0) < 0)
 			;
 		else if (http_status != 200 || !strnieq(http_type, "image/", 6))
 			notest = 1;		/* an older WRP */
-		else {
+		else if (m && strieq(http_type, k ? "image/x-ab8" : "image/x-abm")) {
+			alike = 1;		/* the fast type: the same picture */
+			t[1] = t[0];
+			n[1] = n[0];
+			r = 0;
+		} else {
 			t0 = ptime(&res);
 			tim.depth = idepth;
 #ifdef REMOTE
@@ -4206,7 +4305,7 @@ static void pictest()
 			if (http_fast > 0)
 				fast = http_fast;
 			if (m)			/* the fast type was the smaller one */
-				same = tim.kind == P_ABM || tim.kind == P_AB8;
+				alike = tim.kind == P_ABM || tim.kind == P_AB8;
 			progress();
 			imfree(&tim);
 #ifdef REMOTE
@@ -4214,40 +4313,57 @@ static void pictest()
 #endif
 		}
 		http_close();
-		if (r != 0)
+		if (r != 0 || (m == 0 && t[0] < 100))
 			break;
 	}
-	loading = 0;
+	one = r == 0 && m == 0;		/* the first picture alone */
+	loading = intest = ahead = 0;
 	what[0] = 0;
 	if (r != 0) {			/* no test, or it was stopped */
+		if (m == 1 && !notest) {	/* the first picture came whole */
+			scopy(ku, tu, MAXURL);
+			kt = t[0];
+			kn = n[0];
+		}
 		c->small = was;
 		setaccept();
-		if (notest || !stop || !pending)
+		if (notest || !stop || !(pending || tstop))
 			ptest = 0;
 		else
 			--ptest;
 		if (!pending) {
-			say(stop && !notest ? "Stopped" : ssave);
-			if (!stop || notest)
+			say(stop && !notest && !tstop ? "Stopped" : ssave);
+			if (!stop || notest || tstop)
 				pinfo = info;	/* the line as it was */
 		}
+		tstop = 0;
 		return;
 	}
 	ptest = 0;
 	wrptest = 1;
 	c->t[0] = t[0];
 	c->r[0] = n[0];
-	c->t[1] = t[1];
-	c->r[1] = fast > 0 ? fast : n[0];
-	c->n[0] = c->n[1] = NTRY;
-	win = !same && t[0] >= 100 && lesstime(c, 1, 0, 110, 1, res);
+	c->n[0] = NTRY;
+	c->t[1] = one ? 0 : t[1];
+	c->r[1] = one ? 0 : fast > 0 ? fast : n[0];
+	c->n[1] = one ? 0 : NTRY;	/* none: no trial while pictures are fast */
+	win = !one && !alike && t[0] >= 100 && lesstime(c, 1, 0, 110, 1, res);
 	c->small = win;
 	c->trial = 0;
 	c->left = c->gap = GAP0;
+	if (!one && !alike) {
+		if (lesstime(c, win, !win, 200, 0, res))
+			c->left = c->gap = GAPCLEAR;
+		else if (!lesstime(c, win, !win, 130, 0, res))
+			c->left = 1;
+	}
 	setaccept();
 	mstext(t[win], ta);
 	mstext(t[!win], tb);
-	if (same)
+	if (one)
+		sprintf(msg, "Picture test: %s is used, %s (fast enough)",
+			tname[k][0], ta);
+	else if (alike)
 		sprintf(msg, "Picture test: %s is used, %s (%s is not smaller)",
 			tname[k][0], ta, k ? "the GIF" : "ABM3");
 	else

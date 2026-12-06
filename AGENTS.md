@@ -338,13 +338,20 @@ So it measures. First with a test:
 
 - **The picture test.** Once a run, when WRP's first page is here and Archaic has nothing to do,
   it gets a test picture from WRP: once in the fast kind, once in the small kind, and times the two.
-  The picture is a part of a sample page, as large as the frame, in the colors in use (`/archaic-test`).
+  The picture is a part of a sample page, as wide as the frame and a quarter as high, in the colors in use
+  (`/archaic-test`). On a slow line a larger picture takes long.
+- No second picture when the first one took less than 1/10 s (there is nothing to win), or when the header
+  of the second answer says the fast type: the same picture (in colors AB8 is often the smaller one).
+  The status line then says `Picture test: ABM is used, 40 ms (fast enough)` or
+  `Picture test: AB8 is used, 1.2 s (the GIF is not smaller)`.
 - The status line shows the test: `Picture test 1 of 2 (ABM): 3 of 8 KB` with the progress bar,
   `Picture test 2 of 2 (ABM3): 2 of 5 KB`, then the result, which stays:
   `Picture test: ABM3 is used (2.5 s, ABM 4.3 s)`. The small kind is used if it took 10% less.
-- WRP's log has the test too: `Archaic: picture test starts: ABM, then ABM3 (615x349, 2)`,
+- WRP's log has the test too: `Archaic: picture test starts: ABM, then ABM3 (615x87, 2)`,
   a `Picture test:` line for each picture, and `Archaic: picture test: ABM3 is used (2.5 s, ABM 4.3 s)`.
-- A click or a key stops the test: it comes again later (3 times at most). Esc stops it for the run.
+- A click or a key stops the test, and so does a scroll when the frame needs a slice: the slice comes first.
+  The test comes again later (3 times at most); if its first picture came whole, only the second one comes.
+  Esc stops it for the run.
   No test with `-f`, `-t` or `-s`, or with a WRP that has none (4.14.1 and older).
 
 Then with the pictures of the pages, so that the choice can change later:
@@ -356,15 +363,21 @@ Then with the pictures of the pages, so that the choice can change later:
   come ahead. Drawing takes time that the others do not have. (With `-t`, all are counted.)
 - There are two kinds: **fast** (ABM; in colors AB8) and **small** (the smaller one of ABM3 and ABM;
   in colors of the GIF and AB8). Archaic asks for a kind through the `q` of the types (see above).
-- After the test, Archaic goes on with the kind that the test chose. With no test (an older WRP, `-s`, `-t`),
+- After the test, Archaic goes on with the kind that the test chose. If one kind took 2 times as long as
+  the other, the next trial comes after 64 pictures. If they were near (30%), a trial comes with the next
+  pictures: the small test picture shows less of what ABM3 gains on a page. With no test (an older WRP, `-s`, `-t`),
   the first 2 pictures that count are of the fast kind, and the next 2 of the small kind: the first trial.
 - A trial: the other kind is tried for 2 pictures, and takes over if its time for a byte is 10% less.
+  Only the slices ahead are of the kind on trial. A slice that the frame needs is of the kind in use:
+  the frame does not wait for the slower kind. (With `-t` all pictures count, and all are of the kind on trial.)
   Pictures of the two kinds are not the same pictures: the time counts for a byte of the fast type,
   which `X-Fast-Length` gives for a small picture.
-- The next trial comes after 8 pictures, and after twice as many each time, up to 64.
-  If the other kind took 2 times as long, the next trial comes after 64 pictures at once.
+- The next trial comes after 8 pictures, and after twice as many each time, up to 256.
+  If the other kind took 2 times as long, the next trial comes after 64 pictures at least.
 - Older pictures count less: at 16 pictures of a kind, their sums are halved.
-- A kind whose pictures take less than 1/10 s stays: there is nothing to win.
+- While the pictures of the kind in use take less than 1/10 s, there is no trial: there is nothing to win.
+- New colors in C: both kinds are timed again from the next pictures (a trial after 2 of them). There is
+  no new test: in colors it would take long on a slow line.
 - Black and white pictures and pictures in colors have a choice each.
 - The clock is the display's (`g_ms`). The 3B1's is `times()` (1/60 s), Idris's the seconds of `time()`
   (`nowms()` in `http.c`). A clock that coarse can't tell after 2 pictures: then the trial goes on,
@@ -958,11 +971,13 @@ printf '%s\n' 'click 20 12' 'type https://en.wikipedia.org/wiki/AT%26T_UNIX_PC' 
    What Archaic asks for (its `Accept`): the fast types, and the others with `q=0.5`; AB8 only with colors;
    one type with `-f`.
    The automatic choice (1d): pages of 8 pictures from the test server, which sends the pictures of one kind
-   some time after their header. The slower kind is tried for 2 pictures, and again after 8 pictures;
+   some time after their header. The slower kind is tried for 2 pictures, and again after 8 pictures
+   (no trial while the kind in use takes less than 1/10 s);
    the faster kind takes over, also in colors. The status line says how a trial ended, and names the type
    of each picture that comes. None with `-f`.
    The picture test (7a, with the headless display): both kinds come and show, the faster one is used,
-   and WRP gets the start and the result as notes. None with `-f` or an older WRP.
+   and WRP gets the start and the result as notes. None with `-f` or an older WRP. No second picture
+   when the first one took less than 1/10 s, or when the second answer's header says the fast type.
 2. Gray and color GIFs decode at the right size.
    With colors (`-c 256`), the colors are **exactly** ImageMagick's. Also in the hard cases
    of the 8-bit way: a full code table with no clear, long runs, and an interlaced GIF (the way before).
@@ -1002,6 +1017,8 @@ printf '%s\n' 'click 20 12' 'type https://en.wikipedia.org/wiki/AT%26T_UNIX_PC' 
 8. The tall picture, with no WRP: the test server cuts a random 600 x 1500 GIF into slices.
    After a wheel step, a window and a scroll to the end, the frame must show exactly the right rows.
    Also: the next slice comes before it is needed, and a click sends the place on the whole page.
+   The choice with slices (8b): the slices ahead are timed, also the first one below the frame;
+   in a trial they are of the kind on trial, and the slices that the frame needs stay of the kind in use.
 9. Archaic's scroll bar, on the same picture: the arrows, a click in the shaft, the elevator
    dragged (back to where it was, and past the end), an arrow held down for 1 s.
    In 10 shots, the frame must show the right rows, and the elevator must be at the right place.
@@ -1151,7 +1168,8 @@ On DOS or Win16, use the large memory model, or make these smaller in `archaic.h
 - With a WRP that has no `picfmt.go` (4.14.1 and older), there is no ABM3 and no AB8: black and white
   pictures come as ABM, and pictures in colors as GIFs. A 16 MHz 68030 needs 1.3 s for one 632 x 351
   slice as a GIF, and 0.4 s as AB8 (see Pictures: GIF, ABM, ABM3 and AB8).
-- The picture test takes time at each start: two pictures as large as the frame. On a line of 19200 baud
-  that is about 7 s in black and white. A key or a click stops it.
-- Later, 2 pictures from time to time are of the kind that is slower here (a trial). The clock on Idris counts
+- The picture test takes time at each start: two pictures as wide as the frame and a quarter as high.
+  On a line of 19200 baud that is about 2 s in black and white (computed). A key, a click, or a scroll
+  that needs a slice stops it.
+- Later, 2 slices ahead from time to time are of the kind that is slower here (a trial). The clock on Idris counts
   seconds: there a trial takes up to 6 pictures.

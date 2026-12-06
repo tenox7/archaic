@@ -27,8 +27,9 @@ lgh=$(sed -n 's/^#define CANH //p' "$here/../src/candle.h")
 # seconds after its header when it is the type that is fast to decode
 # (.abm, .ab8), or the other one. ?dopen=S: the header comes S seconds
 # late. The log gets an "accept" line. /archaic-test is WRP's test
-# picture (hn2 for 2 colors, else dith), after /set?test=1 (with dfast
-# and dsmall for its delays); else it is not there, as in an older WRP.
+# picture (hn2 for 2 colors, else dith; pic=NAME: NAME), after
+# /set?test=1 (with dfast and dsmall for its delays); else it is not
+# there, as in an older WRP.
 # A request's X-Archaic-Note goes to the log as a "note" line. /keys answers as WRP: a box that takes the keys (Tab: a
 # password box; ! a new page); a new wrpk*, wrpr* or wrps* page starts
 # with an empty box.
@@ -59,7 +60,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(b'ok\n')
                 return
-            u = u._replace(path='/hn2.pic' if q.get('c', [''])[0][:1] == '2' and q.get('c', [''])[0][:2] not in ('21', '25') else '/dith.pic')
+            u = u._replace(path='/%s.pic' % cfg['pic'] if 'pic' in cfg else '/hn2.pic' if q.get('c', [''])[0][:1] == '2' and q.get('c', [''])[0][:2] not in ('21', '25') else '/dith.pic')
             q.update({k: [cfg[k]] for k in ('dfast', 'dsmall') if k in cfg})
         if u.path[:5] in ('/wrpk', '/wrpr', '/wrps'):
             box['kind'], box['val'] = 'text', ''
@@ -261,11 +262,12 @@ fi
 # 1d. The automatic choice. Archaic times its pictures: 2 of the kind
 #     that is fast to decode, then 2 of the small kind. The kind that is
 #     faster stays; the other one is tried again after 8 pictures (after
-#     64 if it took 2 times as long). The time counts from the answer's
-#     header. 3 pages of 8 pictures; the server sends the pictures of
-#     a kind some time after their header. Each trial sends WRP notes for
-#     its log (its start, how it ended), and a page's last status line
-#     names its pictures' type.
+#     64 if it took 2 times as long). No trial while the pictures of the
+#     kind in use take less than 1/10 s. The time counts from the
+#     answer's header. 3 pages of 8 pictures; the server sends the
+#     pictures of a kind some time after their header. Each trial sends
+#     WRP notes for its log (its start, how it ended), and a page's last
+#     status line names its pictures' type.
 pics() {	# $1: the picture, $2: the server's delay
 	for n in 1 2 3; do
 		{
@@ -297,7 +299,7 @@ if [ "$got" = "abm abm ab3 ab3 abm abm abm abm abm abm abm abm abm abm abm abm a
 else
 	bad "the choice, ABM3 comes late: $got"
 fi
-pics hn2 dfast=0.25
+pics hn2 "dfast=0.25&dsmall=0.12"
 got=$(came "")
 if [ "$got" = "abm abm ab3 ab3 ab3 ab3 ab3 ab3 ab3 ab3 ab3 ab3 abm abm ab3 ab3 ab3 ab3 ab3 ab3 ab3 ab3 ab3 ab3" ] &&
 	[ "$(grep -c "^note pictures in black and white: now ABM3 ([a-z0-9. ]* for 10 KB, ABM [0-9.]* m*s); fast " "$tmp/ch.log")" = 1 ] &&
@@ -316,17 +318,19 @@ else
 	bad "the choice with -f abm: $got"
 fi
 # the time before the header (the connect, WRP's work) is the same for
-# both kinds: it does not count
+# both kinds: it does not count. So ABM takes less than 1/10 s: nothing
+# to win, and no trial (with the 0.15 s it would have one)
 pics hn2 "dopen=0.15&dsmall=0.1"
 got=$(came "")
-if [ "$got" = "abm abm ab3 ab3 abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm" ]; then
-	ok "the choice: the same when the answer's header comes late"
+if [ "$got" = "abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm abm" ] &&
+	! grep -q '^note pictures in' "$tmp/ch.log"; then
+	ok "the choice: the answer's header comes late, it does not count: fast pictures, no trial"
 else
 	bad "the choice, a late header: $got"
 fi
 # in colors: dith is smaller as a GIF than as AB8, hn216 is not: the
 # small kind is then AB8 too, and the two kinds are the same pictures
-pics dith dfast=0.25
+pics dith "dfast=0.25&dsmall=0.12"
 got=$(came "-c 256")
 if [ "$got" = "ab8 ab8 gif gif gif gif gif gif gif gif gif gif ab8 ab8 gif gif gif gif gif gif gif gif gif gif" ] &&
 	[ "$(grep -c "^note pictures in colors: now GIF or AB8 ([a-z0-9. ]* for 10 KB, AB8 [0-9.]* m*s); fast " "$tmp/ch.log")" = 1 ] &&
@@ -342,7 +346,7 @@ if [ "$got" = "gif gif gif gif gif gif gif gif gif gif gif gif gif gif gif gif g
 else
 	bad "a black and white display and a picture in colors: $got"
 fi
-pics hn216 dsmall=0
+pics hn216 dfast=0.2
 got=$(came "-c 256")
 if [ "$got" = "ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8 ab8" ] &&
 	[ "$(grep -c 'image/x-ab8 image/gif$' "$tmp/ch.log")" = 4 ] &&
@@ -898,7 +902,9 @@ if [ -x "$hl" ]; then
 	#     gets WRP's test picture in the fast kind and in the small one,
 	#     shows each as it comes and then the result, and sends WRP notes
 	#     for its log. The kind that took 10% less is used. An older WRP
-	#     (no /archaic-test) and -f: no test.
+	#     (no /archaic-test) and -f: no test. No second picture when the
+	#     first one took less than 1/10 s, or when the second answer's
+	#     header says the fast type (the same picture).
 	cp "$tmp/wrp.html" "$here/data/wrp.html"
 	ptest() {	# $1: the server's settings, $2: Archaic's options
 		curl -s "http://127.0.0.1:$port/set?$1" >/dev/null
@@ -946,6 +952,25 @@ if [ -x "$hl" ]; then
 	else
 		bad "picture test with -f ($t1 requests), or with an older WRP:"
 		grep 'Picture test\|archaic-test' "$tmp/pt.err" "$tmp/pt.log" | tail -5
+	fi
+	ptest "test=1" "-c 2"
+	if [ "$(grep -c '^accept /hn2.pic' "$tmp/pt.log")" = 1 ] &&
+		grep -q '^archaic: Picture test: ABM is used, [a-z0-9 ]* (fast enough)$' "$tmp/pt.err" &&
+		grep -q '^note picture test: ABM is used, [a-z0-9 ]* (fast enough)$' "$tmp/pt.log"; then
+		ok "picture test: the first picture takes less than 1/10 s: no second one, ABM is used"
+	else
+		bad "picture test, a fast first picture:"
+		grep 'Picture test\|^note\|^accept' "$tmp/pt.err" "$tmp/pt.log" | tail -5
+	fi
+	ptest "test=1&pic=hn216&dfast=0.3" ""
+	if [ "$(grep -c '^accept /hn216.pic .ab8: ' "$tmp/pt.log")" = 2 ] &&
+		grep -q '^archaic: Picture test 1 of 2 (AB8): [0-9]* of [0-9]* KB$' "$tmp/pt.err" &&
+		! grep -q '^archaic: Picture test 2 of 2 (AB8): [1-9]' "$tmp/pt.err" &&
+		grep -q '^archaic: Picture test: AB8 is used, [0-9]* ms (the GIF is not smaller)$' "$tmp/pt.err"; then
+		ok "picture test in colors: AB8 is the smaller one: the second answer's header says so, its picture does not come"
+	else
+		bad "picture test in colors, AB8 is the smaller one:"
+		grep 'Picture test\|^note\|^accept' "$tmp/pt.err" "$tmp/pt.log" | tail -6
 	fi
 	curl -s "http://127.0.0.1:$port/set" >/dev/null
 	printf '%s\n' "shot $tmp/lg.pbm" quit |
@@ -1283,6 +1308,35 @@ EOF
 		grep "^status: Picture part" "$tmp/st.out" | tail -2
 	fi
 	[ $n = 7 ] && ok "status line: connecting, waiting 2 s (counted), the page in bytes, a part in KB to its end, time and size"
+
+	# 8b. The automatic choice with the tall picture: the slices that
+	#     come ahead are timed (also the first one below the frame). In a
+	#     trial only they are of the kind on trial: a slice that the frame
+	#     needs is of the kind in use. 10 slices of the ABM picture hn2
+	#     (632x330) in a frame 330 high; ABM3 comes later than ABM. A
+	#     jump (pixels 1200) while ABM3 is on trial: parts 5 and 6 are
+	#     for the frame (ABM), 7 and 4 come ahead (ABM3, the trial).
+	for e in abm ab3; do
+		cp "$here/data/hn2.$e" "$here/data/tallc.$e"
+	done
+	sed 's|/tall.gif" WIDTH="600" HEIGHT="1500"|/tallc.pic?dfast=0.12\&dsmall=0.3" WIDTH="632" HEIGHT="3300"|' \
+		"$here/data/tall.html" >"$here/data/tallc.html"
+	curl -s "http://127.0.0.1:$port/set" >/dev/null
+	n0=$(wc -l <"$tmp/http.log")
+	printf '%s\n' 'scroll down' 'pixels 1200' 'scroll down' 'scroll down' 'scroll down' quit |
+		"$hl" -v -n -g 640x$((400 + 330 - fh)) "http://127.0.0.1:$port/tallc.html" >/dev/null 2>"$tmp/tc.err"
+	tail -n +$((n0 + 1)) "$tmp/http.log" >"$tmp/tc.log"
+	got=$(sed -n -E 's/^archaic: Picture part ([0-9]+) of 10 \((ahead, )?(ABM3?)\): .*/\1\2\3/p' "$tmp/tc.err" |
+		sed 's/ahead, /+/' | uniq | tr '\n' ' ' | sed 's/ $//')
+	if [ "$got" = "1ABM 2+ABM 3+ABM 5ABM 6ABM 7+ABM3 4+ABM3 8+ABM 9+ABM 10+ABM" ] &&
+		[ "$(grep -c '^note pictures in black and white: trial of ABM3 starts (ABM is in use)$' "$tmp/tc.log")" = 1 ] &&
+		[ "$(grep -c '^note pictures in black and white: still ABM (' "$tmp/tc.log")" = 1 ]; then
+		ok "tall: the slices ahead are timed; in a trial the frame's slices stay ABM, the slices ahead are ABM3"
+	else
+		bad "tall, the choice with slices (part, + ahead, type): $got"
+		grep '^note' "$tmp/tc.log"
+	fi
+	rm -f "$here/data/tallc.html" "$here/data/tallc.abm" "$here/data/tallc.ab3"
 	rm -f "$here/data/tall.html" "$here/data/tall.gif"
 else
 	echo "skip  tall: no $hl"
