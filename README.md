@@ -22,51 +22,74 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 
 ## Screenshots
 
-![Archaic in Hatari: Idris on an Atari Mega ST, showing Wikipedia](screenshots/hatari.png)
+![Archaic in Hatari: Idris on an Atari Mega ST, showing Wikipedia](screenshots/hatari.png)<br>
+Idris on an Atari Mega ST (Hatari)
 
-![Archaic in FreeBee: the AT&T UNIX PC (3B1), showing Wikipedia](screenshots/freebee.png)
+![Archaic in FreeBee: the AT&T UNIX PC (3B1), showing Wikipedia](screenshots/freebee.png)<br>
+AT&T UNIX PC 3B1 (FreeBee)
 
-![Archaic on a DMD 5620 terminal (the Blit) in layers, on an AT&T 3B2 with UNIX System V Release 3.2, showing Wikipedia](screenshots/dmd5620.png)
+![Archaic on a DMD 5620 terminal (the Blit) in layers, on an AT&T 3B2 with UNIX System V Release 3.2, showing Wikipedia](screenshots/dmd5620.png)<br>
+DMD 5620 terminal (the Blit) on an AT&T 3B2, UNIX System V Release 3.2
 
-![Archaic in LEMU (QEMU): SunOS 4.1.4 with SunView on a SPARCstation 5, showing Wikipedia in color](screenshots/lemu.png)
+![Archaic in LEMU (QEMU): SunOS 4.1.4 with SunView on a SPARCstation 5, showing Wikipedia in color](screenshots/lemu.png)<br>
+SunOS 4.1.4 with SunView on a SPARCstation 5 (LEMU)
 
-![Archaic in TME: SunOS 3.5 with SunView on a Sun-3/160, showing Wikipedia](screenshots/tme.png)
+![Archaic in TME: SunOS 3.5 with SunView on a Sun-3/160, showing Wikipedia](screenshots/tme.png)<br>
+SunOS 3.5 with SunView on a Sun-3/160 (TME)
 
-![Archaic in LEMU (QEMU): HP-UX 9.05 with HP VUE on an HP 9000/715, showing Wikipedia in 216 colors](screenshots/lemu-hpux.png)
+![Archaic in LEMU (QEMU): HP-UX 9.05 with HP VUE on an HP 9000/715, showing Wikipedia in 216 colors](screenshots/lemu-hpux.png)<br>
+HP-UX 9.05 with HP VUE on an HP 9000/715 (LEMU)
 
-![Archaic in 86Box: DG/UX R4.20 on a Pentium PC, showing Wikipedia in 216 colors](screenshots/86box-dgux.png)
+![Archaic in 86Box: DG/UX R4.20 on a Pentium PC, showing Wikipedia in 216 colors](screenshots/86box-dgux.png)<br>
+DG/UX R4.20 on a Pentium PC (86Box)
 
-![Archaic in LEMU (QEMU): AIX 3.2.5 on an IBM RS/6000 7006, showing Wikipedia in 216 colors](screenshots/lemu-aix.png)
+![Archaic in LEMU (QEMU): AIX 3.2.5 on an IBM RS/6000 7006, showing Wikipedia in 216 colors](screenshots/lemu-aix.png)<br>
+AIX 3.2.5 on an IBM RS/6000 7006 (LEMU)
 
-![Archaic in LEMU (QEMU): AIX PS/2 1.3 on a 486 PC, showing Wikipedia in 216 colors](screenshots/lemu-aixps2.png)
+![Archaic in LEMU (QEMU): AIX PS/2 1.3 on a 486 PC, showing Wikipedia in 216 colors](screenshots/lemu-aixps2.png)<br>
+AIX PS/2 1.3 on a 486 PC (LEMU)
 
-![Archaic in gxemul: Ultrix 4.5 with DECwindows on a DECstation 5000/200, showing Wikipedia in 216 colors](screenshots/gxemul.png)
+![Archaic in gxemul: Ultrix 4.5 with DECwindows on a DECstation 5000/200, showing Wikipedia in 216 colors](screenshots/gxemul.png)<br>
+Ultrix 4.5 with DECwindows on a DECstation 5000/200 (gxemul)
 
-![Archaic in Snow: System 6.0.8 on a Macintosh IIcx, showing Wikipedia](screenshots/snow.png)
+![Archaic in Snow: System 6.0.8 on a Macintosh IIcx, showing Wikipedia](screenshots/snow.png)<br>
+System 6.0.8 on a Macintosh IIcx (Snow)
 
-![Archaic in Snow: Mac OS 7.5.5 on a Macintosh IIcx, showing Wikipedia in 216 colors](screenshots/snow-macos7.png)
+![Archaic in Snow: Mac OS 7.5.5 on a Macintosh IIcx, showing Wikipedia in 216 colors](screenshots/snow-macos7.png)<br>
+Mac OS 7.5.5 on a Macintosh IIcx (Snow)
 
-![Archaic in ARAnyM: FreeMiNT 1.19 with XaAES on an Atari Falcon-class 68040, showing Wikipedia in color](screenshots/aranym.png)
+![Archaic in ARAnyM: FreeMiNT 1.19 with XaAES on an Atari Falcon-class 68040, showing Wikipedia in color](screenshots/aranym.png)<br>
+FreeMiNT 1.19 with XaAES on an Atari Falcon-class 68040 (ARAnyM)
 
-![Archaic in Hatari: TOS 2.06 with GEM on an Atari Mega ST, mono 640x400, STinG on a NetUSBee, showing Wikipedia](screenshots/tos-mono.png)
+![Archaic in Hatari: TOS 2.06 with GEM on an Atari Mega ST, mono 640x400, STinG on a NetUSBee, showing Wikipedia](screenshots/tos-mono.png)<br>
+TOS 2.06 with GEM on an Atari Mega ST, black and white (Hatari)
 
-![Archaic in Hatari: EmuTOS 1.4 with GEM on an Atari Falcon030, 640x480 in 256 colors, STinG on a NetUSBee, showing Wikipedia in 216 colors](screenshots/tos-color.png)
+![Archaic in Hatari: EmuTOS 1.4 with GEM on an Atari Falcon030, 640x480 in 256 colors, STinG on a NetUSBee, showing Wikipedia in 216 colors](screenshots/tos-color.png)<br>
+EmuTOS 1.4 with GEM on an Atari Falcon030, 256 colors (Hatari)
 
-![Archaic in Hatari: NetBSD 6.1.4 with X11 on an Atari TT030, mono 1280x960, showing Reddit](screenshots/hatari-netbsd.png)
+![Archaic in Hatari: NetBSD 6.1.4 with X11 on an Atari TT030, mono 1280x960, showing Reddit](screenshots/hatari-netbsd.png)<br>
+NetBSD 6.1.4 with X11 on an Atari TT030 (Hatari)
 
-![Archaic in Hatari: Atari System V 1.1-06 (UNIX System V Release 4.0) with X11 on an Atari TT030, mono 1280x960, showing the Atari-Forum](screenshots/hatari-asv.png)
+![Archaic in Hatari: Atari System V 1.1-06 (UNIX System V Release 4.0) with X11 on an Atari TT030, mono 1280x960, showing the Atari-Forum](screenshots/hatari-asv.png)<br>
+Atari System V 1.1-06 with X11 on an Atari TT030 (Hatari)
 
-![Archaic in LEMU (QEMU): A/UX 3.1.1 with the Finder on a Quadra 800, showing Wikipedia in 216 colors](screenshots/lemu-aux.png)
+![Archaic in LEMU (QEMU): A/UX 3.1.1 with the Finder on a Quadra 800, showing Wikipedia in 216 colors](screenshots/lemu-aux.png)<br>
+A/UX 3.1.1 on a Quadra 800 (LEMU)
 
-![Archaic in LEMU (QEMU): Windows NT 3.1 on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-nt.png)
+![Archaic in LEMU (QEMU): Windows NT 3.1 on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-nt.png)<br>
+Windows NT 3.1 on a Pentium PC (LEMU)
 
-![Archaic in LEMU (QEMU): UnixWare 1.0 with the UnixWare Desktop on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-unixware1.png)
+![Archaic in LEMU (QEMU): UnixWare 1.0 with the UnixWare Desktop on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-unixware1.png)<br>
+UnixWare 1.0 on a Pentium PC (LEMU)
 
-![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with MGR on a 486 PC, showing Wikipedia's MGR article](screenshots/lemu-xenix.png)
+![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with MGR on a 486 PC, showing Wikipedia's MGR article](screenshots/lemu-xenix.png)<br>
+SCO XENIX 386 2.3.4 with MGR (LEMU)
 
-![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 on the console with SCO CGI on a 486 PC, VGA 640x480 in 16 colors, showing Wikipedia's SCO article](screenshots/lemu-xenix-cgi.png)
+![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 on the console with SCO CGI on a 486 PC, VGA 640x480 in 16 colors, showing Wikipedia's SCO article](screenshots/lemu-xenix-cgi.png)<br>
+SCO XENIX 386 2.3.4 on the console with SCO CGI (LEMU)
 
-![Archaic in LEMU (QEMU): INTERACTIVE UNIX 2.2 with X11 on a 486 PC and a LaserView Plus screen, showing Wikipedia at 1664 x 1200](screenshots/lemu-isc.png)
+![Archaic in LEMU (QEMU): INTERACTIVE UNIX 2.2 with X11 on a 486 PC and a LaserView Plus screen, showing Wikipedia at 1664 x 1200](screenshots/lemu-isc.png)<br>
+INTERACTIVE UNIX 2.2 with X11 on a LaserView Plus screen (LEMU)
 
 ## Platforms
 
