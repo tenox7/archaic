@@ -35,6 +35,8 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/x11.c` | display for X11 (Unix, HP-UX, DG/UX, AIX, Ultrix, SCO XENIX, macOS with XQuartz) |
 | `src/cocoa.m` | display for macOS: a Cocoa window |
 | `src/sdl.c` | display for SDL 2 (macOS, Linux, Windows ...) |
+| `src/plan9.c` | display for Plan 9 (9front): the rio window, with libdraw, showing `fb.c`'s screen in memory. Built with APE (see `ports/plan9.md`) |
+| `src/mkfile` | Plan 9 (9front): `mk` in `src` builds `archaic` with APE's `pcc` (`plan9.c`, `fb.c`, `nsock.c`), for the machine's CPU |
 | `src/headless.c` | display with no window, for tests and automation: commands on standard input, screenshots |
 | `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c`, `cgi.c` and `headless.c`; writes PNG screenshots. `FB_OWNCOPY`: the display has its own `g_copy` (`cgi.c`) |
 | `src/font6x13.h` | the X11 6x13 font (public domain), for `fb.c` |
@@ -879,6 +881,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | SCO XENIX 386 2.3.4 with X11 | `M_XENIX`, `XENIX11` (mkxenix11) | `xenix386x11` |
 | SCO XENIX 386 2.3.4 with SCO CGI | `M_XENIX`, `XENIXCGI` (mkxenixcgi) | `xenix386cgi` |
 | INTERACTIVE UNIX (System V Release 3.2, Intel) | `ISC` (mkisc) | `isc` |
+| Plan 9 (9front) on 386, amd64, arm64 | `PLAN9`, `P9386`, `P9amd64`, `P9arm64` (mkfile: `-DP9$objtype`) | `plan9386`, `plan9amd64`, `plan9arm64` |
 
 A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now). For a new port:
 `cc -DSYSID='"@(#)Archaic for NAME"'`, or a line in `archaic.h`.
@@ -1074,6 +1077,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | Atari System V (ASV) on the Atari TT (X11) | [ports/asv.md](ports/asv.md) | Hatari |
 | SCO XENIX 386 2.3.4 (MGR, X11, SCO CGI) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
 | INTERACTIVE UNIX 2.2 (X11) | [ports/isc.md](ports/isc.md) | QEMU (LEMU) |
+| Plan 9: 9front (rio) | [ports/plan9.md](ports/plan9.md) | QEMU (LEMU) |
 
 The next ports, for old systems with no web browser: [ports/roadmap.md](ports/roadmap.md).
 

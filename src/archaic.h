@@ -57,7 +57,8 @@ extern char ident[];
  * 192.168.1.10, as in the Dell UNIX kit (DELLUNIX, mkdellunix's build)
  * and on UnixWare 1.0 (UNIXWARE1, mkunixware1's build), and for SCO
  * XENIX (M_XENIX, MGR: mgr.c, or X11: XENIX11) on the LAN, as in its VM,
- * and INTERACTIVE UNIX (ISC, mkisc's build). */
+ * INTERACTIVE UNIX (ISC, mkisc's build) and Plan 9 (PLAN9, mkfile's
+ * build). */
 #ifndef DEFURL
 #ifdef _WSLAS
 #define DEFURL "http://10.0.2.2:8080/"
@@ -105,6 +106,9 @@ extern char ident[];
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
 #ifdef ISC
+#define DEFURL "http://192.168.1.10:8080/"
+#endif
+#ifdef PLAN9			/* 9front in LEMU, on the LAN (mkfile's build) */
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
 #ifndef DEFURL
@@ -186,6 +190,22 @@ extern char ident[];
 #endif
 #ifdef ISC
 #define SYSID "@(#)Archaic for isc"
+#endif
+/* Plan 9 (9front, mkfile's build with APE): a system for each CPU, from
+ * mkfile's -DP9$objtype. APE has no PATH: UPDPATH is the CPU's bin */
+#ifdef PLAN9
+#ifdef P9386
+#define SYSID "@(#)Archaic for plan9386"
+#define UPDPATH "/386/bin/archaic"
+#endif
+#ifdef P9amd64
+#define SYSID "@(#)Archaic for plan9amd64"
+#define UPDPATH "/amd64/bin/archaic"
+#endif
+#ifdef P9arm64
+#define SYSID "@(#)Archaic for plan9arm64"
+#define UPDPATH "/arm64/bin/archaic"
+#endif
 #endif
 #ifdef M_XENIX
 #ifdef XENIX11

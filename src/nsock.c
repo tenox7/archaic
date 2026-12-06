@@ -1,5 +1,5 @@
 /* nsock.c - Archaic's network for BSD sockets (Unix, macOS, Linux,
- * SunOS, HP-UX, SCO XENIX). An address such as 10.0.2.2 goes through
+ * SunOS, HP-UX, SCO XENIX, Plan 9's APE). An address such as 10.0.2.2 goes through
  * inet_addr() first: SunOS 4's gethostbyname() knows only names. The
  * connect does not hold up the window (FIONBIO): it is drawn while
  * Archaic waits, Esc stops the wait, and after CWAIT seconds Archaic
@@ -17,6 +17,9 @@
 #include <sys/time.h>
 #ifdef _AIX
 #include <sys/select.h>	/* AIX 3: fd_set is here */
+#endif
+#ifdef PLAN9
+#include <select.h>		/* Plan 9's APE: select() is here */
 #endif
 #include <sys/ioctl.h>
 #include <netinet/in.h>
@@ -117,7 +120,11 @@ char *err;
 	struct timeval tv;
 	long t0 = now();
 	int d, e;
+#ifdef PLAN9
+	int n;			/* APE's getsockopt() takes an int * */
+#else
 	unsigned int n;
+#endif
 
 	for (;;) {
 		d = g_fd();

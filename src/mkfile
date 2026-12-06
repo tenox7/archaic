@@ -1,0 +1,30 @@
+# mkfile - Archaic for Plan 9 (9front): mk in this folder builds ./archaic
+# with APE (pcc), for the machine's own CPU ($objtype: 386, amd64, arm64 ...).
+# The display is plan9.c (libdraw, with fb.c's screen in memory), the
+# network nsock.c (APE's BSD sockets). mk install puts it in /$objtype/bin.
+# -DP9$objtype gives the system name for the updates: plan9386, plan9arm64 ...
+</$objtype/mkfile
+
+TARG=archaic
+OFILES=main.$O html.$O http.$O gif.$O pic.$O update.$O fb.$O plan9.$O nsock.$O
+HFILES=archaic.h fb.h font6x13.h candle.h
+BIN=/$objtype/bin
+CC=pcc
+LD=pcc
+CFLAGS=-c -D_POSIX_SOURCE -D_BSD_EXTENSION -DPLAN9 -DP9$objtype
+
+all:V: $TARG
+
+$TARG: $OFILES
+	$LD $LDFLAGS -o $target $prereq
+
+%.$O: $HFILES
+
+%.$O: %.c
+	$CC $CFLAGS $stem.c
+
+install:V: $TARG
+	cp $TARG $BIN/$TARG
+
+clean:V:
+	rm -f *.[$OS] [$OS].out $TARG

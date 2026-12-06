@@ -91,6 +91,9 @@ SCO XENIX 386 2.3.4 on the console with SCO CGI (LEMU)
 ![Archaic in LEMU (QEMU): INTERACTIVE UNIX 2.2 with X11 on a 486 PC and a LaserView Plus screen, showing Wikipedia at 1664 x 1200](screenshots/lemu-isc.png)<br>
 INTERACTIVE UNIX 2.2 with X11 on a LaserView Plus screen (LEMU)
 
+![Archaic in LEMU (QEMU): 9front (Plan 9) with rio on a PC, 1024 x 768, showing Wikipedia's Plan 9 from Bell Labs article in 216 colors](screenshots/lemu-plan9.png)<br>
+9front (Plan 9) with rio on a PC (LEMU)
+
 ## Platforms
 
 | System | Window system | Network | Get it |
@@ -117,6 +120,7 @@ INTERACTIVE UNIX 2.2 with X11 on a LaserView Plus screen (LEMU)
 | SCO XENIX 386 2.3.4 on a PC (386, 486) | MGR, X11, SCO CGI (the console) | BSD sockets (SCO TCP/IP) | release: `archaic-xenix386` (MGR), `archaic-xenix386x11` (X11), `archaic-xenix386cgi` (SCO CGI), or build it on XENIX: `make`, `make xenix11`, `make xenixcgi` |
 | INTERACTIVE UNIX 2.2 (System V Release 3.2) on a PC (386, 486) | X11, in color | BSD sockets (ISC TCP/IP) | release: `archaic-isc` |
 | Atari System V 1.1-06 (UNIX System V Release 4.0) on an Atari TT030 | X11 | BSD sockets (Riebl card) | release: `archaic-asv`, or in the ASV disk `asv-ultimate` |
+| 9front (Plan 9) on a PC (386) or arm64 | rio (libdraw), in color | APE's BSD sockets | release: `archaic-plan9386`, `archaic-plan9arm64`, or build it on 9front: `cd src; mk` |
 | Windows NT 3.1 and newer on x86, MIPS and Alpha, NT 3.51 and newer on PowerPC, NT 3.5 and 4.0 on ARM (PINT, the Raspberry Pi) | Win32 (GDI), in color | Winsock | `make nt`: `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`, `archaic-ntarm.exe` |
 | Unix | X11 | BSD sockets | `make` |
 | macOS | Cocoa | BSD sockets | `make cocoa` |

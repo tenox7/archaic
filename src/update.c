@@ -39,6 +39,8 @@
  * archaic.NNN (NT 3.1's FAT has 8.3 names). The program that runs can't
  * be deleted, but it can be renamed: it goes to archaic.old first, then
  * the new file takes its name (rename() does not replace a file there).
+ * Plan 9 (PLAN9, APE) has no link(): it renames the same way. APE has no
+ * PATH: the program is found by its name, else at UPDPATH.
  *
  * The builds of the release have SYSID; the others get no updates.
  */
@@ -408,8 +410,9 @@ static int uinstall()
 		return -1;
 	}
 	indir(oldf, "archaic.old");
-#ifdef _WIN32
-	/* the program that runs can be renamed, not deleted */
+#if defined(_WIN32) || defined(PLAN9)
+	/* the program that runs can be renamed, not deleted (Windows). Plan 9
+	 * has no link(): there too the old file goes to archaic.old this way */
 	if (!ueq(oldf, self)) {
 		unlink(oldf);
 		if (rename(self, oldf) < 0) {
@@ -516,6 +519,11 @@ char *wrp, *prog;
 			nver);
 		return U_OUT;
 #else
+#ifdef PLAN9			/* no root on Plan 9 */
+		sprintf(upd_msg, "Archaic %s is out, but Archaic can't write %.200s",
+			nver, dir);
+		return U_OUT;
+#endif
 		if (getuid() != 0) {
 			sprintf(upd_msg, "Archaic %s is out. To upgrade, start archaic as root",
 				nver);
