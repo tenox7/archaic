@@ -1,13 +1,27 @@
 /* nsock.c - Archaic's network for BSD sockets (Unix, macOS, Linux,
- * SunOS, HP-UX, SCO XENIX, Plan 9's APE). An address such as 10.0.2.2 goes through
- * inet_addr() first: SunOS 4's gethostbyname() knows only names. The
- * connect does not hold up the window (FIONBIO): it is drawn while
- * Archaic waits, Esc stops the wait, and after CWAIT seconds Archaic
- * gives up (on XENIX the connect waits: see BLOCKCONN).
+ * SunOS, HP-UX, SCO XENIX, Plan 9's APE, VMS with UCX). An address
+ * such as 10.0.2.2 goes through inet_addr() first: SunOS 4's
+ * gethostbyname() knows only names. The connect does not hold up the
+ * window (FIONBIO): it is drawn while Archaic waits, Esc stops the
+ * wait, and after CWAIT seconds Archaic gives up (on XENIX and VMS the
+ * connect waits: see BLOCKCONN, and the VMS includes).
  * A/UX (AUX, with mac.c): a wait for the network is a wait in the
  * Toolbox's WaitNextEvent (mac_sel), so the Finder and the other Mac
  * programs run meanwhile; select() then only looks, with no wait. */
 #include "archaic.h"
+#ifdef VMS
+/* VMS 5.5 (DEC C 5.6 and UCX 3.3): the sockets are in DEC C's library,
+ * the headers have no folders. There is no ioctl() (no FIONBIO): the
+ * connect waits, and the window is not drawn meanwhile */
+#include <types.h>
+#include <socket.h>
+#include <time.h>
+#include <in.h>
+#include <netdb.h>
+#include <inet.h>
+#include <errno.h>
+#include <unixio.h>
+#else
 #include <sys/types.h>
 #ifdef M_XENIX
 #include <sys/types.tcp.h>	/* XENIX's TCP/IP (Lachman): u_short ... */
@@ -38,6 +52,7 @@
 unsigned long inet_addr();
 #else
 #include <arpa/inet.h>
+#endif
 #endif
 #ifndef errno
 extern int errno;

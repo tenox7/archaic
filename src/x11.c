@@ -1,6 +1,7 @@
 /* x11.c - Archaic's display for X11: Xlib only, calls that X11R2
  * already had. One font. Xlib has no scroll bars: Archaic draws its own
- * (g_bar). Page Up, Page Down and the up and down arrows scroll.
+ * (g_bar). Page Up, Page Down and the up and down arrows scroll. Also
+ * DECwindows on VMS (VMS: see the includes).
  *
  * The colors are the default visual's. Black and white (depth 1): the
  * pictures in 1 bit. TrueColor (and DirectColor): each color's pixel
@@ -17,11 +18,22 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
+#ifdef VMS
+/* VMS 5.5 (DEC C, DECwindows XUI): the headers have no folders (X11 is
+ * a logical name: mkvms.com); no gettimeofday() (ftime instead). The
+ * display's ConnectionNumber is an event flag, not a file: select()
+ * takes only sockets, so g_fd is -1 and a wait for the display polls */
+#include <timeb.h>
+#define FTIME
+#define NOSELECT
+int lib$wait();
+#else
 #ifdef M_XENIX
 /* XENIX: Xlib.h has sys/types.h, which fails a second time; struct
  * timeval is in sys/select.h; no gettimeofday() (ftime instead) */
 #include <sys/select.h>
 #include <sys/timeb.h>
+#define FTIME
 #else
 #include <sys/types.h>
 #include <sys/time.h>
@@ -31,6 +43,7 @@
 #endif
 #ifdef ISC
 #include <sys/bsdtypes.h>	/* INTERACTIVE UNIX: fd_set is here */
+#endif
 #endif
 #include <unistd.h>
 
@@ -434,13 +447,46 @@ void g_flush()
 
 int g_fd()
 {
+#ifdef NOSELECT
+	return -1;
+#else
 	return dpy ? ConnectionNumber(dpy) : -1;
+#endif
+}
+
+/* wait at most 1/10 s for an event: 1 if one came */
+static int xwait()
+{
+#ifdef NOSELECT
+	/* VMS: LIB$WAIT's seconds are an F_floating number */
+	static float t = 0.02;
+	int i;
+
+	for (i = 0; i < 5; ++i) {
+		lib$wait(&t);
+		if (XPending(dpy))
+			return 1;
+	}
+	return 0;
+#else
+	fd_set r;
+	struct timeval tv;
+	int fd;
+
+	fd = ConnectionNumber(dpy);
+	FD_ZERO(&r);
+	FD_SET(fd, &r);
+	tv.tv_sec = 0;
+	tv.tv_usec = 100000L;
+	return select(fd + 1, &r, (fd_set *)0, (fd_set *)0, &tv) > 0 &&
+		XPending(dpy);
+#endif
 }
 
 /* a clock in milliseconds (for the spinner) */
 long g_ms()
 {
-#ifdef M_XENIX
+#ifdef FTIME
 	static struct timeb tb;
 
 	ftime(&tb);
@@ -459,24 +505,14 @@ int wait;
 {
 	static XEvent ev, nx;
 	static char s[8];
-	fd_set r;
-	struct timeval tv;
 	KeySym ks;
-	int n, fd;
+	int n;
 
 	for (;;) {
 		if (!wait && !XPending(dpy))
 			return 0;
-		if (wait == 2 && !XPending(dpy)) {	/* 1/10 s at most */
-			fd = ConnectionNumber(dpy);
-			FD_ZERO(&r);
-			FD_SET(fd, &r);
-			tv.tv_sec = 0;
-			tv.tv_usec = 100000L;
-			if (select(fd + 1, &r, (fd_set *)0, (fd_set *)0, &tv) <= 0 ||
-				!XPending(dpy))
-				return 0;
-		}
+		if (wait == 2 && !XPending(dpy) && !xwait())	/* 1/10 s at most */
+			return 0;
 		XNextEvent(dpy, &ev);
 		switch (ev.type) {
 		case Expose:

@@ -76,6 +76,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/cgi.c` | display for SCO CGI on SCO XENIX: the console's screen in graphics, through CGI's driver (`vga16`), with `fb.c`'s screen in memory. It reads the keys and the serial mouse itself (see `ports/xenix.md`) |
 | `src/mkxenixcgi` | SCO XENIX 386 script: as `mkxenix`, for SCO CGI (`cgi.c`, `fb.c`, `nsock.c`, `-lccgi`). `make xenixcgi` runs it |
 | `src/mkisc` | INTERACTIVE UNIX script (System V Release 3.2): ISC's cc, X11 (`x11.c`, `nsock.c`): X11R3, Xlib and ISC TCP/IP (`libinet.a`) linked in. `make` runs it |
+| `src/mkvms.com` | VMS 5.5 (VAX) command procedure: DEC C, X11 (`x11.c`, `nsock.c`): DECwindows' Xlib (`DECW$XLIBSHR`) and UCX's sockets in DEC C's library. On VMS: `@MKVMS` |
 | `tools/idris.py` | host tool: run commands in Idris over telnet, serve files |
 | `tools/hget.c` | Idris tool: download one file over HTTP (through netd) |
 | `tools/slowline.py` | host tool: a TCP proxy that is a slow line (bytes a second), to try Archaic on a slow line with WRP |
@@ -97,7 +98,7 @@ archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] 
 
 | Option | Meaning |
 |---|---|
-| `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS and Windows NT: `10.0.2.2`, A/UX, UnixWare 1 and INTERACTIVE UNIX: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
+| `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS and Windows NT: `10.0.2.2`, A/UX, UnixWare 1, INTERACTIVE UNIX and VMS: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
 | `=WxH+X+Y` | window size and place (also `-g WxH+X+Y`). Default on Idris and SunView: about 9/10 of the screen, in the middle. On the 3B1: 686 x 248 inside a frame; a larger size gets no frame, up to 720 x 288 (`-g 720x288`). On the classic Mac OS and A/UX: the screen under the menu bar (on System 7 and A/UX, less the column of disk icons at the right). On the DMD 5620: the layer as it is (Reshape in the layers menu changes it) |
 | `-a` | also show WRP's M, T and C menus, and send them as they are set |
 | `-c n` | start with pictures of n colors (2 to 256), not as many as the display shows (see Colors). With `-t`: as if the display showed n colors |
@@ -881,6 +882,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | SCO XENIX 386 2.3.4 with X11 | `M_XENIX`, `XENIX11` (mkxenix11) | `xenix386x11` |
 | SCO XENIX 386 2.3.4 with SCO CGI | `M_XENIX`, `XENIXCGI` (mkxenixcgi) | `xenix386cgi` |
 | INTERACTIVE UNIX (System V Release 3.2, Intel) | `ISC` (mkisc) | `isc` |
+| VMS on the VAX | `VMS`, `vax` (DEC C, mkvms.com) | `vmsvax` |
 | Plan 9 (9front) on 386, amd64, arm64 | `PLAN9`, `P9386`, `P9amd64`, `P9arm64` (mkfile: `-DP9$objtype`) | `plan9386`, `plan9amd64`, `plan9arm64` |
 
 A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now). For a new port:
@@ -1077,6 +1079,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | Atari System V (ASV) on the Atari TT (X11) | [ports/asv.md](ports/asv.md) | Hatari |
 | SCO XENIX 386 2.3.4 (MGR, X11, SCO CGI) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
 | INTERACTIVE UNIX 2.2 (X11) | [ports/isc.md](ports/isc.md) | QEMU (LEMU) |
+| VAX/VMS 5.5-2 with DECwindows (X11) | [ports/vms.md](ports/vms.md) | SIMH |
 | Plan 9: 9front (rio) | [ports/plan9.md](ports/plan9.md) | QEMU (LEMU) |
 
 The next ports, for old systems with no web browser: [ports/roadmap.md](ports/roadmap.md).
@@ -1135,6 +1138,7 @@ slices itself. It has these functions too, and `main.c` then keeps no pixels of 
 - No arrays in local variables (Whitesmiths bug). Make them static.
 - `unsigned char` for bytes. `long` for byte counts and pixel offsets (int may be 16 bits).
 - Few library calls: malloc, free, sprintf, printf, fprintf, getenv, time.
+- No `sprintf()` precision of 1023 or more (`%.1500s`): DEC C on VMS prints nothing. Copy with `scopy()`.
   `update.c` also needs open, creat, read, write, close, access, chmod, link, unlink, getpid, getuid,
   and rename (or `NORENAME`).
 

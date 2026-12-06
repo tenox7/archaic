@@ -42,6 +42,13 @@
  * Plan 9 (PLAN9, APE) has no link(): it renames the same way. APE has no
  * PATH: the program is found by its name, else at UPDPATH.
  *
+ * VMS (DEC C): the program's file is argv[0], dev:[dir]archaic.exe;n,
+ * and its folder ends at "]". The new file comes as archaic.PID, with
+ * fixed records of 512 bytes (as LINK makes them), and rename() makes it
+ * the next version of archaic.exe: the old program stays as the version
+ * before it (no archaic.old). access() does not take a folder: a file
+ * made and deleted there says whether Archaic can write it.
+ *
  * The builds of the release have SYSID; the others get no updates.
  */
 #include "archaic.h"
@@ -69,10 +76,17 @@ char *getenv();
 #define OPENR(f) open(f, O_RDONLY | O_BINARY)
 #define SEP '\\'
 #endif
-#ifndef OPENR
-#define OPENR(f) open(f, 0)
-#define SEP '/'
-#endif
+#ifdef VMS		/* VMS (DEC C): the headers have no folders */
+#include <types.h>
+#include <stat.h>
+#include <fcntl.h>
+#include <unixio.h>
+#include <unistd.h>
+/* a program's file: fixed records of 512 bytes, as LINK makes it */
+#define creat(f, m) creat(f, m, "rfm=fix", "mrs=512")
+#define unlink(f) remove(f)	/* DEC C 5.6 has no unlink() */
+#define SEP ']'
+#else
 #ifdef __STDC__		/* the prototypes; the old compilers need none */
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -80,6 +94,13 @@ char *getenv();
 #ifndef NOUNISTD
 #include <unistd.h>
 #endif
+#endif
+#endif
+#ifndef OPENR
+#define OPENR(f) open(f, 0)
+#endif
+#ifndef SEP
+#define SEP '/'
 #endif
 
 char sysid[] = SYSID;
@@ -252,6 +273,15 @@ char *a;
 	if (nt_self(self, (int)sizeof self))
 		return isprog(self);
 #endif
+#ifdef VMS
+	/* argv[0]: dev:[dir]archaic.exe;n. With no version, the name is
+	 * the newest version */
+	scopy(self, a, (int)sizeof self);
+	for (p = self; *p && *p != ';'; ++p)
+		;
+	*p = 0;
+	return isprog(self);
+#endif
 	for (p = a; *p && *p != '/'; ++p)
 		;
 	if (*p) {
@@ -300,8 +330,13 @@ static void dirof()
 	else if (i == 3 && dir[1] == ':')
 		dir[3] = 0;		/* "C:\archaic.exe": "C:\" */
 #endif
+#ifdef VMS
+	else
+		dir[i] = 0;		/* "dev:[dir]archaic.exe": "dev:[dir]" */
+#else
 	else
 		dir[i > 1 ? i - 1 : 1] = 0;	/* "/archaic": "/" */
+#endif
 }
 
 /* d: file f in the folder dir */
@@ -396,6 +431,27 @@ char *a, *b;
 	return *a == *b;
 }
 
+#ifdef VMS
+/* Can Archaic make a file in dir? A file made there and deleted says so
+ * (VMS: access() does not take a folder) */
+static int dirw()
+{
+	static char made[340];
+	int fd;
+
+	indir(oldf, "archaic.tmp");
+	fd = creat(oldf, 0644);
+	if (fd < 0)
+		return 0;
+	if (!getname(fd, made))		/* its name, with its version */
+		made[0] = 0;
+	close(fd);
+	if (made[0])
+		remove(made);
+	return 1;
+}
+#endif
+
 /* tmpf in the place of self; the old one stays as archaic.old.
  * 0 ok, -1 if not (upd_msg says why) */
 static int uinstall()
@@ -409,6 +465,14 @@ static int uinstall()
 			nver, tmpf);
 		return -1;
 	}
+#ifdef VMS
+	/* the next version of self; the old program keeps its version */
+	if (rename(tmpf, self) < 0) {
+		sprintf(upd_msg, "Archaic %s: unable to replace %.200s", nver, self);
+		return -1;
+	}
+	return 0;
+#else
 	indir(oldf, "archaic.old");
 #if defined(_WIN32) || defined(PLAN9)
 	/* the program that runs can be renamed, not deleted (Windows). Plan 9
@@ -456,6 +520,7 @@ static int uinstall()
 	}
 #endif
 	return 0;
+#endif
 #endif
 }
 
@@ -513,6 +578,13 @@ char *wrp, *prog;
 		return U_OUT;
 	}
 	dirof();
+#ifdef VMS
+	if (!dirw()) {
+		sprintf(upd_msg, "Archaic %s is out. To upgrade, start archaic as SYSTEM",
+			nver);
+		return U_OUT;
+	}
+#else
 	if (access(dir, 2) < 0) {
 #ifdef _WIN32
 		sprintf(upd_msg, "Archaic %s is out. To upgrade, start it as Administrator",
@@ -534,6 +606,7 @@ char *wrp, *prog;
 		return U_FAIL;
 #endif
 	}
+#endif
 	if (ucheck(self)) {	/* another Archaic has installed it */
 		sprintf(upd_msg, "Archaic upgraded to %s. Start archaic again to use it: %.200s",
 			nver, self);

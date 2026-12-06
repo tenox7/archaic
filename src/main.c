@@ -2634,7 +2634,10 @@ int x, y, b;
 		if (it->ismap) {	/* the tall picture: rows of the whole page */
 			if (oldpic)
 				break;	/* WRP's next page comes: this map goes */
-			sprintf(u, "%.1500s?%d,%ld", it->href, x - it->x,
+			/* no %.1500s: DEC C on VMS 5.5 prints nothing for
+			 * a precision of 1023 or more */
+			scopy(u, it->href, 1501);
+			sprintf(u + len(u), "?%d,%ld", x - it->x,
 				y + top - it->y + (i == tall ? oy : 0L));
 			go(u, (char *)0);
 			pclick = 1;
@@ -3900,7 +3903,9 @@ char *url, *post;
 	} else if (strnieq(http_type, "image/", 6)) {
 		/* a picture alone: a page with just that picture */
 		http_close();
-		sprintf(page, "<TITLE>%.150s</TITLE><IMG SRC=\"%.1500s\">", http_url, http_url);
+		sprintf(page, "<TITLE>%.150s</TITLE><IMG SRC=\"", http_url);
+		scopy(page + len(page), http_url, 1501);	/* no %.1500s: */
+		scopy(page + len(page), "\">", 3);	/*  see I_IMAGE in click() */
 		n = len(page);
 	} else if (http_type[0] && !strnieq(http_type, "text/", 5)) {
 		sprintf(msg, "Not shown: %.60s (HTTP %d)", http_type, http_status);

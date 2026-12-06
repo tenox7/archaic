@@ -15,6 +15,8 @@
  *   a[n - 1] wrong for them. Make them static.
  * - plain char may be signed or unsigned: use unsigned char for bytes
  * - int may be 16 bits: use long for byte counts and pixel offsets
+ * - no sprintf precision of 1023 or more (%.1500s): DEC C on VMS prints
+ *   nothing and returns -1. Copy long strings with scopy()
  * - only a few library calls: malloc, free, sprintf, printf, fprintf,
  *   getenv, time (and fopen, fwrite, fclose, fflush for the -t and -o
  *   test options). No string.h: the core has its own small helpers.
@@ -111,6 +113,9 @@ extern char ident[];
 #ifdef PLAN9			/* 9front in LEMU, on the LAN (mkfile's build) */
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
+#ifdef VMS			/* VMS in SIMH, on the LAN (mkvms.com's build) */
+#define DEFURL "http://192.168.1.10:8080/"
+#endif
 #ifndef DEFURL
 #define DEFURL "http://127.0.0.1:8080/"
 #endif
@@ -205,6 +210,13 @@ extern char ident[];
 #ifdef P9arm64
 #define SYSID "@(#)Archaic for plan9arm64"
 #define UPDPATH "/arm64/bin/archaic"
+#endif
+#endif
+/* VMS on the VAX (DEC C, mkvms.com): the program is dev:[dir]archaic.exe,
+ * a new one is its next version (update.c) */
+#ifdef VMS
+#ifdef vax
+#define SYSID "@(#)Archaic for vmsvax"
 #endif
 #endif
 #ifdef M_XENIX
