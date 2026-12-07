@@ -24,6 +24,12 @@ In addition, Archaic is very small and simple and can be built for platforms tha
 
 ## Screenshots
 
+![Archaic in LEMU (QEMU): HP-UX 9.05 with HP VUE on an HP 9000/715, showing Wikipedia in 216 colors](screenshots/lemu-hpux.png)<br>
+HP-UX 9.05 with HP VUE on an HP 9000/715 (LEMU)
+
+![Archaic in LEMU (QEMU): Windows NT 3.1 on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-nt.png)<br>
+Windows NT 3.1 on a Pentium PC (LEMU)
+
 ![Archaic in Hatari: Idris on an Atari Mega ST, showing Wikipedia](screenshots/hatari.png)<br>
 Idris on an Atari Mega ST (Hatari)
 
@@ -38,9 +44,6 @@ SunOS 4.1.4 with SunView on a SPARCstation 5 (LEMU)
 
 ![Archaic in TME: SunOS 3.5 with SunView on a Sun-3/160, showing Wikipedia](screenshots/tme.png)<br>
 SunOS 3.5 with SunView on a Sun-3/160 (TME)
-
-![Archaic in LEMU (QEMU): HP-UX 9.05 with HP VUE on an HP 9000/715, showing Wikipedia in 216 colors](screenshots/lemu-hpux.png)<br>
-HP-UX 9.05 with HP VUE on an HP 9000/715 (LEMU)
 
 ![Archaic in 86Box: DG/UX R4.20 on a Pentium PC, showing Wikipedia in 216 colors](screenshots/86box-dgux.png)<br>
 DG/UX R4.20 on a Pentium PC (86Box)
@@ -77,9 +80,6 @@ Atari System V 1.1-06 with X11 on an Atari TT030 (Hatari)
 
 ![Archaic in LEMU (QEMU): A/UX 3.1.1 with the Finder on a Quadra 800, showing Wikipedia in 216 colors](screenshots/lemu-aux.png)<br>
 A/UX 3.1.1 on a Quadra 800 (LEMU)
-
-![Archaic in LEMU (QEMU): Windows NT 3.1 on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-nt.png)<br>
-Windows NT 3.1 on a Pentium PC (LEMU)
 
 ![Archaic in LEMU (QEMU): UnixWare 1.0 with the UnixWare Desktop on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-unixware1.png)<br>
 UnixWare 1.0 on a Pentium PC (LEMU)
