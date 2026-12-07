@@ -94,7 +94,7 @@ and **EWS** on VAXELN, DEC's real-time system.
 - Plan: a display file for UIS.
 - Network on VMS: TCP/IP from Wollongong (`ntwg.c` is for their 3B1 TCP/IP), CMU-Tek,
   TGV (MultiNet) or DEC (UCX).
-- Done: DECwindows (X11) on VAX/VMS 5.5-2, with UCX: `x11.c`, `nsock.c` (see [vms.md](vms.md)).
+- Done: DECwindows (X11) on VAX/VMS 5.5-2, with UCX, and on OpenVMS 8.4 (Itanium): `x11.c`, `nsock.c` (see [vms.md](vms.md)).
 
 ### PostScript displays: NeWS and Display PostScript
 

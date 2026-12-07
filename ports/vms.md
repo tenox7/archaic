@@ -8,6 +8,11 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
   The user's VM (`~/VM/VAX`, SIMH from `~/code/simh`, branch `mcp`), not a kit yet.
   Archaic is installed there: `SYS$SYSDEVICE:[ARCHAIC]`, the `ARCHAIC` command (`SYS$MANAGER:APPS_LOGIN.COM`),
   and Archaic in the Session Manager's Applications menu.
+- **OpenVMS 8.4 (HP) on Itanium**, with DECwindows Motif (CDE) and HP TCP/IP Services 5.7, on an HP rx2660
+  in LEMU (`qemu-system-ia64`). The user's VM (`~/VM/IA64_VMS84`), not a kit.
+  Archaic is installed there: `SYS$SYSDEVICE:[ARCHAIC]`, and the `ARCHAIC` command for all users
+  (`SYS$MANAGER:APPS_LOGIN.COM`, which `SYLOGIN.COM` calls).
+  Release binary: `archaic-vmsia64`. Copy it to VMS as `ARCHAIC.EXE` (FTP: in binary mode).
 - It needs the DEC C run-time library `DECC$SHR` (and `CMA$TIS_SHR`): VMS 5.5-2 gets them from the kit
   AACRT060 (DEC C/C++ Run-Time Components V6.0).
 - Release binary: `archaic-vmsvax`. Copy it to VMS as `ARCHAIC.EXE` (FTP: in binary mode).
@@ -29,7 +34,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 
 ## Building on VMS
 
-It needs DEC C (5.6 tested), the DECwindows headers (`DECW$INCLUDE`) and UCX (DEC C's library has the sockets).
+It needs DEC C (5.6 tested on the VAX, HP C 7.3 on Itanium), the DECwindows headers (`DECW$INCLUDE`)
+and UCX or TCP/IP Services (DEC C's library has the sockets). `mkvms.com` is the same for both.
 
 1. Copy `src/mkvms.com` and these files of `src` to a folder on VMS: `archaic.h`, `candle.h`, `main.c`,
    `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `x11.c`.
@@ -41,19 +47,22 @@ It needs DEC C (5.6 tested), the DECwindows headers (`DECW$INCLUDE`) and UCX (DE
    $ @MKVMS
    ```
 
-   `ARCHAIC.EXE` is 247 blocks (126 KB).
+   `ARCHAIC.EXE` is 247 blocks (126 KB) on the VAX, 803 blocks (411 KB) on Itanium.
 3. Test: `ARCHAIC -t "http://HOST/test/data/hn2.gif"` prints the item and its sum, with no window.
 
 ## VMS: what to know
 
-| Thing | VAX VM |
-|---|---|
-| Computer | VAXstation II/GPX (MicroVAX II) in SIMH (`microvax2`, `set cpu model=VAXstationGPX`), 16 MB |
-| Screen | QDSS, 1024 x 864 in 16 colors (4 planes, PseudoColor) |
-| Window system | DECwindows XUI (X11), the Session Manager. Not Motif |
-| Network | XQ (Q-bus Ethernet), UCX 3.3 (BSD sockets in DEC C's library) |
+| Thing | VAX VM | Itanium VM |
+|---|---|---|
+| Computer | VAXstation II/GPX (MicroVAX II) in SIMH (`microvax2`, `set cpu model=VAXstationGPX`), 16 MB | HP rx2660 (one Itanium 2) in LEMU (`-M hp-rx2660`), 4 GB |
+| System | VAX/VMS 5.5-2, DEC C 5.6 | OpenVMS 8.4 (HP), HP C 7.3 |
+| Screen | QDSS, 1024 x 864 in 16 colors (4 planes, PseudoColor) | ATI ES1000, 1280 x 1024, 24-bit TrueColor (Archaic: 216 colors) |
+| Window system | DECwindows XUI (X11), the Session Manager. Not Motif | DECwindows Motif, CDE |
+| Network | XQ (Q-bus Ethernet), UCX 3.3 (BSD sockets in DEC C's library) | Broadcom BCM5704, HP TCP/IP Services 5.7 (the same sockets) |
 
-- `SYSID` is `vmsvax` (DEC C defines `VMS` and `vax`).
+- `SYSID` is `vmsvax` on the VAX (DEC C defines `VMS` and `vax`), `vmsia64` on Itanium (`VMS` and `__ia64`).
+- On Itanium the sources build with no other change. The notes below are from the VAX port.
+- Copy the sources in by FTP in binary mode. On OpenVMS 8.4 the FTP server's text mode lost 9 bytes of `main.c`.
 - DEC C's headers have no folders: `<types.h>`, `<socket.h>`, `<in.h>`, `<netdb.h>`, `<inet.h>`,
   `<unixio.h>`, `<timeb.h>`, `<stat.h>`, `<fcntl.h>`. `<sys/types.h>` is not found.
 - `<X11/Xlib.h>`: `mkvms.com` defines the logical name `X11` as `DECW$INCLUDE`.
@@ -90,3 +99,9 @@ It needs DEC C (5.6 tested), the DECwindows headers (`DECW$INCLUDE`) and UCX (DE
     A wrong CRC: "came broken", and no new file.
 - 2026-12-06, the user's VM: built from the same sources, `-t` with 2 GIFs: the same sums. The release file, copied in
   through NFS (Stream_LF), runs.
+- 2026-12-06, OpenVMS 8.4 on Itanium (the user's VM in LEMU, on the LAN), WRP 4.14.3 on your computer (the default
+  address, `192.168.1.10:8080`). Built with `@MKVMS`:
+  - `-t`, the 8 GIFs in `test/data`, with no `-c` and with `-c 256`: the same sums as on macOS.
+  - The window, in CDE: picture test "AB8 is used". Wikipedia's OpenVMS article, a search, scroll, links, Ctrl-Q.
+  - `-u`, as on the VAX (a 99.0 build as WRP's answer): `ARCHAIC.EXE;2` is 99.0, `;1` stays.
+    A wrong CRC: "came broken", and no new file. WRP's own answer: no `archaic-vmsia64` in the release.

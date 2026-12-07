@@ -113,7 +113,7 @@ extern char ident[];
 #ifdef PLAN9			/* 9front in LEMU, on the LAN (mkfile's build) */
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
-#ifdef VMS			/* VMS in SIMH, on the LAN (mkvms.com's build) */
+#ifdef VMS			/* VMS in SIMH or LEMU, on the LAN (mkvms.com) */
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
 #ifndef DEFURL
@@ -217,6 +217,9 @@ extern char ident[];
 #ifdef VMS
 #ifdef vax
 #define SYSID "@(#)Archaic for vmsvax"
+#endif
+#ifdef __ia64
+#define SYSID "@(#)Archaic for vmsia64"
 #endif
 #endif
 #ifdef M_XENIX

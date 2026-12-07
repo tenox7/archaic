@@ -97,6 +97,9 @@ INTERACTIVE UNIX 2.2 with X11 on a LaserView Plus screen (LEMU)
 ![Archaic in SIMH: VAX/VMS 5.5-2 with DECwindows on a VAXstation II/GPX, showing Wikipedia's OpenVMS article in 16 colors](screenshots/simh-vms.png)<br>
 VAX/VMS 5.5-2 with DECwindows on a VAXstation II/GPX (SIMH)
 
+![Archaic in LEMU (QEMU): OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660 (Itanium), 1280 x 1024, showing Wikipedia's OpenVMS article in 216 colors](screenshots/lemu-vms-ia64.png)<br>
+OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
+
 ## Platforms
 
 | System | Window system | Network | Get it |
@@ -113,6 +116,7 @@ VAX/VMS 5.5-2 with DECwindows on a VAXstation II/GPX (SIMH)
 | AIX 5.1 on an HP i2000 (Itanium) | X11 (CDE), in color | BSD sockets | release: `archaic-aixia64`, or in the AIX 5.1 Itanium kit |
 | Ultrix 4.5 on a DECstation (MIPS) | X11 (DECwindows), in color | BSD sockets | release: `archaic-ultrix4`, or in the DECstation kit |
 | VAX/VMS 5.5-2 on a VAXstation II/GPX | X11 (DECwindows), in color | UCX TCP/IP | release: `archaic-vmsvax`, or build it on VMS: `@MKVMS` |
+| OpenVMS 8.4 on an HP rx2660 (Itanium) | X11 (DECwindows Motif, CDE), in color | HP TCP/IP Services | release: `archaic-vmsia64`, or build it on VMS: `@MKVMS` |
 | Mac OS 6 (System 6) on a 68k Mac (Mac II) | QuickDraw, in color | MacTCP | release: `archaic-macos6.dsk` (a floppy image), or `make mac` |
 | Mac OS 7.5 on a 68k Mac (Mac II) | QuickDraw, in color, multitasking | Open Transport | release: `archaic-macos7.dsk` (a floppy image), or `make mac` |
 | FreeMiNT on an Atari (ARAnyM: TT/Falcon-class 68040) | GEM (XaAES), in color | MiNTNet (BSD sockets) | `make mint`: `archaic-mint.prg` |
