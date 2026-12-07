@@ -88,7 +88,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `test/xshot.sh` | test: run the X11 build and take a screenshot |
 | `test/data/` | GIFs saved from WRP, for the tests; two of them also as ABM and ABM3 (`.ab3`), two as AB8. `full.gif`, `runs.gif` and `ilace.gif` are made for the 8-bit way: a full code table with no clear, long runs, interlaced. `dith` is noise in 8 colors: smaller as a GIF than as AB8. WRP makes the `.ab3` and `.ab8` files from the GIFs: `WRP_SAMPLES=dir go test -run TestSamples` |
 | `test/cfacts.c`, `cfacts2.c` | probe for a new port: what its C compiler and linker do (name length, case, struct copies) |
-| `screenshots/` | the pictures in README.md: the emulators' windows, the scroll bar, and WRP's buttons and labels in `icons/` (drawn from the pictures in `main.c`, as `drawbutton()` draws them, at their real size). Also each system's own screen, for this file (see each system's file in `ports/`) |
+| `screenshots/` | the pictures in README.md: how Archaic works (`diagram.png`), the emulators' windows, the scroll bar, and WRP's buttons and labels in `icons/` (drawn from the pictures in `main.c`, as `drawbutton()` draws them, at their real size). Also each system's own screen, for this file (see each system's file in `ports/`) |
 
 ## Options
 

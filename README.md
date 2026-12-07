@@ -7,6 +7,8 @@ WRP is a proxy server that runs on a modern computer. It renders each web page a
 with a click map, plus a small form. Archaic shows them, and sends your clicks and keys back.
 WRP does all the hard parts: HTTPS, JavaScript, Page Layout, CSS, fonts.
 
+![Archaic on the old computer, WRP on a modern computer, the website on a server](screenshots/diagram.png)
+
 ## Why is Archaic?
 
 Unlike existing vintage browsers Netscape, Mosaic etc, Archaic has some unique abilities. 
