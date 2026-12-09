@@ -21,6 +21,24 @@
 #include <inet.h>
 #include <errno.h>
 #include <unixio.h>
+#ifdef UCXIPC
+/* VMS 5.4 (VAX C 3.2 and UCX 1.3, mkvws.com): the sockets are in UCX's
+ * UCX$IPC.OLB. Its select() takes int masks (no fd_set), and send() and
+ * recv() move the bytes (VAX C's read() and write() take no socket) */
+typedef struct fd_set {
+	int fds_bits[1];
+} fd_set;
+static int usel(n, r, w, e, t)	/* VAX C: no macro of its own name */
+int n;
+fd_set *r, *w, *e;
+struct timeval *t;
+{
+	return select(n, (int *)r, (int *)w, (int *)e, t);
+}
+#define select usel
+#define read(s, b, n) recv(s, b, n, 0)
+#define write(s, b, n) send(s, b, n, 0)
+#endif
 #else
 #include <sys/types.h>
 #ifdef M_XENIX

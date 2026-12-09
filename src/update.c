@@ -79,11 +79,27 @@ char *getenv();
 #ifdef VMS		/* VMS (DEC C): the headers have no folders */
 #include <types.h>
 #include <stat.h>
+#ifdef VAXC		/* VAX C 2.4, 3.2 (mkvws.com): file.h, no unistd.h */
+#include <file.h>
+#include <unixio.h>
+#else
 #include <fcntl.h>
 #include <unixio.h>
 #include <unistd.h>
+#endif
 /* a program's file: fixed records of 512 bytes, as LINK makes it */
+#ifdef VAXC		/* VAX C: no macro of its own name */
+static int vcreat(f, m)
+char *f;
+int m;
+{
+	return creat(f, m, "rfm=fix", "mrs=512");
+}
+#define creat(f, m) vcreat(f, m)
+#define OPENR(f) open(f, 0, 0)	/* its prototype has 3 */
+#else
 #define creat(f, m) creat(f, m, "rfm=fix", "mrs=512")
+#endif
 #define unlink(f) remove(f)	/* DEC C 5.6 has no unlink() */
 #define SEP ']'
 #else

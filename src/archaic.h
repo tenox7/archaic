@@ -45,6 +45,12 @@
 #endif
 extern char ident[];
 #define VERSION (ident + 12)
+/* VAX C (mkvws.com; VAXC=1 for VAX C 2.4) gives main's 0 to VMS as it
+ * is: an empty warning (%NONAME-W-NOMSG). Its main is in uis.c: 0 there
+ * is success */
+#ifdef VAXC
+#define main archaic
+#endif
 
 /* WRP's address when none is given: WRP's default port. In the emulators
  * the host is 10.0.2.2 (slirp, QEMU's user network): Whitesmiths C
@@ -60,8 +66,12 @@ extern char ident[];
  * and on UnixWare 1.0 (UNIXWARE1, mkunixware1's build), and for SCO
  * XENIX (M_XENIX, MGR: mgr.c, or X11: XENIX11) on the LAN, as in its VM,
  * INTERACTIVE UNIX (ISC, mkisc's build) and Plan 9 (PLAN9, mkfile's
- * build). */
+ * build). VWS (mkvws.com's build) is VMS with VWS in SIMH: SIMH's NAT
+ * (UCX on VMS 5, CMUIP: CMU-OpenVMS/IP on VMS 4). */
 #ifndef DEFURL
+#ifdef VWS
+#define DEFURL "http://10.0.2.2:8080/"
+#endif
 #ifdef _WSLAS
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
@@ -114,7 +124,9 @@ extern char ident[];
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
 #ifdef VMS			/* VMS in SIMH or LEMU, on the LAN (mkvms.com) */
+#ifndef VWS
 #define DEFURL "http://192.168.1.10:8080/"
+#endif
 #endif
 #ifndef DEFURL
 #define DEFURL "http://127.0.0.1:8080/"
@@ -216,7 +228,15 @@ extern char ident[];
  * a new one is its next version (update.c) */
 #ifdef VMS
 #ifdef vax
+#ifdef VWS
+#ifdef CMUIP
+#define SYSID "@(#)Archaic for vmsvaxvwscmu"	/* mkvws.com CMU: VMS 4 */
+#else
+#define SYSID "@(#)Archaic for vmsvaxvws"	/* mkvws.com: VWS (UIS) */
+#endif
+#else
 #define SYSID "@(#)Archaic for vmsvax"
+#endif
 #endif
 #ifdef __ia64
 #define SYSID "@(#)Archaic for vmsia64"

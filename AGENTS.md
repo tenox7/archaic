@@ -77,6 +77,9 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/mkxenixcgi` | SCO XENIX 386 script: as `mkxenix`, for SCO CGI (`cgi.c`, `fb.c`, `nsock.c`, `-lccgi`). `make xenixcgi` runs it |
 | `src/mkisc` | INTERACTIVE UNIX script (System V Release 3.2): ISC's cc, X11 (`x11.c`, `nsock.c`): X11R3, Xlib and ISC TCP/IP (`libinet.a`) linked in. `make` runs it |
 | `src/mkvms.com` | VMS 5.5 (VAX) and OpenVMS 8.4 (Itanium) command procedure: DEC C, X11 (`x11.c`, `nsock.c`): DECwindows' Xlib (`DECW$XLIBSHR`) and UCX's sockets in DEC C's library. On VMS: `@MKVMS` |
+| `src/uis.c` | display for VWS (UIS), DEC's window system before DECwindows, on VMS 4 and 5 (see `ports/vws.md`) |
+| `src/ncmu.c` | network for CMU-OpenVMS/IP (CMU-Tek TCP/IP) on VMS 4: `$QIO` to its IP device, one read going at a time |
+| `src/mkvws.com` | VMS command procedure for VWS (`uis.c`): `@MKVWS` builds with VAX C 3.2 and UCX's sockets (`nsock.c`, `UCX$IPC.OLB`) on VMS 5, `@MKVWS CMU` with VAX C 2.4 and CMU-IP (`ncmu.c`) on MicroVMS 4.7 |
 | `tools/idris.py` | host tool: run commands in Idris over telnet, serve files |
 | `tools/hget.c` | Idris tool: download one file over HTTP (through netd) |
 | `tools/slowline.py` | host tool: a TCP proxy that is a slow line (bytes a second), to try Archaic on a slow line with WRP |
@@ -700,6 +703,7 @@ Archaic keeps WRP's page and shows the error on the status line, like
   does not exist on this network, like 10.0.2.2 outside an emulator kit).
   MacTCP (`nmactcp.c`, the classic Mac OS) does the same: Cmd-. stops. So does Winsock (`nwin.c`, Windows NT).
   On the 3B1 (`ntwg.c`) the connect waits as long as the system does.
+  CMU-IP on VMS 4 (`ncmu.c`) opens without waiting and looks every 1/20 s, as `nsock.c` does.
 - With a page, a failed connect is on the status line:
   `Unable to connect to WRP at 10.0.2.2:8080: connection refused. Ensure WRP is up and running.`
 
@@ -883,6 +887,8 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | SCO XENIX 386 2.3.4 with SCO CGI | `M_XENIX`, `XENIXCGI` (mkxenixcgi) | `xenix386cgi` |
 | INTERACTIVE UNIX (System V Release 3.2, Intel) | `ISC` (mkisc) | `isc` |
 | VMS on the VAX | `VMS`, `vax` (DEC C, mkvms.com) | `vmsvax` |
+| VMS 5 on the VAX with VWS and UCX | `VMS`, `vax`, `VWS`, `UCXIPC` (VAX C 3.2, mkvws.com) | `vmsvaxvws` |
+| MicroVMS 4.7 on the VAX with VWS and CMU-IP | `VMS`, `vax`, `VWS`, `CMUIP` (VAX C 2.4, mkvws.com CMU) | `vmsvaxvwscmu` |
 | OpenVMS on Itanium | `VMS`, `__ia64` (HP C, mkvms.com) | `vmsia64` |
 | Plan 9 (9front) on 386, amd64, arm64 | `PLAN9`, `P9386`, `P9amd64`, `P9arm64` (mkfile: `-DP9$objtype`) | `plan9386`, `plan9amd64`, `plan9arm64` |
 
@@ -1081,6 +1087,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | SCO XENIX 386 2.3.4 (MGR, X11, SCO CGI) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
 | INTERACTIVE UNIX 2.2 (X11) | [ports/isc.md](ports/isc.md) | QEMU (LEMU) |
 | VAX/VMS 5.5-2 with DECwindows (X11) | [ports/vms.md](ports/vms.md) | SIMH |
+| MicroVMS 4.7, VAX/VMS 5.4 and 5.5-2 with VWS (UIS) | [ports/vws.md](ports/vws.md) | SIMH |
 | OpenVMS 8.4 on Itanium with DECwindows Motif (X11) | [ports/vms.md](ports/vms.md) | QEMU (LEMU) |
 | Plan 9: 9front (rio) | [ports/plan9.md](ports/plan9.md) | QEMU (LEMU) |
 
