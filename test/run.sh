@@ -1522,11 +1522,15 @@ fi
 # 12. The sixel display (archaic-sixel), in a terminal that sixterm.py
 #     plays on a pty: as xterm -ti vt340 (it answers xterm's questions:
 #     1024 registers, the mouse in pixels), as a VT340 (only DA1 and
-#     DSR), and with no sixel (no 4 in DA1). The screen must be exactly
+#     DSR), as DECterm (DA2 28, cells of 8 x 15, its size in pixels with
+#     its menu bar), and with no sixel (no 4 in DA1). The screen must be exactly
 #     archaic-headless's, through the pens (216, 16 or 2 colors), before
 #     and after a click on a field and a key. A small change is a small
-#     image. A VT340 gets the colors once and its own at the end, and
-#     Ctrl-P is ReGIS's point and click. After more than 8 images, xterm
+#     image. A VT340 and DECterm get the colors once and their own color
+#     table at the end, and Ctrl-P is ReGIS's point and click; no image
+#     scrolls their screen. DECterm gets none of xterm's questions (CSI
+#     18 t would make it 18 lines high), and ReGIS in its pixels (S(A)).
+#     After more than 8 images, xterm
 #     gets all of it again once still; a new size of the text (SIGWINCH):
 #     a new window.
 sv() {	# sv STEP KEY: KEY's value on STEP's line of $tmp/sx/out
@@ -1541,7 +1545,7 @@ if [ -x "$sx" ] && [ -x "$hl" ]; then
 	mkdir -p "$tmp/sx"
 	# mode, $ARCHAIC_COLORS (- none), pens, text, cell, window
 	for t in "xterm - 256 80 26 8 16 640 400" "vt340 - 16 80 24 10 20 800 460" \
-		"xterm 2 2 80 26 8 16 640 400"; do
+		"decterm - 16 80 24 8 15 640 345" "xterm 2 2 80 26 8 16 640 400"; do
 		set -- $t
 		rm -f "$tmp/sx/"*
 		if [ "$2" = - ]; then
@@ -1569,9 +1573,11 @@ if [ -x "$sx" ] && [ -x "$hl" ]; then
 			[ "$(sv b maxh)" -le $(($7 * 2)) ] || ok=0
 		grep -q '^bye=eof cursor=1 ' "$tmp/sx/out" && grep -q '^exit=0$' "$tmp/sx/out" &&
 			grep -q '^hint=Archaic: ^D quit' "$tmp/sx/out" || ok=0
-		if [ $1 = vt340 ]; then
-			grep -q '^pick=pick$' "$tmp/sx/out" && [ "$(sv b defs)" = 0 ] &&
-				grep -q '^bye=.* palette=1$' "$tmp/sx/out" || ok=0
+		if [ $1 != xterm ]; then
+			grep -q '^pick=pick' "$tmp/sx/out" && [ "$(sv b defs)" = 0 ] &&
+				grep -q '^bye=.* palette=1 slpp=0$' "$tmp/sx/out" &&
+				[ "$(sv a scroll)" = 0 ] && [ "$(sv b scroll)" = 0 ] || ok=0
+			[ $1 = vt340 ] || grep -q '^pick=pick sa=1$' "$tmp/sx/out" || ok=0
 		elif [ $2 = - ]; then
 			[ "$(sv c last)" = $9 ] && [ "$(sv d maxw)" = 720 ] &&
 				[ "$(sv d maxh)" = 464 ] || ok=0

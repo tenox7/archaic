@@ -13,6 +13,16 @@
  *   answers only DA1 is a VT340: 80 x 24 cells of 10 x 20 pixels, 16
  *   colors. One with no 4 in DA1 gets no window ($ARCHAIC_SIXEL=1: it
  *   does anyway).
+ * - First DA2 and DA1, then xterm's questions, but not to DECterm
+ *   (dxterm; 28 in its DA2): it takes CSI 18 t as DECSLPP, and makes its
+ *   window 18 lines high. Its size in pixels (TIOCGWINSZ) is all of its
+ *   window, with the menu bar: the cell's height from it is wrong. After a sixel image
+ *   DECterm's text cursor is on the row of the pixel under the last
+ *   band. So empty images from row 1, each with a CPR (CSI 6 n), give
+ *   the cell's height (cellh). Its width is from TIOCGWINSZ. Its ReGIS
+ *   is its text, at one scale from the height: [0,0][799,479] is not
+ *   its pixels. Archaic sets them (S(A[0,0][w-1,h-1])), and the cross
+ *   says where in pixels.
  * - The window is the text rows less the last one: an image that
  *   reached the last row would scroll the screen. The last row says the
  *   keys of this display.
@@ -20,9 +30,11 @@
  *   (xterm has 1024) the 216 web colors (WRP's 216n is exactly these),
  *   fewer black and white. $ARCHAIC_COLORS: 2, 16 or 256. Register 0
  *   is white and 7 black: a VT340 shares its registers with its text
- *   (its background is 0, its letters 7). A VT340 gets the colors once,
- *   and its own again at the end; an emulator gets them in each image
- *   (xterm's images each have their own).
+ *   (its background is 0, its letters 7), and so does DECterm. A VT340
+ *   gets the colors once, and its own again at the end: the color table
+ *   that it gave at the start (DECRQTSR, CSI 2 ; 2 $ u), else a VT340's
+ *   colors. An emulator gets them in each image (xterm's images each
+ *   have their own).
  * - After each update a DSR (CSI 5 n), and the next update only after
  *   its answer: the terminal has drawn this one. So a slow line gets the
  *   newest screen, never a queue of old ones.
@@ -92,12 +104,16 @@ static int cols = 80, rows = 24;	/* the text */
 static int cw, ch;		/* a cell, in pixels */
 static int sw, sh;		/* the window */
 static int emu;			/* it answered xterm's questions */
-static int da, dacl;		/* DA1 came; its class (62: a VT240) */
+static int da, dacl;		/* DA1s that came; its class (62: a VT240) */
 static int sixel, regis;	/* DA1 has 4, 3 */
 static int regs;		/* color registers */
 static int maxw, maxh;		/* the largest image */
 static int tw, th, tcw, tch;	/* the window and the cell, as it said */
 static int trow, tcol;		/* the text, as it said */
+static int da2;			/* DA2's first number: 28 DECterm, 19 a VT340 */
+static int mch;			/* the cell's height, as cellh measured it */
+static int cprow;		/* the row of a CPR's answer */
+static char ctab[IBSZ + 16];	/* its color table at the start, as sixel */
 static int pixmouse;		/* SGR reports in pixels (1016) */
 static int dsr;			/* it answers DSR */
 static int npen;		/* 2, 16 or 216 */
@@ -519,6 +535,8 @@ static void update()
 }
 
 static void pick P((void));
+static int rd P((long));
+static int take P((int));
 
 /* a DSR's answer, a still screen, a fence that waited too long */
 static void later()
@@ -579,6 +597,51 @@ char *s;
 /* ---- the screen ---- */
 
 /* the size, from the answers (and $LINES, the tty's size) */
+/* DECterm: the cell's height (see the top), or 0. Its cursor goes
+ * b * 6 / ch rows down for an empty image of b bands from row 1. The
+ * height is in (lo, hi]: each image is as tall as it can be with no
+ * scroll (rows - 1 cells of lo), until one whole number is left. */
+static int cellh()
+{
+	static char img[] = "#0!20?";
+	double lo = 6.0, hi = 64.0, x;
+	long t0;
+	int i, j, b;
+	char n[16];
+
+	for (i = 0; i < 4 && (int)hi - 1 >= lo; ++i) {
+		b = (int)((rows - 1) * lo / 6);
+		if (b < 1)
+			return 0;
+		sprintf(n, "%d", b * 6);
+		outs("\033[H\033P9;1;0q\"1;1;20;");
+		outs(n);
+		for (j = 0; j < b; ++j) {
+			outs(img);
+			outs(j < b - 1 ? "-" : "\033\\");
+		}
+		outs("\033[6n");
+		oflush();
+		cprow = 0;
+		t0 = g_ms();
+		while (!cprow && !gone && g_ms() - t0 < PROBE) {
+			rd(100L);
+			while (take(0))
+				;
+		}
+		if (cprow < 2)
+			return 0;
+		x = b * 6.0 / cprow;	/* cprow - 1 rows down */
+		if (x > lo)
+			lo = x;
+		x = b * 6.0 / (cprow - 1);
+		if (x < hi)
+			hi = x;
+	}
+	outs("\033[H");
+	return (int)hi > lo ? (int)hi : 0;
+}
+
 static void geom()
 {
 	int xp = 0, yp = 0;
@@ -603,6 +666,9 @@ static void geom()
 	} else if (tw > 0 && th > 0) {
 		cw = tw / cols;
 		ch = th / rows;
+	} else if (mch > 0) {		/* DECterm */
+		cw = xp > 0 ? xp / cols : CW;
+		ch = mch;
 	} else if (xp > 0 && yp > 0) {
 		cw = xp / cols;
 		ch = yp / rows;
@@ -693,6 +759,10 @@ static void resized()
 
 	tcol = trow = tw = th = 0;	/* the tty's size now */
 	maxw = maxh = 0;		/* xterm's largest image was the window */
+	if (mch > 0) {			/* DECterm: its font may be new */
+		geom();
+		mch = cellh();
+	}
 	geom();
 	if (sw == ow && sh == oh)
 		return;
@@ -771,7 +841,15 @@ static void pick()
 	picking = 1;
 	npk = 0;
 	hint();
-	outs("\033P1pP[");
+	outs("\033P1p");
+	if (da2 == 28) {		/* DECterm: in its pixels */
+		outs("S(A[0,0][");
+		outn((long)(cols * cw - 1));
+		out(",", 1);
+		outn((long)(rows * ch - 1));
+		outs("])");
+	}
+	outs("P[");
 	outn((long)pickx);
 	out(",", 1);
 	outn((long)picky);
@@ -790,7 +868,8 @@ static void picked()
 	oflush();
 	for (i = npk - 1; i >= 0 && pk[i] != '['; --i)
 		;
-	if (i < 0 || (i == 1 && pk[0] == 033))	/* no place, or Esc */
+	if (i < 0 || (i == 1 && pk[0] == 033) || i + 1 >= npk ||
+		pk[i + 1] < '0' || pk[i + 1] > '9')	/* no place, or Esc */
 		return;
 	for (j = i + 1; j < npk && pk[j] >= '0' && pk[j] <= '9'; ++j)
 		x = x * 10 + pk[j] - '0';
@@ -871,9 +950,11 @@ int pfx, mid, fin;
 
 	switch (fin) {
 	case 'c':
+		if (pfx == '>' && npar > 0)
+			da2 = p0;
 		if (pfx != '?')
 			return;
-		da = 1;
+		++da;
 		dacl = p0;
 		for (i = 1; i < npar; ++i) {
 			if (par[i] == 4)
@@ -912,6 +993,10 @@ int pfx, mid, fin;
 		if (pfx == '?' && mid == '$' && p0 == 1016 && npar > 1 &&
 			(par[1] == 1 || par[1] == 2))
 			pixmouse = 1;
+		return;
+	case 'R':
+		if (pfx == 0 && npar >= 2)
+			cprow = p0;
 		return;
 	case 'n':
 		if (p0 == 0 && pfx == 0) {
@@ -1009,6 +1094,26 @@ int i;
 
 /* one key, sequence or answer off the front of ib: 1 if it took one, 0
  * if ib has none (or a part of one: end 1 takes it as it is) */
+/* a DCS from the terminal, ib[2] up to n: DECCTR (2 $ s), the color
+ * table, as Pc;Pu;Px;Py;Pz/...: sixel's colors are the same */
+static void dcs(n)
+int n;
+{
+	int i, j;
+
+	if (n < 5 || ib[2] != '2' || ib[3] != '$' || ib[4] != 's')
+		return;
+	scopy(ctab, "\033Pq#", 8);
+	j = 4;
+	for (i = 5; i < n && j < IBSZ; ++i)
+		ctab[j++] = ib[i] == '/' ? '#' : ib[i];
+	if (j > 4 && ctab[j - 1] == '#')
+		--j;
+	ctab[j++] = 033;
+	ctab[j++] = '\\';
+	ctab[j] = 0;
+}
+
 static int take(end)
 int end;
 {
@@ -1043,6 +1148,18 @@ int end;
 			}
 			eat(n);
 			return 1;
+		}
+		if (c == 033 && ib[1] == 'P') {	/* DCS: the color table */
+			for (n = 2; n < il && !(ib[n] == '\\' &&
+				ib[n - 1] == 033); ++n)
+				;
+			if (n < il) {
+				dcs(n - 1);
+				eat(n + 1);
+				return 1;
+			}
+			if (!end && il < IBSZ)
+				return 0;
 		}
 		if (c == 0217 || ib[1] == 'O') {	/* SS3 */
 			if (il <= i) {
@@ -1121,6 +1238,21 @@ int end;
 
 /* ---- the window ---- */
 
+/* wait for the answers, until n DA1s came */
+static void await(n)
+int n;
+{
+	long t0;
+
+	oflush();
+	t0 = g_ms();
+	while (da < n && !gone && g_ms() - t0 < PROBE) {
+		rd(100L);
+		while (take(0))
+			;
+	}
+}
+
 int g_open(geom0, w, h)
 char *geom0;
 int *w, *h;
@@ -1133,7 +1265,6 @@ int *w, *h;
 	static char ask[] = "\033[14t\033[16t\033[18t\033[?1;1;0S\033[?2;1;0S\
 \033[?1016$p\033[5n\033[c";
 	char *s;
-	long t0;
 	int gw, gh, x, y, fd;
 
 	if (!isatty(0) || !isatty(1)) {
@@ -1168,14 +1299,18 @@ int *w, *h;
 #ifdef SIGWINCH
 	signal(SIGWINCH, onwinch);
 #endif
-	/* what can it do? DA1 comes last */
-	outs(ask);
-	oflush();
-	t0 = g_ms();
-	while (!da && !gone && g_ms() - t0 < PROBE) {
-		rd(100L);
-		while (take(0))
-			;
+	/* what is it? (DA2, DA1); what can it do? (xterm's questions, not
+	 * to DECterm); a VT340 or DECterm: its colors. DA1 last each time */
+	outs("\033[>c\033[c");
+	x = 1;
+	await(x);
+	if (da && da2 != 28) {
+		outs(ask);
+		await(++x);
+	}
+	if (da && !emu) {
+		outs("\033[2;2$u\033[c");
+		await(++x);
 	}
 	nq = iq = 0;			/* keys typed meanwhile */
 	il = 0;
@@ -1195,6 +1330,10 @@ int *w, *h;
 	if (npen > regs)
 		npen = regs >= 16 ? 16 : 2;
 	pens();
+	if (da2 == 28 && tch <= 0 && th <= 0) {
+		geom();			/* rows */
+		mch = cellh();
+	}
 	geom();
 	gw = sw;
 	gh = sh;
@@ -1240,7 +1379,7 @@ void g_close()
 		if (emu)
 			outs("\033[?1016l\033[?1006l\033[?1002l\033[?1000l");
 		if (defd)
-			outs(vt340);
+			outs(ctab[0] ? ctab : vt340);
 		outs("\033[0m\033[H\033[2J\033[?25h");
 		oflush();
 		opened = 0;

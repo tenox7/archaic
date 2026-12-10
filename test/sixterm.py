@@ -1,12 +1,19 @@
 # sixterm.py - a terminal for the test of archaic-sixel (run.sh 12), on a pty.
 #   sixterm.py MODE COLS ROWS CW CH DIR archaic-sixel ARGS...
 # MODE xterm: it answers as xterm -ti vt340 (sizes, 1024 registers, the
-# mouse in pixels), each image has its own registers. vt340: only DA1
-# and DSR, the registers are shared and stay. vt100: DA1 with no sixel.
+# mouse in pixels), each image has its own registers. vt340: only DA1,
+# DA2, DSR, CPR and its color table (DECRQTSR), the registers are shared
+# and stay. decterm: as vt340, as DECterm answers (DA2 28), its size in
+# pixels is its whole window, and a CSI 14, 16 or 18 t is an error
+# (DECSLPP: DECterm makes its window that many lines high). vt340 and
+# decterm: after an image the cursor is on the row of the pixel under
+# its last band (as DECterm), and a scroll there is an error. vt100: DA1
+# with no sixel.
 # Steps: the screen once still (DIR/a.ppm), a click at 20,12 (xterm: SGR
 # in pixels; vt340: Ctrl-P and ReGIS's report), x, the screen (DIR/b.ppm).
 # xterm also: 5 keys, still (c), and a new size of the text: 90 x 30 (d).
-# Then Ctrl-D. Prints a key=value line for each step: images, bytes,
+# Then Ctrl-D. vt340 and decterm: palette=1 if their own color table
+# came back at the end. Prints a key=value line for each step: images, bytes,
 # color definitions, pixels outside the image or the window, pixels of
 # registers with no color, the widest and highest image, the last one's
 # height.
@@ -19,6 +26,12 @@ CGA = [(255, 255, 255), (0, 0, 170), (0, 170, 0), (0, 170, 170),
        (170, 0, 0), (170, 0, 170), (170, 85, 0), (0, 0, 0),
        (85, 85, 85), (85, 85, 255), (85, 255, 85), (85, 255, 255),
        (255, 85, 85), (255, 85, 255), (255, 255, 85), (170, 170, 170)]
+# the color table that vt340 and decterm give (DECterm's 15 is 67 %)
+CTAB = b'\x1bP2$s' + b''.join(b'%d;2;%d;%d;%d/' % ((i,) + c) for i, c in enumerate(
+    [(0, 0, 0), (20, 20, 80), (80, 13, 13), (20, 80, 20), (80, 20, 80),
+     (20, 80, 80), (80, 80, 20), (53, 53, 53), (26, 26, 26), (33, 33, 60),
+     (60, 26, 26), (33, 60, 33), (60, 33, 60), (33, 60, 60), (60, 60, 33),
+     (67, 67, 67)])) + b'\x1b\\'
 VT340 = [(0, 0, 0), (20, 20, 80), (80, 13, 13), (20, 80, 20), (80, 20, 80),
          (20, 80, 80), (80, 80, 20), (53, 53, 53), (26, 26, 26),
          (33, 33, 60), (60, 26, 26), (33, 60, 33), (60, 33, 60),
@@ -90,7 +103,9 @@ W, H = cols * cw, rows * ch
 NOT = (1, 2, 3)
 scr = [NOT] * (W * H)
 shared = dict(enumerate(VT340))
-st = dict(images=0, bytes=0, defs=0, outside=0, undefined=0, maxh=0, maxw=0, last=0)
+st = dict(images=0, bytes=0, defs=0, outside=0, undefined=0, maxh=0, maxw=0, last=0,
+          scroll=0)
+bad = dict(slpp=0)
 cur = [1, 1]
 text = {}
 pend = b''
@@ -100,7 +115,8 @@ raw = []
 
 pid, fd = pty.fork()
 if pid == 0:
-    fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
+    px = (cols * cw + 27, rows * ch + 43) if mode == 'decterm' else (0, 0)
+    fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, *px))
     os.execv(sys.argv[7], sys.argv[7:])
 
 
@@ -175,8 +191,21 @@ def csi(pfx, par, mid, fin):
     elif fin == b'c' and not pfx:
         answer({'xterm': b'\x1b[?63;1;2;4;6;9;15;22c',
                 'vt340': b'\x1b[?63;1;2;3;4;6;7;8;9;13;15;18;19c',
+                'decterm': b'\x1b[?63;1;2;2;3;4;6;8;9;15;16;22;29c',
                 'vt100': b'\x1b[?62;1;2;6;9;15;22c'}[mode])
-    elif mode != 'xterm':
+    elif fin == b'c' and pfx == b'>':
+        answer({'xterm': b'\x1b[>41;390;0c', 'vt340': b'\x1b[>19;10;0c',
+                'decterm': b'\x1b[>28;44;0c', 'vt100': b'\x1b[>1;10;0c'}[mode])
+    elif mode == 'xterm':
+        pass
+    elif fin == b'n' and p0 == 6:
+        answer(b'\x1b[%d;%dR' % (cur[0], cur[1]))
+    elif fin == b'u' and mid == b'$' and p0 == 2:
+        answer(CTAB)
+        return
+    elif fin == b't' and mode == 'decterm':
+        bad['slpp'] += 1
+    if mode != 'xterm':
         return
     elif fin == b't' and p0 == 14:
         answer(b'\x1b[4;%d;%dt' % (H, W))
@@ -249,6 +278,11 @@ def feed(b):
                 return
             sixel(pend[m.end():e], (cur[1] - 1) * cw, (cur[0] - 1) * ch)
             st['images'] += 1
+            if mode != 'xterm':     # the cursor: under the last band
+                cur[0] += 6 * (pend[m.end():e].count(b'-') + 1) // ch
+                if cur[0] > rows:
+                    st['scroll'] += 1
+                    cur[0] = rows
             pend = pend[e + 2:]
         elif k == b']':
             e = pend.find(b'\x1b\\')
@@ -283,9 +317,9 @@ def pump(still=2.0, limit=40):
 
 
 def step(name):
-    print('%s=%s images=%d bytes=%d defs=%d outside=%d undefined=%d maxw=%d maxh=%d last=%d' % (
-        name, r, st['images'], st['bytes'], st['defs'], st['outside'],
-        st['undefined'], st['maxw'], st['maxh'], st['last']))
+    print('%s=%s images=%d bytes=%d defs=%d outside=%d undefined=%d maxw=%d maxh=%d last=%d '
+          'scroll=%d' % (name, r, st['images'], st['bytes'], st['defs'], st['outside'],
+                         st['undefined'], st['maxw'], st['maxh'], st['last'], st['scroll']))
     for k in st:
         st[k] = 0
 
@@ -304,7 +338,8 @@ if mode == 'xterm':
 else:
     answer(b'\x10')
     r = pump(5.0)
-    print('pick=%s' % r)
+    sa = b'S(A[0,0][%d,%d])' % (W - 1, H - 1) in (regis or b'')
+    print('pick=%s%s' % (r, ' sa=%d' % sa if mode == 'decterm' else ''))
     pick[0] = False
     answer(b'\x1b[241~[%d,%d]\r' % (X, Y))
 time.sleep(0.5)
@@ -334,5 +369,7 @@ raw[:] = []
 answer(b'\x04')
 r = pump(3.0)
 tail = b''.join(raw)
-print('bye=%s cursor=%d palette=%d' % (r, b'\x1b[?25h' in tail, b'#7;2;53;53;53' in tail))
+print('bye=%s cursor=%d palette=%d slpp=%d' % (
+    r, b'\x1b[?25h' in tail, b'#7;2;53;53;53' in tail and b'#15;2;67;67;67' in tail,
+    bad['slpp']))
 print('exit=%d' % (os.waitpid(pid, 0)[1] >> 8))

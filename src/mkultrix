@@ -4,7 +4,15 @@
 # /freeware/gnu-tools/mips/bin in the gxemul kit): CC=gcc sh mkultrix.
 # X11 (UWS, DECwindows) is on the default paths. Ultrix has no shared
 # libraries, so Xlib is in the program. The network is BSD sockets (nsock.c).
+# sh mkultrix sixel: archaic-sixel, for a terminal with sixel graphics
+# (dxterm, a VT340), with fb.c and sixel.c: no X11 (see ports/sixel.md).
 CC=${CC-cc}
+if [ "$1" = sixel ]; then
+	$CC -O -DSIXEL -c main.c html.c http.c gif.c pic.c update.c nsock.c fb.c sixel.c &&
+	$CC -o archaic-sixel main.o html.o http.o gif.o pic.o update.o nsock.o fb.o sixel.o &&
+	ls -l archaic-sixel
+	exit
+fi
 $CC -O -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
 $CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 &&
 ls -l archaic

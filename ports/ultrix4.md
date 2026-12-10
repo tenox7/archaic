@@ -57,6 +57,19 @@ Archaic decodes a picture in less than 0.1 s here: most of a page's time is WRP'
 | Wikipedia's Ultrix article in the window, 216 colors (45 KB) | 7 s |
 | Wikipedia's Ken Olsen article, after a click on its link (46 KB) | 1 s |
 
+## In a DECterm, with sixel graphics
+
+`archaic-sixel` shows Archaic in a DECterm, with no X11 window of its own (see `ports/sixel.md`).
+
+1. Copy these files into a folder on Ultrix: `src/archaic.h`, `candle.h`, `fb.h`, `font6x13.h`, `main.c`, `html.c`,
+   `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `fb.c`, `sixel.c` and `mkultrix`.
+2. `sh mkultrix sixel`: `archaic-sixel`, 325 KB. It takes about 8 s in the kit.
+3. Open a DECterm (Session Manager: Applications > DECterm) and type `archaic-sixel HOST:8080`.
+   Ctrl-P, then a click: a click on the page. Ctrl-D quits.
+
+`dxterm -e` drops the program's arguments: set `WRP` first. For tests from rsh: `dxterm -e` (with
+`DISPLAY=unix:0`) opened a window twice, then returned at once with none. The Session Manager's DECterm worked.
+
 ## Ultrix 4: what to know
 
 Test on a copy of your Ultrix disk.

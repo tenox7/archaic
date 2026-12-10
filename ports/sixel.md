@@ -16,17 +16,20 @@ There are two ways to browse on one:
 |---|---|---|
 | DEC VT340 | DA1 with 3 (ReGIS) and 4 (sixel), no answers to xterm's questions | 80 x 24 cells of 10 x 20: a window of 800 x 460, 16 colors. Only the text rows that changed. Ctrl-P to click |
 | VT240 (DA1 class 62) | 4 registers, 800 x 240 | black and white, cells of 10 x 10 |
+| DECterm (`dxterm`: Ultrix, VMS, OSF/1) | DA2 28, DA1 with 3 and 4. Its size in pixels (TIOCGWINSZ) is all of its window, with the menu bar | the cell's height measured (see How it works), the width from TIOCGWINSZ: 8 x 15 on Ultrix 4.5. 16 colors, Ctrl-P to click |
 | `xterm -ti vt340` | it answers CSI 14, 16, 18 t, XTSMGRAPHICS (1024 registers), DECRQM 1016 | the window's size, 216 colors, the mouse in pixels |
 | other emulators (mlterm, foot, WezTerm, Windows Terminal ...) | as xterm, if they answer | as xterm |
 | a terminal with no 4 in DA1 (plain xterm, a VT220) | | no window: `archaic: the terminal has no sixel graphics` (`ARCHAIC_SIXEL=1`: it tries anyway) |
 
-Tested: `xterm -ti vt340` (patch 407, under Xvfb), and `test/sixterm.py` as xterm and as a VT340.
-Not tested on a real VT340, DECterm or other emulators.
+Tested: `xterm -ti vt340` (patch 407, under Xvfb), DECterm on Ultrix 4.5 (UWS V4.5, in gxemul: a page,
+Ctrl-P and a click, typing, a link, Page Down, Ctrl-D), and `test/sixterm.py` as xterm, as a VT340 and as DECterm.
+Not tested on a real VT340, DECterm on VMS, or other emulators.
 
 ## Running
 
 - Start it in the terminal: `archaic-sixel [url]` (or `archaic`, as you installed it).
 - xterm: `xterm -ti vt340`. xterm's default terminal has no sixel.
+- DECterm: open one (Ultrix: Session Manager, Applications, DECterm), then `archaic-sixel HOST:8080` in it.
 - A VT340 on a serial line: log in on that port, 9600 or 19200 baud, with XON/XOFF on (`stty ixon`).
   The VT340 stops the line with XOFF when its buffer is full. Through a terminal server: telnet from it.
 - The window is the terminal's text, less the last row: an image in the last row would scroll the screen.
@@ -59,9 +62,19 @@ Colors: as many as the terminal's registers. `ARCHAIC_COLORS=2`, `16` or `256` s
 - The image: `ESC P 9;1;0 q "1;1;W;H` (square pixels; a pixel that no color sets stays as it is).
   Each band of 6 rows: its most common color fills it in one run (`!W~`), then the other colors.
 - Registers: 0 is white, 7 black. A VT340 shares its registers with its text: its background is 0,
-  its letters 7. So the last row is black on white. A VT340 gets the colors once (Ctrl-L: again),
-  and its own colors again at the end. An emulator gets the colors that each image uses:
-  xterm's images each have their own registers.
+  its letters 7. So the last row is black on white. DECterm shares them too (its letters are 0, its background 7).
+  A VT340 and DECterm get the colors once (Ctrl-L: again), and their own color table again at the end:
+  the one they gave at the start (DECRQTSR, `CSI 2 ; 2 $ u`), else a VT340's colors.
+  An emulator gets the colors that each image uses: xterm's images each have their own registers.
+- The questions at the start: DA2 and DA1, then xterm's (CSI 14, 16, 18 t, XTSMGRAPHICS, DECRQM 1016),
+  then a VT340's color table. DECterm (DA2 28) gets none of xterm's: it takes `CSI 18 t` as DECSLPP,
+  and makes its window 18 lines high.
+- DECterm's cell: its size in pixels is its whole window, so the height from it is wrong (16, not 15).
+  After a sixel image DECterm's cursor is on the row of the pixel under the last band of 6.
+  So Archaic sends empty images from row 1 and asks where the cursor is (CPR, `CSI 6 n`): two images give the height.
+  Again after a new size.
+- DECterm's ReGIS is its text, at one scale from its height: `[0,0][799,479]` is not its pixels.
+  For Ctrl-P Archaic sets them (`S(A[0,0][639,359])`), so the cross says where in pixels.
 - After each update a DSR (`CSI 5 n`). The next update goes after its answer (60 s at most):
   a slow line gets the newest screen, never a queue of old ones.
 - xterm keeps only its last 16 images: on an expose it draws only those.
@@ -86,16 +99,17 @@ The test page of `run.sh` (640 x 400 in xterm, 216 colors): 23 KB.
 ## Building
 
 - macOS, Linux, BSD: `make sixel`: `./archaic-sixel`. It needs only a C compiler.
-- An old Unix: `cc -DSIXEL -o archaic main.c html.c http.c gif.c pic.c update.c fb.c sixel.c nsock.c`,
+- Ultrix 4: `sh mkultrix sixel`: `archaic-sixel`, 325 KB, with Ultrix's cc, no X11 (see `ports/ultrix4.md`).
+- Another old Unix: `cc -DSIXEL -o archaic main.c html.c http.c gif.c pic.c update.c fb.c sixel.c nsock.c`,
   with the system's flags and network libraries from its script in `src`.
   `-DTERMIO`: System V's `termio`, for a system with no `termios`.
-  It needs `select()` and `gettimeofday()`. Not built on an old system yet.
+  It needs `select()` and `gettimeofday()`.
 - `-DSIXEL`: no `SYSID`, so no updates. The release's file for the system is its build for the window system.
 
 ## Tests
 
-`test/run.sh` 12, with `test/sixterm.py`: a terminal on a pty. It answers as xterm, as a VT340, or as a terminal
-with no sixel, and decodes the images. The screen must be exactly archaic-headless's, through the same colors.
+`test/run.sh` 12, with `test/sixterm.py`: a terminal on a pty. It answers as xterm, as a VT340, as DECterm,
+or as a terminal with no sixel, and decodes the images. The screen must be exactly archaic-headless's, through the same colors.
 
 ## Known limits
 

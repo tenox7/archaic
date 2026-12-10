@@ -57,7 +57,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/mkdgux` | DG/UX R4.20 script: compile and link with DG/UX's cc, for X11 (`x11.c`, `nsock.c`) |
 | `src/mkaix` | AIX 3.2 script: compile and link with IBM's XL C (or gcc), for X11 (`x11.c`, `nsock.c`) |
 | `src/mkaixps2` | AIX PS/2 1.3 script: compile and link with MetaWare High C (or the kit's hcc), for X11 (`x11.c`, `nsock.c`) |
-| `src/mkultrix` | Ultrix 4 script: compile and link with Ultrix's cc (or gcc), for X11 (`x11.c`, `nsock.c`) |
+| `src/mkultrix` | Ultrix 4 script: compile and link with Ultrix's cc (or gcc), for X11 (`x11.c`, `nsock.c`). `sh mkultrix sixel`: `archaic-sixel`, for DECterm (`fb.c`, `sixel.c`) |
 | `src/mac.c` | display for the classic Mac OS (System 6, Mac OS 7.5) on a 68k Mac: a QuickDraw window with the Mac's own scroll bar, and the Mac's `main()`. It shares the CPU with the other programs (see `ports/mac.md`). Also the display for A/UX 3, through the A/UX Toolbox (`-DAUX`) |
 | `src/nmactcp.c` | network for the classic Mac OS: MacTCP's TCP driver (on Mac OS 7.5: the MacTCP part of Open Transport) |
 | `src/dnr.c`, `dnr.h` | the classic Mac OS: MacTCP's name resolver, for host names (from HTTPHead, a MacTCP sample for Snow). C99: only the Mac build compiles it |
