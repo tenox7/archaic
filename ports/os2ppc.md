@@ -10,7 +10,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
   Archaic is 10.0.2.15, the host 10.0.2.2, DNS 10.0.2.3. WRP's default address is `10.0.2.2:8080`: WRP on the host.
 - `os2.sh` starts the bridge (`net/slirpbridge`) and gives QEMU `-chardev pipe,id=com2,path=net/line
   -serial chardev:com2` (`net/line.in` and `net/line.out` are links to the bridge's FIFOs `to-st` and `from-st`).
-- The release has it as `archaic-os2ppc.exe` (no updates: no `SYSID` yet).
+- The release has it as `archaic-os2ppc.exe` (no updates: no `SYSID` yet). Its mark `@(#)Archaic for os2ppc` comes from
+  `DESCRIPTION` in `archaic.def`: WRP's `/archaic-download` checks it.
 - Copy `archaic.exe` to OS/2 (a CD from `media insert` with `files`: OS/2 for PowerPC reads no files from a floppy in LEMU).
   Start it in an OS/2 Window: `start archaic` or `start archaic HOST:PORT`.
 - Environment variables: `SLIPCOM` (default `COM2`), `SLIPBAUD` (115200), `SLIPIP` (10.0.2.15), `SLIPDNS` (10.0.2.3).
