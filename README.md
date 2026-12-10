@@ -99,6 +99,9 @@ INTERACTIVE UNIX 2.2 with X11 on a LaserView Plus screen (LEMU)
 ![Archaic in SIMH: VAX/VMS 5.5-2 with DECwindows on a VAXstation II/GPX, showing Wikipedia's OpenVMS article in 16 colors](screenshots/simh-vms.png)<br>
 VAX/VMS 5.5-2 with DECwindows on a VAXstation II/GPX (SIMH)
 
+![Archaic in SIMH: MicroVMS 4.7 with VWS 3.2 on a VAXstation II/GPX, showing Wikipedia's VAXstation article in 16 colors](screenshots/simh-vws.png)<br>
+MicroVMS 4.7 with VWS 3.2 on a VAXstation II/GPX (SIMH)
+
 ![Archaic in LEMU (QEMU): OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660 (Itanium), 1280 x 1024, showing Wikipedia's OpenVMS article in 216 colors](screenshots/lemu-vms-ia64.png)<br>
 OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 
@@ -118,6 +121,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | AIX 5.1 on an HP i2000 (Itanium) | X11 (CDE), in color | BSD sockets | release: `archaic-aixia64`, or in the AIX 5.1 Itanium kit |
 | Ultrix 4.5 on a DECstation (MIPS) | X11 (DECwindows), in color | BSD sockets | release: `archaic-ultrix4`, or in the DECstation kit |
 | VAX/VMS 5.5-2 on a VAXstation II/GPX | X11 (DECwindows), in color | UCX TCP/IP | release: `archaic-vmsvax`, or build it on VMS: `@MKVMS` |
+| MicroVMS 4.7, VAX/VMS 5.4 and 5.5-2 on a VAXstation II/GPX | VWS (UIS), in color | CMU-IP or UCX | release: `archaic-vmsvaxvwscmu` (CMU-IP), `archaic-vmsvaxvws` (UCX), or build it on VMS: `@MKVWS` |
 | OpenVMS 8.4 on an HP rx2660 (Itanium) | X11 (DECwindows Motif, CDE), in color | HP TCP/IP Services | release: `archaic-vmsia64`, or build it on VMS: `@MKVMS` |
 | Mac OS 6 (System 6) on a 68k Mac (Mac II) | QuickDraw, in color | MacTCP | release: `archaic-macos6.dsk` (a floppy image), or `make mac` |
 | Mac OS 7.5 on a 68k Mac (Mac II) | QuickDraw, in color, multitasking | Open Transport | release: `archaic-macos7.dsk` (a floppy image), or `make mac` |
