@@ -1,0 +1,3 @@
+NAME archaic WINDOWAPI
+DESCRIPTION '@(#)Archaic for OS/2 PowerPC'
+STACKSIZE 65536

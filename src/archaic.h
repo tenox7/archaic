@@ -99,6 +99,9 @@ extern char ident[];
 #ifdef _WIN32
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
+#ifdef __OS2__		/* OS/2 PPC: slirpbridge on COM2 (nslip.c) */
+#define DEFURL "http://10.0.2.2:8080/"
+#endif
 #if defined(__NetBSD__) && defined(__m68k__)
 #define DEFURL "http://10.0.2.2:8080/"
 #endif

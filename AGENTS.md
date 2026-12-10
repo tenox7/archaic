@@ -69,6 +69,9 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/ntwin.c` | display for Windows NT (3.1 and newer, on x86, MIPS, Alpha and PowerPC): a Win32 window drawn with GDI, with NT's own scroll bar, a palette of its own on a screen of 256 colors (see `ports/nt.md`) |
 | `src/nwin.c` | network for Windows NT: Winsock 1.1 (WSOCK32.DLL) |
 | `src/mknt`, `archaic.rc`, `archaic.ico` | Windows NT: build with Microsoft's own SDKs in Docker (the image `tenox7/ntsdk`), on your computer (`make nt`): `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`; ARM (PINT) with the image `tenox7/pint35sdk`: `archaic-ntarm.exe`. `archaic.rc`: the icon |
+| `src/pm.c` | display for OS/2 (Presentation Manager): a PM window with a micro presentation space and PM's own scroll bar (see `ports/os2ppc.md`) |
+| `src/nslip.c` | network for a system with no TCP/IP (OS/2 for PowerPC): SLIP on a serial port, with a small IP, UDP (DNS) and TCP of its own. Only the serial part (`s_` functions) is for each system |
+| `src/mkos2ppc.cmd`, `archaic.def` | OS/2 for PowerPC: build on OS/2 Warp 4 (Intel) with MetaWare High C of IBM's PowerPC SDK (`pm.c`, `nslip.c`). `archaic.def`: a PM program |
 | `src/mkaux`, `auxrsrc.r` | A/UX 3 script: compile and link with A/UX's cc and the A/UX Toolbox (libmac), for `mac.c` and `nsock.c`. `auxrsrc.r`: the SIZE resource, which `rez` puts in `%archaic`, the resource file next to the program |
 | `src/mgr.c` | display for MGR (Bellcore), as on SCO XENIX: escape codes on the window's tty, bitmaps of 1 bit a pixel. It keeps the window's pixels and sends only what changed (see `ports/xenix.md`) |
 | `src/mkxenix` | SCO XENIX 386 script: compile and link with XENIX's cc, for MGR (`mgr.c`, `nsock.c`): each file in a cc of its own, 2 s apart |
@@ -892,7 +895,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | OpenVMS on Itanium | `VMS`, `__ia64` (HP C, mkvms.com) | `vmsia64` |
 | Plan 9 (9front) on 386, amd64, arm64 | `PLAN9`, `P9386`, `P9amd64`, `P9arm64` (mkfile: `-DP9$objtype`) | `plan9386`, `plan9amd64`, `plan9arm64` |
 
-A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now). For a new port:
+A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now), OS/2 for PowerPC (for now). For a new port:
 `cc -DSYSID='"@(#)Archaic for NAME"'`, or a line in `archaic.h`.
 
 **A first install, with curl or wget.** WRP also gives the release's files as they are
@@ -912,7 +915,7 @@ An error is a short text with HTTP 404: `curl -f` does not save it.
 
 - Change `IDENT` in `archaic.h`. Then build the systems again, or keep their old files:
   WRP offers only a file that is newer.
-- Keep the files' names: `archaic-NAME`, on the Atari `archaic-NAME.prg`, on Windows NT `archaic-NAME.exe` (`archaic-ntx86.exe` ...).
+- Keep the files' names: `archaic-NAME`, on the Atari `archaic-NAME.prg`, on Windows NT `archaic-NAME.exe` (`archaic-ntx86.exe` ...), on OS/2 for PowerPC `archaic-os2ppc.exe`.
 - The first version with updates must go into each kit once. After that, a kit's Archaic updates itself.
 
 **Trust.** Archaic and WRP talk plain HTTP, as for the pages. WRP gets the file from GitHub over HTTPS,
@@ -1080,6 +1083,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | TOS with GEM (ST, STE, TT, Falcon) | [ports/tos.md](ports/tos.md) | Hatari |
 | A/UX 3 | [ports/aux3.md](ports/aux3.md) | QEMU (LEMU) |
 | Windows NT 3.1 and newer (x86, MIPS, Alpha, PowerPC) | [ports/nt.md](ports/nt.md) | QEMU (LEMU) |
+| OS/2 Warp PowerPC Edition (Presentation Manager) | [ports/os2ppc.md](ports/os2ppc.md) | QEMU (LEMU) |
 | NetBSD/m68k on the Atari TT (X11) | [ports/netbsd.md](ports/netbsd.md) | Hatari |
 | Dell UNIX System V Release 4.0 (X11) | [ports/dellunix.md](ports/dellunix.md) | QEMU (LEMU) |
 | UnixWare 1.0 (X11) | [ports/unixware1.md](ports/unixware1.md) | QEMU (LEMU) |

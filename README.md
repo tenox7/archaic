@@ -30,6 +30,9 @@ HP-UX 9.05 with HP VUE on an HP 9000/715 (LEMU)
 ![Archaic in LEMU (QEMU): Windows NT 3.1 on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-nt.png)<br>
 Windows NT 3.1 on a Pentium PC (LEMU)
 
+![Archaic in LEMU (QEMU): OS/2 Warp PowerPC Edition on an IBM 40P, showing Wikipedia in 216 colors](screenshots/os2ppc.png)<br>
+OS/2 Warp PowerPC Edition on an IBM 40P (LEMU)
+
 ![Archaic in Hatari: Idris on an Atari Mega ST, showing Wikipedia](screenshots/hatari.png)<br>
 Idris on an Atari Mega ST (Hatari)
 
@@ -136,6 +139,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | Atari System V 1.1-06 (UNIX System V Release 4.0) on an Atari TT030 | X11 | BSD sockets (Riebl card) | release: `archaic-asv`, or in the ASV disk `asv-ultimate` |
 | 9front (Plan 9) on a PC (386) or arm64 | rio (libdraw), in color | APE's BSD sockets | release: `archaic-plan9386`, `archaic-plan9arm64`, or build it on 9front: `cd src; mk` |
 | Windows NT 3.1 and newer on x86, MIPS and Alpha, NT 3.51 and newer on PowerPC, NT 3.5 and 4.0 on ARM (PINT, the Raspberry Pi) | Win32 (GDI), in color | Winsock | `make nt`: `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`, `archaic-ntarm.exe` |
+| OS/2 Warp PowerPC Edition on an IBM 40P | Presentation Manager, in color | its own TCP/IP: SLIP on COM2, to `slirpbridge` on the host | release: `archaic-os2ppc.exe`, or build on OS/2 Warp 4 (Intel) with IBM's PowerPC SDK: `mkos2ppc.cmd` (see [ports/os2ppc.md](ports/os2ppc.md)) |
 | Unix | X11 | BSD sockets | `make` |
 | macOS | Cocoa | BSD sockets | `make cocoa` |
 | anything with SDL 2 | SDL 2 | BSD sockets | `make sdl` |

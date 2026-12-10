@@ -120,6 +120,8 @@ and **OS/2 1.1 to 1.3**, with Presentation Manager (from 1988). OS/2 1.0 had tex
   The same code for both systems: only the serial port calls change.
   Archaic opens one connection at a time (`http.c`), so the TCP part can stay small.
 - On the host: a SLIP bridge to libslirp, as `slirpbridge` in the Idris kit. The host is then 10.0.2.2.
+- `src/nslip.c` does this now, for OS/2 for PowerPC (see `os2ppc.md`), and `src/pm.c` is a PM display.
+  For another system: its own `s_` functions (the serial port), and a 16-bit build.
 - 16-bit: see the memory note in Porting.
 
 ### Tektronix terminals: 4010, 4014 and 4105

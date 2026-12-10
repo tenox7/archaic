@@ -4147,6 +4147,9 @@ static void writepbm()
 #ifdef _WIN32
 #define WBIN
 #endif
+#ifdef __OS2__
+#define WBIN
+#endif
 #ifdef WBIN
 	f = fopen(pbm, "wb");
 #else

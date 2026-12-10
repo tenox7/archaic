@@ -12,6 +12,7 @@ archaic-mint.prg
 archaic-tos.prg
 # the Windows NT builds (src/mknt)
 archaic-nt*.exe
+archaic-os2*.exe
 *.dSYM/
 *.o
 *.pbm
