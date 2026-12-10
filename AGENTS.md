@@ -38,7 +38,8 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/plan9.c` | display for Plan 9 (9front): the rio window, with libdraw, showing `fb.c`'s screen in memory. Built with APE (see `ports/plan9.md`) |
 | `src/mkfile` | Plan 9 (9front): `mk` in `src` builds `archaic` with APE's `pcc` (`plan9.c`, `fb.c`, `nsock.c`), for the machine's CPU |
 | `src/headless.c` | display with no window, for tests and automation: commands on standard input, screenshots |
-| `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c`, `cgi.c` and `headless.c`; writes PNG screenshots. `FB_OWNCOPY`: the display has its own `g_copy` (`cgi.c`) |
+| `src/sixel.c` | display on a terminal with sixel graphics (a VT340, `xterm -ti vt340`): over telnet, ssh or a serial line, with `fb.c`'s screen in memory. It sends the text rows that changed (see `ports/sixel.md`) |
+| `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c`, `cgi.c`, `sixel.c` and `headless.c`; writes PNG screenshots. `FB_OWNCOPY`: the display has its own `g_copy` (`cgi.c`) |
 | `src/font6x13.h` | the X11 6x13 font (public domain), for `fb.c` |
 | `src/candle.h` | Archaic's logo, the candle: 9 frames (no flame, then 8 lit), 1 bit a pixel. Made by `tools/candle.c` |
 | `src/nsock.c` | network for BSD sockets (Unix, macOS, FreeMiNT, A/UX, SCO XENIX). On A/UX it waits in the Toolbox's `WaitNextEvent` (see `ports/aux3.md`) |
@@ -90,7 +91,8 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `tools/pcf2c.py` | host tool: an X11 PCF font as a C table (it made `font6x13.h`) |
 | `tools/candle.c` | host tool: draws Archaic's logo, the candle, as a C table: `cc -o candle tools/candle.c -lm`, `./candle > src/candle.h`. `-p prefix` also writes each frame as PBM. `-s n`: a picture of n x n (default 20; the design is 32) |
 | `tools/dmdlog.py` | host tool for the DMD 5620 port: decodes a log of the bytes that Archaic sent to the terminal (`ARCHAICLOG`), a command a line, and draws the screen they make |
-| `test/run.sh` | tests: GIF decoder, HTML, forms, WRP, the headless display |
+| `test/run.sh` | tests: GIF decoder, HTML, forms, WRP, the headless display, the sixel display |
+| `test/sixterm.py` | for `run.sh` 12: a terminal on a pty for `archaic-sixel`. It answers as xterm, as a VT340 or with no sixel, and decodes the images into a screen |
 | `test/xshot.sh` | test: run the X11 build and take a screenshot |
 | `test/data/` | GIFs saved from WRP, for the tests; two of them also as ABM and ABM3 (`.ab3`), two as AB8. `full.gif`, `runs.gif` and `ilace.gif` are made for the 8-bit way: a full code table with no clear, long runs, interlaced. `dith` is noise in 8 colors: smaller as a GIF than as AB8. WRP makes the `.ab3` and `.ab8` files from the GIFs: `WRP_SAMPLES=dir go test -run TestSamples` |
 | `test/cfacts.c`, `cfacts2.c` | probe for a new port: what its C compiler and linker do (name length, case, struct copies) |
@@ -105,7 +107,7 @@ archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] 
 | Option | Meaning |
 |---|---|
 | `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS and Windows NT: `10.0.2.2`, A/UX, UnixWare 1, INTERACTIVE UNIX and VMS: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
-| `=WxH+X+Y` | window size and place (also `-g WxH+X+Y`). Default on Idris and SunView: about 9/10 of the screen, in the middle. On the 3B1: 686 x 248 inside a frame; a larger size gets no frame, up to 720 x 288 (`-g 720x288`). On the classic Mac OS and A/UX: the screen under the menu bar (on System 7 and A/UX, less the column of disk icons at the right). On the DMD 5620: the layer as it is (Reshape in the layers menu changes it) |
+| `=WxH+X+Y` | window size and place (also `-g WxH+X+Y`). Default on Idris and SunView: about 9/10 of the screen, in the middle. On the 3B1: 686 x 248 inside a frame; a larger size gets no frame, up to 720 x 288 (`-g 720x288`). On the classic Mac OS and A/UX: the screen under the menu bar (on System 7 and A/UX, less the column of disk icons at the right). On the DMD 5620: the layer as it is (Reshape in the layers menu changes it). In a sixel terminal: its text less the last row (smaller only) |
 | `-a` | also show WRP's M, T and C menus, and send them as they are set |
 | `-c n` | start with pictures of n colors (2 to 256), not as many as the display shows (see Colors). With `-t`: as if the display showed n colors |
 | `-f type` | ask WRP for one type of pictures, with no choice. `gif`: GIFs only. `abm`: ABM, and GIFs in colors (as Archaic 0.11). `abm3`: ABM3. `ab8`: AB8, and ABM. `small`: for each picture the smallest type. Without `-f`, Archaic times its pictures and asks for the kind that is faster here (see Pictures: GIF, ABM, ABM3 and AB8) |
@@ -215,6 +217,7 @@ The first status line says what it found, like `Archaic 0.10, millions of colors
 | GEM on TOS (`tos.c`) | 1 plane (ST high, TT high) and ST medium's 4 colors: black and white. 16 and 256 colors (ST low, TT, Falcon, a card in 8 bits): 16 or 256. 15 to 32 bits (the Falcon's true color, cards): millions |
 | Windows NT (`ntwin.c`) | the screen's bits for a pixel: 2, 16, 256 (a palette: see `ports/nt.md`), 65536, millions |
 | SCO CGI on XENIX (`cgi.c`) | CGI's driver: `vga16` 16 (the VGA's 16 colors), `vga256` 256 (the 216 web colors), `vgabw` black and white |
+| a sixel terminal (`sixel.c`) | its color registers: 256 or more (xterm) the 216 web colors, 16 (a VT340) the CGA's 16, fewer black and white. `ARCHAIC_COLORS=N` sets them |
 | `archaic-headless` | millions, like SDL (`-c 2` for black and white). `ARCHAIC_COLORS=N`: as a display of N colors (for the tests) |
 
 On a display with colors:
@@ -558,6 +561,10 @@ scroll a quarter of it. Close in the window manager's menu quits. The scroll bar
 mouse wheel (NT 4.0) scroll a quarter of it; Home and End go to the top and the end. The scroll bar is NT's own:
 its arrows and gray parts step while the button is down, and its box can be dragged. The close box quits.
 
+**In a terminal with sixel graphics** (`sixel.c`): Ctrl-D quits (Ctrl-Q is XON on a serial line), Ctrl-L draws
+all of it again. Ctrl-P on a VT340: ReGIS's cross, and a click where it is. xterm's mouse and wheel work.
+See `ports/sixel.md`.
+
 **On Mac OS 6 and 7.5, and on A/UX**, its own keys, menus and window parts work too:
 
 | Key or part | Does |
@@ -764,7 +771,7 @@ A system that has scroll bars uses its own. Where it has none, Archaic draws one
 | the 3B1 | the window frame's scroll arrows |
 | Mac OS 6 and 7.5 | the Mac's own (a scroll bar control): see Mouse and keys |
 | Windows NT | NT's own (a scroll bar control): see Mouse and keys |
-| SDL, X11, X10 (the Atari ST), the DMD 5620, headless | Archaic's own, in the style of the Atari ST's GEM |
+| SDL, X11, X10 (the Atari ST), the DMD 5620, a sixel terminal, headless | Archaic's own, in the style of the Atari ST's GEM |
 
 Archaic's own scroll bar is at the right of the window, 17 pixels wide (`screenshots/scrollbar.png`):
 
@@ -895,7 +902,8 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | OpenVMS on Itanium | `VMS`, `__ia64` (HP C, mkvms.com) | `vmsia64` |
 | Plan 9 (9front) on 386, amd64, arm64 | `PLAN9`, `P9386`, `P9amd64`, `P9arm64` (mkfile: `-DP9$objtype`) | `plan9386`, `plan9amd64`, `plan9arm64` |
 
-A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now), OS/2 for PowerPC (for now). For a new port:
+A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now), OS/2 for PowerPC (for now),
+a sixel build (`-DSIXEL`: the system's file in the release is its build for the window system). For a new port:
 `cc -DSYSID='"@(#)Archaic for NAME"'`, or a line in `archaic.h`.
 
 **A first install, with curl or wget.** WRP also gives the release's files as they are
@@ -929,6 +937,7 @@ make              # ./archaic, X11 + BSD sockets
 make cocoa        # ./archaic-cocoa, a macOS window
 make sdl          # ./archaic-sdl, SDL 2
 make headless     # ./archaic-headless, no window: for tests and automation
+make sixel        # ./archaic-sixel, in a terminal with sixel graphics (a VT340, xterm -ti vt340)
 make archaic-asan # X11 with address and undefined-behaviour checks
 make knr          # syntax check as a pre-ANSI compiler sees it (-DNOPROTO), also main.c with -DREMOTE
 make test         # sh test/run.sh
@@ -940,7 +949,7 @@ make test         # sh test/run.sh
   (`mkaix`, `mkaixps2`, `mkaixia64`, `mkultrix`): `CC=gcc gmake`. SunOS 3: put `/usr/5bin` (its `uname`) on the PATH.
 - `make cocoa` needs only the Xcode command line tools.
 - `make sdl` needs SDL 2: `sdl2-config` on the PATH (`brew install sdl2`).
-- `make headless` needs only a C compiler.
+- `make headless` and `make sixel` need only a C compiler.
 - The tests need ImageMagick.
 
 Cocoa, SDL and headless draw the same pixels, with the X11 6x13 font.
@@ -1047,6 +1056,12 @@ printf '%s\n' 'click 20 12' 'type https://en.wikipedia.org/wiki/AT%26T_UNIX_PC' 
     The same version, a wrong CRC, a short file, WRP's note, an older WRP, a folder it can't write
     (not as root): nothing changes, and no file is left.
     In the window: installed once WRP's page is here; none with `-n` or `-t`.
+12. The sixel display (`archaic-sixel`), in `sixterm.py`'s terminal: as xterm (216 colors), as a VT340 (16),
+    and as xterm in 2 colors. The screen must be exactly archaic-headless's, through the same colors,
+    before and after a click on a field and a key; the change must be a small image. A VT340 gets its
+    colors once and its own at the end, and Ctrl-P clicks through ReGIS. xterm gets all of the screen
+    again once still after more than 8 images, and a new window for a new size. A terminal with no
+    sixel gets no window.
 
 Run WRP for the tests: `wrp -l 127.0.0.1:8089`.
 
@@ -1094,6 +1109,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | MicroVMS 4.7, VAX/VMS 5.4 and 5.5-2 with VWS (UIS) | [ports/vws.md](ports/vws.md) | SIMH |
 | OpenVMS 8.4 on Itanium with DECwindows Motif (X11) | [ports/vms.md](ports/vms.md) | QEMU (LEMU) |
 | Plan 9: 9front (rio) | [ports/plan9.md](ports/plan9.md) | QEMU (LEMU) |
+| a terminal with sixel graphics (a VT340, `xterm -ti vt340`), from any Unix | [ports/sixel.md](ports/sixel.md) | xterm |
 
 The next ports, for old systems with no web browser: [ports/roadmap.md](ports/roadmap.md).
 

@@ -143,6 +143,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | Unix | X11 | BSD sockets | `make` |
 | macOS | Cocoa | BSD sockets | `make cocoa` |
 | anything with SDL 2 | SDL 2 | BSD sockets | `make sdl` |
+| Unix, in a terminal with sixel graphics (a VT340, xterm -ti vt340), over telnet, ssh or a serial line | sixel, in color | BSD sockets | `make sixel` |
 | no window (tests, automation) | screenshots to files | BSD sockets | `make headless` |
 
 The binaries are in [releases](https://github.com/tenox7/archaic/releases).
@@ -220,6 +221,7 @@ make              # ./archaic: X11 (on macOS: XQuartz)
 make cocoa        # ./archaic-cocoa: a macOS window
 make sdl          # ./archaic-sdl: SDL 2
 make headless     # ./archaic-headless: no window
+make sixel        # ./archaic-sixel: a terminal with sixel graphics
 make mac          # src/build-mac/Archaic.dsk: Mac OS 6 and 7.5 on a 68k Mac (Retro68, in Docker)
 make mint         # ./archaic-mint.prg: FreeMiNT with GEM on the Atari (m68k-atari-mint gcc, in Docker)
 make tos          # ./archaic-tos.prg: TOS with GEM and STinG on the Atari (the same gcc, in Docker)

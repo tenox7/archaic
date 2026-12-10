@@ -143,8 +143,11 @@ extern char ident[];
  * one). UPDPATH: where the program is put, if Archaic can't find its
  * file by its name and the search path. NORENAME: the system has no
  * rename(); NOUNISTD: no unistd.h (update.c includes it only for an
- * ANSI compiler, as the 3B1's gcc). */
+ * ANSI compiler, as the 3B1's gcc). SIXEL (sixel.c, in a terminal): no
+ * SYSID from the system, whose file in the release is the build for its
+ * window system; -DSYSID gives one. */
 #ifndef SYSID
+#ifndef SIXEL
 #ifdef _WSLAS
 #define SYSID "@(#)Archaic for idris"
 #define UPDPATH "/usr/X/bin/archaic"
@@ -280,6 +283,7 @@ extern char ident[];
 #define SYSID "@(#)Archaic for ntarm"
 #endif
 #endif
+#endif /* SIXEL */
 #ifndef UPDPATH
 #define UPDPATH "/usr/local/bin/archaic"
 #endif

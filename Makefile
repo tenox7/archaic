@@ -2,6 +2,8 @@
 # make sdl: with SDL 2 instead of X11 (macOS, Linux ...): archaic-sdl.
 # make cocoa: a Cocoa window on macOS, nothing else needed: archaic-cocoa.
 # make headless: no window, for tests and automation: archaic-headless.
+# make sixel: in a terminal with sixel graphics (a VT340, xterm -ti vt340,
+# over telnet, ssh or a serial line): archaic-sixel.
 # make mac: Mac OS 6 and 7.5 on a 68k Mac, with Retro68 in
 # Docker: src/build-mac/Archaic.dsk, a floppy image (see src/mkmac).
 # make mint: FreeMiNT with GEM (XaAES) on the Atari, as on ARAnyM, with
@@ -79,9 +81,14 @@ archaic-cocoa: $(CORE) $(FB) src/cocoa.m src/nsock.c $(HDR)
 archaic-headless: $(CORE) $(FB) src/headless.c src/nsock.c $(HDR)
 	$(CC) $(CFLAGS) -o $@ $(CORE) src/fb.c src/headless.c src/nsock.c
 
+# a terminal with sixel graphics: a VT340, xterm -ti vt340 ... (see src/sixel.c)
+archaic-sixel: $(CORE) $(FB) src/sixel.c src/nsock.c $(HDR)
+	$(CC) $(CFLAGS) -DSIXEL -o $@ $(CORE) src/fb.c src/sixel.c src/nsock.c
+
 sdl: archaic-sdl
 cocoa: archaic-cocoa
 headless: archaic-headless
+sixel: archaic-sixel
 
 mac:
 	sh src/mkmac
@@ -112,10 +119,10 @@ knr: $(CORE) src/x11.c src/nsock.c $(HDR)
 	$(CC) $(CFLAGS) -DNOPROTO -fsyntax-only $(CORE)
 	$(CC) $(CFLAGS) -DNOPROTO -DREMOTE -fsyntax-only src/main.c
 
-test: archaic-asan archaic-headless
+test: archaic-asan archaic-headless archaic-sixel
 	sh test/run.sh
 
 clean:
-	rm -rf archaic archaic-asan archaic-asan.dSYM archaic-sdl archaic-cocoa archaic-headless archaic-mint.prg archaic-tos.prg archaic-nt*.exe %archaic src/build-mac
+	rm -rf archaic archaic-asan archaic-asan.dSYM archaic-sdl archaic-cocoa archaic-headless archaic-sixel archaic-mint.prg archaic-tos.prg archaic-nt*.exe %archaic src/build-mac
 
-.PHONY: sdl cocoa headless mac mint tos nt xenix11 xenixcgi knr test clean
+.PHONY: sdl cocoa headless sixel mac mint tos nt xenix11 xenixcgi knr test clean

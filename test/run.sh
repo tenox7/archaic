@@ -2,11 +2,13 @@
 # Tests for Archaic on the Mac (or any Unix), without a window (-t, and
 # the headless display).
 #   sh test/run.sh [archaic binary] [WRP address] [archaic-headless binary]
+#	[archaic-sixel binary]
 # Needs: python3 (a small web server), ImageMagick (magick) to check the
 # GIF decoder. The WRP part runs only when WRP answers at the address.
 bin=${1:-./archaic-asan}
 wrp=${2:-127.0.0.1:8089}
 hl=${3:-./archaic-headless}
+sx=${4:-./archaic-sixel}
 port=8079
 tmp=$(mktemp -d)
 fail=0
@@ -1515,6 +1517,82 @@ EOF
 else
 	bad "update: the test builds failed:"
 	cat "$tmp/u/cc.out"
+fi
+
+# 12. The sixel display (archaic-sixel), in a terminal that sixterm.py
+#     plays on a pty: as xterm -ti vt340 (it answers xterm's questions:
+#     1024 registers, the mouse in pixels), as a VT340 (only DA1 and
+#     DSR), and with no sixel (no 4 in DA1). The screen must be exactly
+#     archaic-headless's, through the pens (216, 16 or 2 colors), before
+#     and after a click on a field and a key. A small change is a small
+#     image. A VT340 gets the colors once and its own at the end, and
+#     Ctrl-P is ReGIS's point and click. After more than 8 images, xterm
+#     gets all of it again once still; a new size of the text (SIGWINCH):
+#     a new window.
+sv() {	# sv STEP KEY: KEY's value on STEP's line of $tmp/sx/out
+	grep "^$1=" "$tmp/sx/out" | tr ' ' '\n' | sed -n "s/^$2=//p" | head -1
+}
+if [ -x "$sx" ] && [ -x "$hl" ]; then
+	printf '%s\n' '<HTML><HEAD><TITLE>six</TITLE></HEAD><BODY>' \
+		'<FORM ACTION="/six.html"><INPUT TYPE="TEXT" NAME="q" SIZE="20"></FORM>' \
+		'<IMG SRC="/ex16.gif" WIDTH="600" HEIGHT="330"></BODY></HTML>' \
+		>"$here/data/six.html"
+	u="http://127.0.0.1:$port/six.html"
+	mkdir -p "$tmp/sx"
+	# mode, $ARCHAIC_COLORS (- none), pens, text, cell, window
+	for t in "xterm - 256 80 26 8 16 640 400" "vt340 - 16 80 24 10 20 800 460" \
+		"xterm 2 2 80 26 8 16 640 400"; do
+		set -- $t
+		rm -f "$tmp/sx/"*
+		if [ "$2" = - ]; then
+			python3 -I "$here/sixterm.py" $1 $4 $5 $6 $7 "$tmp/sx" "$sx" -n "$u" \
+				>"$tmp/sx/out" 2>&1
+		else
+			ARCHAIC_COLORS=$2 python3 -I "$here/sixterm.py" $1 $4 $5 $6 $7 "$tmp/sx" \
+				"$sx" -n "$u" >"$tmp/sx/out" 2>&1
+		fi
+		printf '%s\n' "shot $tmp/sx/ha.png" 'click 20 12' 'type x' "shot $tmp/sx/hb.png" quit |
+			ARCHAIC_COLORS=$3 "$hl" -n -g "$8x$9" "$u" >/dev/null 2>&1
+		d=""
+		for s in a b; do
+			magick "$tmp/sx/h$s.png" -type TrueColor -depth 8 "$tmp/sx/h$s.ppm"
+			d="$d $(python3 -I "$here/sixterm.py" cmp "$tmp/sx/$s.ppm" "$tmp/sx/h$s.ppm" \
+				$3 $(($9 - 20)) 2>&1)"
+		done
+		ok=1
+		[ "$d" = " differ=0 differ=0" ] || ok=0
+		for s in a b; do
+			[ "$(sv $s $s)" = still ] && [ "$(sv $s outside)" = 0 ] &&
+				[ "$(sv $s undefined)" = 0 ] || ok=0
+		done
+		[ "$(sv a maxh)" = $9 ] && [ $(($(sv b bytes) * 20)) -lt "$(sv a bytes)" ] &&
+			[ "$(sv b maxh)" -le $(($7 * 2)) ] || ok=0
+		grep -q '^bye=eof cursor=1 ' "$tmp/sx/out" && grep -q '^exit=0$' "$tmp/sx/out" &&
+			grep -q '^hint=Archaic: ^D quit' "$tmp/sx/out" || ok=0
+		if [ $1 = vt340 ]; then
+			grep -q '^pick=pick$' "$tmp/sx/out" && [ "$(sv b defs)" = 0 ] &&
+				grep -q '^bye=.* palette=1$' "$tmp/sx/out" || ok=0
+		elif [ $2 = - ]; then
+			[ "$(sv c last)" = $9 ] && [ "$(sv d maxw)" = 720 ] &&
+				[ "$(sv d maxh)" = 464 ] || ok=0
+		fi
+		if [ $ok = 1 ]; then
+			ok "sixel, $1 in $3 colors: the screen is headless's; a click and a key: $(sv b bytes) bytes"
+		else
+			bad "sixel, $1 in $3 colors:$d"
+			cat "$tmp/sx/out"
+		fi
+	done
+	python3 -I "$here/sixterm.py" vt100 80 24 10 20 "$tmp/sx" "$sx" -n "$u" >"$tmp/sx/out" 2>&1
+	if grep -q '^exit=1$' "$tmp/sx/out" && grep -q 'has no sixel graphics' "$tmp/sx/out"; then
+		ok "sixel: a terminal with no sixel gets no window"
+	else
+		bad "sixel: a terminal with no sixel:"
+		cat "$tmp/sx/out"
+	fi
+	rm -f "$here/data/six.html"
+else
+	echo "skip  sixel: no $sx or $hl"
 fi
 
 [ $fail = 0 ] && echo "all tests passed"
