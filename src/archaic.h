@@ -173,7 +173,11 @@ extern char ident[];
 #endif
 #endif
 #ifdef __hpux
+#ifdef __hp9000s300
+#define SYSID "@(#)Archaic for hpux9m68k"
+#else
 #define SYSID "@(#)Archaic for hpux9"
+#endif
 #endif
 #ifdef __DGUX__
 #define SYSID "@(#)Archaic for dgux"

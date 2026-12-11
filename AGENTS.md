@@ -53,7 +53,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/mk3b2`, `bin2c.c` | 3B2 script: compile and link with the 3B2's cc and `dmdcc`. `bin2c` puts the terminal's part into `archaic` as a C table (`dmdm.h`) |
 | `src/sunview.c` | display for SunView (SunOS 3 and 4) |
 | `src/mksunview` | SunOS 3 and 4 script: compile and link with Sun's cc |
-| `src/mkhpux` | HP-UX 9 script: compile and link with HP's cc, for X11 (`x11.c`, `nsock.c`) |
+| `src/mkhpux` | HP-UX 9 script (PA-RISC and 68k): compile and link with HP's cc, for X11 (`x11.c`, `nsock.c`) |
 | `src/mkdgux` | DG/UX R4.20 script: compile and link with DG/UX's cc, for X11 (`x11.c`, `nsock.c`) |
 | `src/mkaix` | AIX 3.2 script: compile and link with IBM's XL C (or gcc), for X11 (`x11.c`, `nsock.c`) |
 | `src/mkaixps2` | AIX PS/2 1.3 script: compile and link with MetaWare High C (or the kit's hcc), for X11 (`x11.c`, `nsock.c`) |
@@ -878,7 +878,8 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | AT&T 3B2 (with a DMD 5620) | `u3b2` | `3b2` |
 | SunOS 4 (Sun-4) | `SUNVIEW` (mksunview), `sparc` | `sun4` |
 | SunOS 3.5 (Sun-3) | `SUNVIEW` (mksunview), `mc68020` | `sun3` |
-| HP-UX 9 | `__hpux` | `hpux9` |
+| HP-UX 9 (PA-RISC) | `__hpux` | `hpux9` |
+| HP-UX 9 on the 68k (HP 9000/300 and 400) | `__hpux`, `__hp9000s300` | `hpux9m68k` |
 | DG/UX | `__DGUX__` | `dgux` |
 | AIX 3.2 | `_AIX`, `_IBMR2` | `aix3` |
 | AIX PS/2 1.3 | `_AIX`, `ps2` | `aixps2` |
@@ -1087,7 +1088,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | AT&T 3B2 with a DMD 5620 | [ports/3b2.md](ports/3b2.md) | Open SIMH, dmd5620 |
 | SunOS 4 with SunView (Sun-4) | [ports/sun4.md](ports/sun4.md) | QEMU |
 | SunOS 3.5 with SunView (Sun-3) | [ports/sun3.md](ports/sun3.md) | TME |
-| HP-UX 9 (X11) | [ports/hpux9.md](ports/hpux9.md) | QEMU (LEMU) |
+| HP-UX 9 (X11), PA-RISC and 68k | [ports/hpux9.md](ports/hpux9.md) | QEMU (LEMU) |
 | DG/UX R4.20 (X11) | [ports/dgux.md](ports/dgux.md) | 86Box |
 | AIX 3.2 (X11) | [ports/aix3.md](ports/aix3.md) | QEMU (LEMU) |
 | AIX PS/2 1.3 (X11) | [ports/aixps2.md](ports/aixps2.md) | QEMU (LEMU) |
