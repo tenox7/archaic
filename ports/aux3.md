@@ -1,6 +1,7 @@
 # Archaic on A/UX 3
 
 The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in [AGENTS.md](../AGENTS.md).
+A/UX 2.0 (Mac IIx): [aux2.md](aux2.md).
 
 ## Running on A/UX 3
 
@@ -34,8 +35,8 @@ Needs A/UX's C compiler, `cc`, and the A/UX Toolbox's files for programs: the he
 `/usr/lib/libmac_s.a`, `/usr/lib/maccrt0.o`, `low.o` and `low.ld`, and `/mac/bin/rez` and `fcnvt`.
 The full A/UX install has them, and so does the kit.
 
-1. Copy these 11 files into a folder on A/UX, with NFS, ftp or rcp:
-   `src/archaic.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `mac.c`, `mkaux` and `auxrsrc.r`.
+1. Copy these 12 files into a folder on A/UX, with NFS, ftp or rcp:
+   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `mac.c`, `mkaux` and `auxrsrc.r`.
    With the whole repository, `make` at its top runs `mkaux`, and moves `archaic` and `%archaic` up.
 2. Build:
 

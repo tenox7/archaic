@@ -84,6 +84,9 @@ Atari System V 1.1-06 with X11 on an Atari TT030 (Hatari)
 ![Archaic in LEMU (QEMU): A/UX 3.1.1 with the Finder on a Quadra 800, showing Wikipedia in 216 colors](screenshots/lemu-aux.png)<br>
 A/UX 3.1.1 on a Quadra 800 (LEMU)
 
+![Archaic in LEMU (QEMU): A/UX 2.0 with the Finder on a Macintosh IIx, showing Wikipedia in black and white](screenshots/aux2.png)<br>
+A/UX 2.0 on a Macintosh IIx (LEMU)
+
 ![Archaic in LEMU (QEMU): UnixWare 1.0 with the UnixWare Desktop on a Pentium PC, showing Wikipedia in 216 colors](screenshots/lemu-unixware1.png)<br>
 UnixWare 1.0 on a Pentium PC (LEMU)
 
@@ -132,6 +135,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | FreeMiNT on an Atari (ARAnyM: TT/Falcon-class 68040) | GEM (XaAES), in color | MiNTNet (BSD sockets) | `make mint`: `archaic-mint.prg` |
 | TOS on an Atari ST, STE, TT or Falcon | GEM, in color with 16 colors or more | STinG (NetUSBee, EtherNEC) | `make tos`: `archaic-tos.prg` |
 | NetBSD 6 and newer on a 68k machine (Atari TT) | X11 | BSD sockets (NetUSBee, EtherNEC) | release: `archaic-netbsdm68k`, or `make` on NetBSD |
+| A/UX 2.0 on a 68k Mac (Mac IIx) | the A/UX Toolbox (QuickDraw), multitasking | BSD sockets | in the A/UX 2.0 kit, or build it on A/UX: `sh mkaux` |
 | A/UX 3.1 on a 68k Mac (Quadra) | the A/UX Toolbox (QuickDraw), in color, multitasking | BSD sockets | in the A/UX kit, or build it on A/UX: `sh mkaux` |
 | Dell UNIX System V Release 4.0 (Issue 2.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-dellunix`, or in the Dell UNIX kit |
 | UnixWare 1.0 (UNIX System V Release 4.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-unixware1` |
@@ -243,7 +247,7 @@ On the old systems, copy the sources in, then:
 | AIX 3.2 | `sh mkaix` | IBM's XL C 1.3, or gcc 2.7.2 |
 | AIX PS/2 1.3 | `sh mkaixps2` | MetaWare High C R2.2g |
 | Ultrix 4 | `sh mkultrix` | Ultrix's cc, or gcc 3.0.4 |
-| A/UX 3 | `sh mkaux` | A/UX's cc, with the A/UX Toolbox (libmac) |
+| A/UX 2 and 3 | `sh mkaux` | A/UX's cc, with the A/UX Toolbox (libmac) |
 | Dell UNIX | `sh mkdellunix` | Dell's cc (`-Xa`) |
 | UnixWare 1.0 | `sh mkunixware1` | USL's cc (`-Xa`) |
 | INTERACTIVE UNIX | `sh mkisc` | ISC's cc |

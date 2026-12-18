@@ -61,8 +61,8 @@ extern char ident[];
  * does not run there), _WIN32 Windows NT (QEMU's NAT) and __NetBSD__
  * with __m68k__ NetBSD on the Atari TT (Hatari's NetUSBee NAT), ASV
  * (mkasv's build) Atari System V on the TT (Hatari's Riebl NAT). AUX
- * (mkaux's build) is A/UX: in the A/UX kit, QEMU's NAT has the host at
- * 192.168.1.10, as in the Dell UNIX kit (DELLUNIX, mkdellunix's build)
+ * (mkaux's build) is A/UX: in the A/UX 3 kit, QEMU's NAT has the host at
+ * 192.168.1.10 (A/UX 2, AUX2: at 10.0.2.2), as in the Dell UNIX kit (DELLUNIX, mkdellunix's build)
  * and on UnixWare 1.0 (UNIXWARE1, mkunixware1's build), and for SCO
  * XENIX (M_XENIX, MGR: mgr.c, or X11: XENIX11) on the LAN, as in its VM,
  * INTERACTIVE UNIX (ISC, mkisc's build) and Plan 9 (PLAN9, mkfile's
@@ -109,7 +109,11 @@ extern char ident[];
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
 #ifdef AUX
+#ifdef AUX2
+#define DEFURL "http://10.0.2.2:8080/"
+#else
 #define DEFURL "http://192.168.1.10:8080/"
+#endif
 #endif
 #ifdef DELLUNIX
 #define DEFURL "http://192.168.1.10:8080/"
@@ -204,7 +208,11 @@ extern char ident[];
 #endif
 #endif
 #ifdef AUX
+#ifdef AUX2
+#define SYSID "@(#)Archaic for aux2"
+#else
 #define SYSID "@(#)Archaic for aux3"
+#endif
 #endif
 #ifdef DELLUNIX
 #define SYSID "@(#)Archaic for dellunix"
