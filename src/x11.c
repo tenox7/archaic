@@ -45,7 +45,9 @@ int lib$wait();
 #include <sys/bsdtypes.h>	/* INTERACTIVE UNIX: fd_set is here */
 #endif
 #endif
+#ifndef NOUNISTD
 #include <unistd.h>
+#endif
 
 #ifdef NOPROTO
 char *malloc();
