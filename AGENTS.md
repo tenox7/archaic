@@ -106,7 +106,7 @@ archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] 
 
 | Option | Meaning |
 |---|---|
-| `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS, Windows NT and A/UX 2: `10.0.2.2`, A/UX 3, UnixWare 1, INTERACTIVE UNIX and VMS: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
+| `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS, Windows NT and A/UX 2: `10.0.2.2`, A/UX 3, UnixWare 1, INTERACTIVE UNIX, RISC/os and VMS: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
 | `=WxH+X+Y` | window size and place (also `-g WxH+X+Y`). Default on Idris and SunView: about 9/10 of the screen, in the middle. On the 3B1: 686 x 248 inside a frame; a larger size gets no frame, up to 720 x 288 (`-g 720x288`). On the classic Mac OS and A/UX: the screen under the menu bar (on System 7 and A/UX, less the column of disk icons at the right). On the DMD 5620: the layer as it is (Reshape in the layers menu changes it). In a sixel terminal: its text less the last row (smaller only) |
 | `-a` | also show WRP's M, T and C menus, and send them as they are set |
 | `-c n` | start with pictures of n colors (2 to 256), not as many as the display shows (see Colors). With `-t`: as if the display showed n colors |
@@ -885,6 +885,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | AIX PS/2 1.3 | `_AIX`, `ps2` | `aixps2` |
 | AIX 5.1 for Itanium (IA-64) | `_AIX`, `__ia64` | `aixia64` |
 | Ultrix 4 | `ultrix` | `ultrix4` |
+| MIPS RISC/os 4.52 | `RISCOS` (mkriscos) | `mipsriscos` |
 | A/UX 2 | `AUX`, `AUX2` (mkaux, on A/UX 2.0) | `aux2` |
 | A/UX 3 | `AUX` (mkaux) | `aux3` |
 | FreeMiNT (Atari, ARAnyM) | `__MINT__` (m68k-atari-mint gcc) | `mint` |
@@ -946,9 +947,9 @@ make test         # sh test/run.sh
 ```
 
 - `make` needs X11 (on macOS: XQuartz in `/opt/X11`). On NetBSD, `make` adds `/usr/X11R7` and its run path (`-Wl,-R`).
-- On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1, ASV and INTERACTIVE UNIX, `make` (or `gmake`) runs the system's script in `src`
+- On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1, ASV, INTERACTIVE UNIX and MIPS RISC/os, `make` (or `gmake`) runs the system's script in `src`
   (see each system's file in `ports/`), and moves `archaic` up (on A/UX also `%archaic`). `CC` goes to the scripts that take it
-  (`mkaix`, `mkaixps2`, `mkaixia64`, `mkultrix`): `CC=gcc gmake`. SunOS 3: put `/usr/5bin` (its `uname`) on the PATH.
+  (`mkaix`, `mkaixps2`, `mkaixia64`, `mkultrix`, `mkriscos`): `CC=gcc gmake`. SunOS 3: put `/usr/5bin` (its `uname`) on the PATH.
 - `make cocoa` needs only the Xcode command line tools.
 - `make sdl` needs SDL 2: `sdl2-config` on the PATH (`brew install sdl2`).
 - `make headless` and `make sixel` need only a C compiler.
@@ -1095,6 +1096,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | AIX PS/2 1.3 (X11) | [ports/aixps2.md](ports/aixps2.md) | QEMU (LEMU) |
 | AIX 5.1 for Itanium (X11) | [ports/aixia64.md](ports/aixia64.md) | QEMU (LEMU) |
 | Ultrix 4 (X11) | [ports/ultrix4.md](ports/ultrix4.md) | gxemul |
+| MIPS RISC/os 4.52 (X11, RISCwindows) | [ports/riscos.md](ports/riscos.md) | QEMU (LEMU) |
 | Mac OS 6 and 7.5 (68k Mac) | [ports/mac.md](ports/mac.md) | Snow |
 | FreeMiNT with GEM (Atari) | [ports/mint.md](ports/mint.md) | ARAnyM |
 | TOS with GEM (ST, STE, TT, Falcon) | [ports/tos.md](ports/tos.md) | Hatari |

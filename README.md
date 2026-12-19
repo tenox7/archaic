@@ -60,6 +60,9 @@ AIX PS/2 1.3 on a 486 PC (LEMU)
 ![Archaic in gxemul: Ultrix 4.5 with DECwindows on a DECstation 5000/200, showing Wikipedia in 216 colors](screenshots/gxemul.png)<br>
 Ultrix 4.5 with DECwindows on a DECstation 5000/200 (gxemul)
 
+![Archaic in LEMU (QEMU): MIPS RISC/os 4.52 with RISCwindows on a MIPS RS2030, showing Wikipedia's MIPS Technologies article in 216 colors](screenshots/lemu-riscos.png)<br>
+MIPS RISC/os 4.52 with RISCwindows on a MIPS RS2030 (LEMU)
+
 ![Archaic in Snow: System 6.0.8 on a Macintosh IIcx, showing Wikipedia](screenshots/snow.png)<br>
 System 6.0.8 on a Macintosh IIcx (Snow)
 
@@ -127,6 +130,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | AIX PS/2 1.3 on a PC (486) | X11, in color | BSD sockets | release: `archaic-aixps2`, or in the AIX PS/2 kit |
 | AIX 5.1 on an HP i2000 (Itanium) | X11 (CDE), in color | BSD sockets | release: `archaic-aixia64`, or in the AIX 5.1 Itanium kit |
 | Ultrix 4.5 on a DECstation (MIPS) | X11 (DECwindows), in color | BSD sockets | release: `archaic-ultrix4`, or in the DECstation kit |
+| MIPS RISC/os 4.52 on a MIPS RS2030 (R2000) | X11 (RISCwindows), in color | BSD sockets | release: `archaic-mipsriscos`, or in the RISC/os kit |
 | VAX/VMS 5.5-2 on a VAXstation II/GPX | X11 (DECwindows), in color | UCX TCP/IP | release: `archaic-vmsvax`, or build it on VMS: `@MKVMS` |
 | MicroVMS 4.7, VAX/VMS 5.4 and 5.5-2 on a VAXstation II/GPX | VWS (UIS), in color | CMU-IP or UCX | release: `archaic-vmsvaxvwscmu` (CMU-IP), `archaic-vmsvaxvws` (UCX), or build it on VMS: `@MKVWS` |
 | OpenVMS 8.4 on an HP rx2660 (Itanium) | X11 (DECwindows Motif, CDE), in color | HP TCP/IP Services | release: `archaic-vmsia64`, or build it on VMS: `@MKVMS` |

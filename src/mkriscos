@@ -1,0 +1,17 @@
+# mkriscos - build Archaic on MIPS RISC/os 4.52 (RS2030, RC2030) for X11
+# (RISCwindows 4.00, X11R4): sh mkriscos
+# cc is the MIPS C compiler (2.11) in the BSD environment (-systype bsd43):
+# BSD sockets in its libc (nsock.c), and RISCwindows' BSD Xlib (libbsdX11).
+# RISC/os has no shared libraries, so Xlib is in the program.
+# gcc builds it too, with the BSD environment's specs: CC=bgcc sh mkriscos.
+# Plain cc (make passes CC=cc) gets -systype bsd43 here.
+# RISCOS gives the system name (mipsriscos) and WRP's address in the
+# kit's network (192.168.1.10). The BSD environment has no stdlib.h and
+# no unistd.h: -DNOPROTO (the declarations of a pre-ANSI compiler).
+CC=${CC-cc}
+case $CC in
+cc) CC="cc -systype bsd43" ;;
+esac
+$CC -O -DRISCOS -DNOPROTO -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -L/usr/X11/lib -lbsdX11 &&
+ls -l archaic

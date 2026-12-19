@@ -22,6 +22,9 @@
 #ifdef sun
 #include <sys/types.h>		/* nor SunOS 3's */
 #endif
+#ifdef RISCOS
+#include <sys/types.h>		/* nor RISC/os's (BSD) */
+#endif
 #include <time.h>
 
 char http_url[MAXURL];
