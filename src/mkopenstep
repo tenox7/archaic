@@ -1,0 +1,24 @@
+#!/bin/sh
+# OPENSTEP 4.2 script: compile and link with the NeXT cc (gcc 2.7),
+# for OPENSTEP's AppKit (openstep.m, fb.c, nsock.c). The icon, the candle
+# of archaic.ico at 48 x 48 (archaic.tiff), goes into the program's
+# __ICON segment, as the Workspace wants for an app. In src:
+#   sh mkopenstep                    archaic, and Archaic.app
+#   sh mkopenstep -DDEFURL='"http://192.168.1.10:8080/"'
+#                                    another default for WRP's address
+# WRP's address otherwise: archaic HOST:8080, $WRP, or the user's default
+# (defaults write Archaic WRP HOST:8080), which the Workspace's apps get too.
+set -x
+cc -O "$@" -Dmain=archaic_main -c main.c -o main.o || exit 1
+for f in html http gif pic update fb nsock; do
+	cc -O "$@" -c $f.c -o $f.o || exit 1
+done
+cc -O "$@" -ObjC -c openstep.m -o openstep.o || exit 1
+cc -o archaic main.o html.o http.o gif.o pic.o update.o fb.o nsock.o \
+	openstep.o -framework AppKit -framework Foundation \
+	-sectcreate __ICON __header archaic.iconheader -segprot __ICON r r \
+	-sectcreate __ICON app archaic.tiff || exit 1
+rm -rf Archaic.app
+mkdirs Archaic.app
+cp archaic Archaic.app/Archaic
+cp archaic.tiff Archaic.app/Archaic.tiff
