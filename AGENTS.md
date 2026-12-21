@@ -35,12 +35,14 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/x11.c` | display for X11 (Unix, HP-UX, DG/UX, AIX, Ultrix, SCO XENIX, macOS with XQuartz) |
 | `src/cocoa.m` | display for macOS: a Cocoa window |
 | `src/sdl.c` | display for SDL 2 (macOS, Linux, Windows ...) |
+| `src/openstep.m` | display for OPENSTEP 4.2: an AppKit window that shows `fb.c`'s screen in memory, drawn with `NSDrawBitmap` (Display PostScript). Also a `main()` that takes away the Workspace's arguments and reads WRP's address from the user's defaults (see `ports/openstep.md`) |
+| `src/mkopenstep`, `archaic.tiff`, `archaic.iconheader` | OPENSTEP 4.2 script: compile and link with NeXT's cc (`openstep.m`, `fb.c`, `nsock.c`): `archaic` and `Archaic.app`. The icon (the candle at 48 x 48) and its header go into the program's `__ICON` segment, which the Workspace wants |
 | `src/plan9.c` | display for Plan 9 (9front): the rio window, with libdraw, showing `fb.c`'s screen in memory. Built with APE (see `ports/plan9.md`) |
 | `src/mkfile` | Plan 9 (9front): `mk` in `src` builds `archaic` with APE's `pcc` (`plan9.c`, `fb.c`, `nsock.c`), for the machine's CPU |
 | `src/headless.c` | display with no window, for tests and automation: commands on standard input, screenshots |
 | `src/w9k.c` | display for HP Windows/9000 (HP-UX 7, 68k): a graphics window of the window manager, drawn with Starbase (`dcblock_write`), showing `fb.c`'s screen in memory, in the 216 web colors on a 256-color screen (see `ports/hpux7.md`) |
 | `src/sixel.c` | display on a terminal with sixel graphics (a VT340, `xterm -ti vt340`): over telnet, ssh or a serial line, with `fb.c`'s screen in memory. It sends the text rows that changed (see `ports/sixel.md`) |
-| `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c`, `cgi.c`, `sixel.c`, `w9k.c` and `headless.c`; writes PNG screenshots. `FB_OWNCOPY`: the display has its own `g_copy` (`cgi.c`) |
+| `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `openstep.m`, `sdl.c`, `gem.c`, `cgi.c`, `sixel.c`, `w9k.c` and `headless.c`; writes PNG screenshots. `FB_OWNCOPY`: the display has its own `g_copy` (`cgi.c`) |
 | `src/font6x13.h` | the X11 6x13 font (public domain), for `fb.c` |
 | `src/candle.h` | Archaic's logo, the candle: 9 frames (no flame, then 8 lit), 1 bit a pixel. Made by `tools/candle.c` |
 | `src/nsock.c` | network for BSD sockets (Unix, macOS, FreeMiNT, A/UX, SCO XENIX). On A/UX it waits in the Toolbox's `WaitNextEvent` (see `ports/aux3.md`) |
@@ -215,6 +217,7 @@ The first status line says what it found, like `Archaic 0.10, millions of colors
 | SunView | a color screen (8 bits, as the cg3): 128, in a colormap segment of Archaic's own. A black and white screen (bw2, as the Sun-3's bwtwo): black and white |
 | X11 | the default visual. Depth 1: black and white. TrueColor: millions. A colormap (8-bit PseudoColor, as on old workstations): its size, like 256 |
 | Cocoa, SDL | the screen's depth: millions |
+| OPENSTEP (`openstep.m`) | the window server's depth limit: millions on a screen of 24 or 32 bits; fewer on 8 bits, or of gray |
 | Mac OS 6 and 7.5 | the main screen's depth, as set in Monitors: 2, 4, 16 or 256; millions with 16 or 32 bits. A Mac with no Color QuickDraw: black and white |
 | GEM on TOS (`tos.c`) | 1 plane (ST high, TT high) and ST medium's 4 colors: black and white. 16 and 256 colors (ST low, TT, Falcon, a card in 8 bits): 16 or 256. 15 to 32 bits (the Falcon's true color, cards): millions |
 | Windows NT (`ntwin.c`) | the screen's bits for a pixel: 2, 16, 256 (a palette: see `ports/nt.md`), 65536, millions |
@@ -1117,6 +1120,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | MicroVMS 4.7, VAX/VMS 5.4 and 5.5-2 with VWS (UIS) | [ports/vws.md](ports/vws.md) | SIMH |
 | OpenVMS 8.4 on Itanium with DECwindows Motif (X11) | [ports/vms.md](ports/vms.md) | QEMU (LEMU) |
 | Plan 9: 9front (rio) | [ports/plan9.md](ports/plan9.md) | QEMU (LEMU) |
+| OPENSTEP 4.2 (Display PostScript, AppKit) | [ports/openstep.md](ports/openstep.md) | real hardware (ITX-Llama) |
 | a terminal with sixel graphics (a VT340, `xterm -ti vt340`), from any Unix | [ports/sixel.md](ports/sixel.md) | xterm |
 
 The next ports, for old systems with no web browser: [ports/roadmap.md](ports/roadmap.md).

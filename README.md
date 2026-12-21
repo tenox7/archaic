@@ -99,6 +99,9 @@ SCO XENIX 386 2.3.4 on the console with SCO CGI (LEMU)
 ![Archaic in LEMU (QEMU): INTERACTIVE UNIX 2.2 with X11 on a 486 PC and a LaserView Plus screen, showing Wikipedia at 1664 x 1200](screenshots/lemu-isc.png)<br>
 INTERACTIVE UNIX 2.2 with X11 on a LaserView Plus screen (LEMU)
 
+![Archaic on OPENSTEP 4.2 on an ITX-Llama (Vortex86EX) with a Voodoo3, 1280 x 1024, showing apple.com in 216 colors](screenshots/openstep.png)<br>
+OPENSTEP 4.2 on an ITX-Llama (Vortex86EX, real hardware)
+
 ![Archaic in LEMU (QEMU): 9front (Plan 9) with rio on a PC, 1024 x 768, showing Wikipedia's Plan 9 from Bell Labs article in 216 colors](screenshots/lemu-plan9.png)<br>
 9front (Plan 9) with rio on a PC (LEMU)
 
@@ -143,6 +146,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | SCO XENIX 386 2.3.4 on a PC (386, 486) | MGR, X11, SCO CGI (the console) | BSD sockets (SCO TCP/IP) | release: `archaic-xenix386` (MGR), `archaic-xenix386x11` (X11), `archaic-xenix386cgi` (SCO CGI), or build it on XENIX: `make`, `make xenix11`, `make xenixcgi` |
 | INTERACTIVE UNIX 2.2 (System V Release 3.2) on a PC (386, 486) | X11, in color | BSD sockets (ISC TCP/IP) | release: `archaic-isc` |
 | Atari System V 1.1-06 (UNIX System V Release 4.0) on an Atari TT030 | X11 | BSD sockets (Riebl card) | release: `archaic-asv`, or in the ASV disk `asv-ultimate` |
+| OPENSTEP 4.2 on a PC (Intel) | Display PostScript (OPENSTEP's AppKit), in color | BSD sockets | build it on OPENSTEP: `sh mkopenstep` (see [ports/openstep.md](ports/openstep.md)) |
 | 9front (Plan 9) on a PC (386) or arm64 | rio (libdraw), in color | APE's BSD sockets | release: `archaic-plan9386`, `archaic-plan9arm64`, or build it on 9front: `cd src; mk` |
 | Windows NT 3.1 and newer on x86, MIPS and Alpha, NT 3.51 and newer on PowerPC, NT 3.5 and 4.0 on ARM (PINT, the Raspberry Pi) | Win32 (GDI), in color | Winsock | `make nt`: `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`, `archaic-ntarm.exe` |
 | OS/2 Warp PowerPC Edition on an IBM 40P | Presentation Manager, in color | its own TCP/IP: SLIP on COM2, to `slirpbridge` on the host | release: `archaic-os2ppc.exe`, or build on OS/2 Warp 4 (Intel) with IBM's PowerPC SDK: `mkos2ppc.cmd` (see [ports/os2ppc.md](ports/os2ppc.md)) |
@@ -253,6 +257,7 @@ On the old systems, copy the sources in, then:
 | Dell UNIX | `sh mkdellunix` | Dell's cc (`-Xa`) |
 | UnixWare 1.0 | `sh mkunixware1` | USL's cc (`-Xa`) |
 | INTERACTIVE UNIX | `sh mkisc` | ISC's cc |
+| OPENSTEP 4.2 | `sh mkopenstep` | NeXT's cc (gcc 2.7.2.1, Objective-C) |
 
 With the whole repository, `make` runs the right script on AIX, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1 and INTERACTIVE UNIX.
 `CC=gcc make` uses gcc where the script takes it.
@@ -264,7 +269,7 @@ see [AGENTS.md](AGENTS.md).
 
 MGR, the Blit with mux on Research Unix, QNX Windows on QNX 2,
 SunView on the Sun-2, SunWindows on SunOS 1, VWS and EWS on the VAX,
-NeWS and Display PostScript, Windows 1 and 2, OS/2 1.x,
+NeWS, Display PostScript on NeXTSTEP 3 (OPENSTEP 4.2: done), Windows 1 and 2, OS/2 1.x,
 Tektronix 4010, 4014 and 4105 terminals. Plan 9 RIO.
 
 ## License
