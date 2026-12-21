@@ -122,6 +122,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | SunOS 3.5 on a Sun-3 (68020) | SunView | BSD sockets | release: `archaic-sun3`, or in the Sun-3 kit |
 | HP-UX 9 on an HP 9000/700 (PA-RISC) | X11, in color | BSD sockets | release: `archaic-hpux9`, or in the HP-UX kit |
 | HP-UX 9.10 on an HP 9000/370 (68030) | X11, in color | BSD sockets | release: `archaic-hpux9m68k`, or in the HP-UX 9.10 68k kit |
+| HP-UX 7.0 on an HP 9000/370 (68030) | X11 or Windows/9000, in color | BSD sockets | release: `archaic-hpux7m68k` (X11), `archaic-hpux7m68kw9k` (Windows/9000) |
 | DG/UX R4.20 on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-dgux`, or in the DG/UX kit |
 | AIX 3.2 on an IBM RS/6000 | X11, in color | BSD sockets | release: `archaic-aix3`, or in the AIX kit |
 | AIX PS/2 1.3 on a PC (486) | X11, in color | BSD sockets | release: `archaic-aixps2`, or in the AIX PS/2 kit |
@@ -242,6 +243,7 @@ On the old systems, copy the sources in, then:
 | 3B1 | `sh mkunixpc` | gcc 2.5.8 |
 | 3B2 with a DMD 5620 | `sh mk3b2` | AT&T's cc (C Issue 4.2), and `dmdcc` for the terminal |
 | SunOS 3 and 4 | `sh mksunview` | Sun's cc |
+| HP-UX 7 | `sh mkhpux7` | HP's cc |
 | HP-UX 9 | `sh mkhpux` | HP's cc |
 | DG/UX R4.20 | `sh mkdgux` | DG/UX's cc (GCC 2.7.2) |
 | AIX 3.2 | `sh mkaix` | IBM's XL C 1.3, or gcc 2.7.2 |

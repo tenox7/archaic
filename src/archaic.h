@@ -177,10 +177,18 @@ extern char ident[];
 #endif
 #endif
 #ifdef __hpux
+#ifdef HPUX7			/* mkhpux7: X11, and Windows/9000 (W9K) */
+#ifdef W9K
+#define SYSID "@(#)Archaic for hpux7m68kw9k"
+#else
+#define SYSID "@(#)Archaic for hpux7m68k"
+#endif
+#else
 #ifdef __hp9000s300
 #define SYSID "@(#)Archaic for hpux9m68k"
 #else
 #define SYSID "@(#)Archaic for hpux9"
+#endif
 #endif
 #endif
 #ifdef __DGUX__

@@ -1,0 +1,17 @@
+# mkhpux7 - build Archaic on HP-UX 7 (HP 9000 Series 300, 68k): sh mkhpux7
+# archaic: for X11 (X11R3, x11.c); archaic9000: for HP Windows/9000
+# (w9k.c and fb.c, drawn with Starbase). Both use BSD sockets (nsock.c).
+# cc is the cc that comes with HP-UX 7, K&R (-DNOPROTO). Its tables are
+# too small for main.c: +N makes them larger, -Wp,-H the cpp's.
+# The two differ in the system's name for the updates (-DW9K, in main.c
+# and update.c): hpux7m68k and hpux7m68kw9k.
+CC=cc
+F="-O -DNOPROTO -DHPUX7 +Ns4000 +Na40000 +Nd4000 +Ne1000 +Np400 +Nt60000 +Nw1000 +Nb400 -Wp,-H300000"
+O="html.o http.o gif.o pic.o nsock.o"
+W="-ldd98550 -ldd300h -ldd300l -lddbyte -lwindow -lsb1 -lsb2 -lm"
+$CC $F -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o update.o $O x11.o -lX11 &&
+$CC $F -DW9K -c main.c update.c w9k.c fb.c &&
+$CC -o archaic9000 main.o update.o $O w9k.o fb.o $W &&
+rm -f main.o update.o &&
+ls -l archaic archaic9000

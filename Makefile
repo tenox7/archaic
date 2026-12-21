@@ -18,7 +18,7 @@
 # build is src/mkunixpc. On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX,
 # Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1, Atari System V, SCO XENIX
 # and INTERACTIVE UNIX, make runs the system's script (mkaix, mkaixps2,
-# mkaixia64, mkhpux, mkdgux, mkultrix, mksunview, mkaux, mkdellunix,
+# mkaixia64, mkhpux, mkhpux7, mkdgux, mkultrix, mksunview, mkaux, mkdellunix,
 # mkunixware1, mkasv, mkxenix: XENIX's is for MGR; make xenix11 runs
 # mkxenix11, for X11, make xenixcgi mkxenixcgi, for SCO CGI; mkisc: INTERACTIVE UNIX's uname -s is the node
 # name, so 3.2 on i386 with ISC's /usr/lib/libinet.a) and moves its archaic
@@ -44,6 +44,7 @@ archaic: $(CORE) src/x11.c src/nsock.c $(HDR)
 	AIX*i386) m=mkaixps2 ;; \
 	AIX*ia64) m=mkaixia64 ;; \
 	AIX*) m=mkaix ;; \
+	"HP-UX 7."*) m=mkhpux7 ;; \
 	HP-UX*) m=mkhpux ;; \
 	dgux*) m=mkdgux ;; \
 	ULTRIX*) m=mkultrix ;; \

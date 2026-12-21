@@ -38,8 +38,9 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/plan9.c` | display for Plan 9 (9front): the rio window, with libdraw, showing `fb.c`'s screen in memory. Built with APE (see `ports/plan9.md`) |
 | `src/mkfile` | Plan 9 (9front): `mk` in `src` builds `archaic` with APE's `pcc` (`plan9.c`, `fb.c`, `nsock.c`), for the machine's CPU |
 | `src/headless.c` | display with no window, for tests and automation: commands on standard input, screenshots |
+| `src/w9k.c` | display for HP Windows/9000 (HP-UX 7, 68k): a graphics window of the window manager, drawn with Starbase (`dcblock_write`), showing `fb.c`'s screen in memory, in the 216 web colors on a 256-color screen (see `ports/hpux7.md`) |
 | `src/sixel.c` | display on a terminal with sixel graphics (a VT340, `xterm -ti vt340`): over telnet, ssh or a serial line, with `fb.c`'s screen in memory. It sends the text rows that changed (see `ports/sixel.md`) |
-| `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c`, `cgi.c`, `sixel.c` and `headless.c`; writes PNG screenshots. `FB_OWNCOPY`: the display has its own `g_copy` (`cgi.c`) |
+| `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c`, `cgi.c`, `sixel.c`, `w9k.c` and `headless.c`; writes PNG screenshots. `FB_OWNCOPY`: the display has its own `g_copy` (`cgi.c`) |
 | `src/font6x13.h` | the X11 6x13 font (public domain), for `fb.c` |
 | `src/candle.h` | Archaic's logo, the candle: 9 frames (no flame, then 8 lit), 1 bit a pixel. Made by `tools/candle.c` |
 | `src/nsock.c` | network for BSD sockets (Unix, macOS, FreeMiNT, A/UX, SCO XENIX). On A/UX it waits in the Toolbox's `WaitNextEvent` (see `ports/aux3.md`) |
@@ -54,6 +55,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/sunview.c` | display for SunView (SunOS 3 and 4) |
 | `src/mksunview` | SunOS 3 and 4 script: compile and link with Sun's cc |
 | `src/mkhpux` | HP-UX 9 script (PA-RISC and 68k): compile and link with HP's cc, for X11 (`x11.c`, `nsock.c`) |
+| `src/mkhpux7` | HP-UX 7 script (68k): HP's K&R cc. `archaic` for X11R3 (`x11.c`), `archaic9000` for Windows/9000 (`w9k.c`, `fb.c`, Starbase). See `ports/hpux7.md` |
 | `src/mkdgux` | DG/UX R4.20 script: compile and link with DG/UX's cc, for X11 (`x11.c`, `nsock.c`) |
 | `src/mkaix` | AIX 3.2 script: compile and link with IBM's XL C (or gcc), for X11 (`x11.c`, `nsock.c`) |
 | `src/mkaixps2` | AIX PS/2 1.3 script: compile and link with MetaWare High C (or the kit's hcc), for X11 (`x11.c`, `nsock.c`) |
@@ -878,6 +880,8 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | AT&T 3B2 (with a DMD 5620) | `u3b2` | `3b2` |
 | SunOS 4 (Sun-4) | `SUNVIEW` (mksunview), `sparc` | `sun4` |
 | SunOS 3.5 (Sun-3) | `SUNVIEW` (mksunview), `mc68020` | `sun3` |
+| HP-UX 7 on the 68k, X11 | `__hpux`, `HPUX7` (mkhpux7) | `hpux7m68k` |
+| HP-UX 7 on the 68k, Windows/9000 | `__hpux`, `HPUX7`, `W9K` (mkhpux7) | `hpux7m68kw9k` |
 | HP-UX 9 (PA-RISC) | `__hpux` | `hpux9` |
 | HP-UX 9 on the 68k (HP 9000/300 and 400) | `__hpux`, `__hp9000s300` | `hpux9m68k` |
 | DG/UX | `__DGUX__` | `dgux` |
@@ -1089,6 +1093,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | AT&T 3B2 with a DMD 5620 | [ports/3b2.md](ports/3b2.md) | Open SIMH, dmd5620 |
 | SunOS 4 with SunView (Sun-4) | [ports/sun4.md](ports/sun4.md) | QEMU |
 | SunOS 3.5 with SunView (Sun-3) | [ports/sun3.md](ports/sun3.md) | TME |
+| HP-UX 7 (X11, Windows/9000), 68k | [ports/hpux7.md](ports/hpux7.md) | QEMU (LEMU) |
 | HP-UX 9 (X11), PA-RISC and 68k | [ports/hpux9.md](ports/hpux9.md) | QEMU (LEMU) |
 | DG/UX R4.20 (X11) | [ports/dgux.md](ports/dgux.md) | 86Box |
 | AIX 3.2 (X11) | [ports/aix3.md](ports/aix3.md) | QEMU (LEMU) |
