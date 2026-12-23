@@ -104,7 +104,7 @@ char ident[] = IDENT;	/* "@(#)Archaic 0.10": VERSION is in it */
 
 static Image imgs[MAXIMG];
 static int nimgs;
-static char base[MAXURL];	/* this page's URL */
+static char BIGTAB base[MAXURL];	/* this page's URL */
 static int winw, winh;		/* the window */
 static int vieww, viewh;	/* its page part: less the scroll bar, the status line */
 static int lgx = -1, lgy;	/* Archaic's logo, right of WRP's form (-1: none) */
@@ -114,17 +114,19 @@ static int doch, top;		/* page height, how far scrolled */
 /* The tall picture: WRP's picture of a whole page (sl=1), higher than
  * the window. Its item is a frame under WRP's form, tallh high, that
  * shows the page from row oy down; only the frame scrolls. The picture
- * comes in slices as high as the frame: page rows sbase + k * ssize up
- * to the next slice. Archaic keeps NSLICE of them: the ones in the
- * frame, and the next one below and above, which it gets while the user
- * reads (slicework). */
+ * comes in slices as high as the frame (lower ones with SLICEMAX): page
+ * rows sbase + k * ssize up to the next slice. Archaic keeps NSLICE of
+ * them: the ones in the frame, and the next ones below and above, which
+ * it gets while the user reads (slicework). */
+#ifndef NSLICE
 #define NSLICE 4
+#endif
 typedef struct slice {
 	Image im;
 	long y0;		/* the page row of its first row */
 	int state;		/* 0 empty, 1 loading, 2 here */
 } Slice;
-static Slice slices[NSLICE];
+static Slice BIGTAB slices[NSLICE];
 static int tall = -1;		/* its item, or -1 */
 static int tallh;		/* the frame's height */
 static long oy;			/* the page row at the top of the frame */
@@ -133,8 +135,8 @@ static int sdir = 1;		/* the last scroll: 1 down, -1 up */
 static int sstop;		/* Esc or an error: no slices until a scroll */
 static int quiet;		/* getting a slice the user did not ask for */
 static int rbar;		/* REMOTE: the display draws the progress bar */
-static char surl[MAXURL];	/* a slice's address */
-static char spage[MAXURL];	/* the address WRP showed before */
+static char BIGTAB surl[MAXURL];	/* a slice's address */
+static char BIGTAB spage[MAXURL];	/* the address WRP showed before */
 static char ssave[200];		/* the status line before a slice */
 static int pinfo;		/* the status line is a page's last line, a
 				 * slice's line or the test's result: the
@@ -263,16 +265,16 @@ static int resz;		/* the window's width changed: a new picture comes */
 static long rest;		/* g_ms() at that change */
 static int pwide;		/* the pending load is that new picture */
 static char num[16];
-static char pendurl[MAXURL], pendbody[MAXURL];
-static char lurl[MAXURL], lbody[MAXURL];
+static char BIGTAB pendurl[MAXURL], BIGTAB pendbody[MAXURL];
+static char BIGTAB lurl[MAXURL], BIGTAB lbody[MAXURL];
 static char *script, *pbm;
 static int updon = 3;		/* the update: tries left (-n: 0); see autoupd */
-static char wrpu[MAXURL];	/* WRP's address, as Archaic started */
+static char BIGTAB wrpu[MAXURL];	/* WRP's address, as Archaic started */
 static char *prog;		/* the program, as it was started (argv[0]) */
 static long t0;
-static char u[MAXURL], q[MAXURL];
-static char page[MAXPAGE + 1];
-static char stars[MAXVAL];
+static char BIGTAB u[MAXURL], BIGTAB q[MAXURL];
+static char BIGTAB page[MAXPAGE + 1];
+static char BIGTAB stars[MAXVAL];
 /* Keys straight to the web page, as they are typed: WRP's form has kb
  * (what has the keyboard on the page), and WRP takes keys at /keys with
  * no new picture. See pagekey. */
@@ -2373,11 +2375,26 @@ static void bartick()
 		baract(bpart);
 }
 
+/* h rows of w pixels, or as many as one block of memory holds */
+static long maxrows(w, h)
+int w;
+long h;
+{
+#ifdef SLICEMAX
+	long b = idepth == 8 ? w : (w + 7) / 8;
+
+	if (b > 0 && h > SLICEMAX / b)
+		h = SLICEMAX / b;
+#endif
+	return h;
+}
+
 /* after a layout: keep oy inside the picture; when the frame's height
  * changed, slices of the new height, one starting at the top of the frame */
 static void tallfix()
 {
 	Item *it;
+	long h;
 
 	if (tall < 0)
 		return;
@@ -2386,8 +2403,9 @@ static void tallfix()
 		oy = it->ih - it->h;
 	if (oy < 0)
 		oy = 0;
-	if (ssize != it->h) {
-		ssize = it->h;
+	h = maxrows(it->iw, (long)it->h);
+	if (ssize != h) {
+		ssize = h;
 		sbase = oy % ssize;
 	}
 }
@@ -2968,7 +2986,7 @@ int n;
 		return;
 	}
 	for (p = ans; *p; p = *e ? e + 1 : e) {
-		for (e = p; *e && *e != '\n'; ++e)
+		for (e = p; *e && *e != LF; ++e)
 			;
 		m = e - p;
 		if (m > 0 && p[m - 1] == '\r')
@@ -3181,7 +3199,7 @@ char *s;
  * with another one the note goes with the next request. */
 static void sendnote()
 {
-	static char nu[MAXURL], w0[60];
+	static char BIGTAB nu[MAXURL], w0[60];
 
 	notenow = 0;
 	if (!wrptest || !http_note)
@@ -3635,21 +3653,22 @@ long a, b;
 static int slicework(nb)
 int nb;
 {
-	static long want[4];
+	static long want[NSLICE];
 	long a, b, k0, k1;
-	int i, j, k, n, v, best;
+	int i, j, k, m, n, v, best;
 
 	if (tall < 0 || ssize <= 0 || sstop)
 		return 0;
 	k0 = sk(oy);
 	k1 = sk(oy + items[tall].h - 1);
-	n = 0;
-	want[n++] = k0;
-	if (k1 != k0)
-		want[n++] = k1;
+	want[0] = k0;
+	for (n = 1; k0 + n <= k1 && n < NSLICE - 2; ++n)
+		want[n] = k0 + n;
 	v = n;			/* want[0] up to want[v - 1] are in the frame */
-	if (nb) {
-		want[n++] = sdir > 0 ? k1 + 1 : k0 - 1;
+	if (nb) {		/* a frame's height ahead: 1 slice, if they are as high */
+		m = (int)((items[tall].h + ssize - 1) / ssize);
+		for (j = 1; j <= m && n < NSLICE - 1; ++j)
+			want[n++] = sdir > 0 ? k1 + j : k0 - j;
 		want[n++] = sdir > 0 ? k0 - 1 : k1 + 1;
 	}
 	for (i = 0; i < n; ++i) {
@@ -3831,7 +3850,7 @@ int n;
 		else if (tag) {
 			if (c == '>')
 				tag = 0;
-		} else if (c == '\n' || c == '\r') {
+		} else if (c == LF || c == '\r') {
 			if (k > 5)
 				break;
 		} else if (c == ' ' || c == '\t') {
@@ -4240,9 +4259,9 @@ static void autoupd()
 static void pictest()
 {
 	static Image tim;
-	static char tu[MAXURL], cs[12], ta[16], tb[16];
+	static char BIGTAB tu[MAXURL], cs[12], ta[16], tb[16];
 	static char *tname[2][2] = { { "ABM", "ABM3" }, { "AB8", "GIF" } };
-	static char ku[MAXURL];		/* a test whose first picture came: */
+	static char BIGTAB ku[MAXURL];		/* a test whose first picture came: */
 	static long kt, kn;		/*  its address, time and bytes */
 	Choice *c;
 	long t0, res = 20, fast = 0;
@@ -4258,6 +4277,7 @@ static void pictest()
 	was = c->small;
 	picsize(&w, &h);
 	h = h / 4 > 64 ? h / 4 : 64;	/* a quarter: see above */
+	h = (int)maxrows(w, (long)h);
 	if (cval[0])
 		sprintf(cs, "%.7s", cval);
 	else if (wrpcol)

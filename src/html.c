@@ -4,7 +4,7 @@
  */
 #include "archaic.h"
 
-Item items[MAXITEM];
+Item BIGTAB items[MAXITEM] BIGTAB0;
 int nitems;
 Opt opts[MAXOPT];
 int nopts;
@@ -14,7 +14,7 @@ char title[MAXTITLE];
 
 #define MAXATTR 16
 
-static char pool[POOLSZ];
+static char BIGTAB pool[POOLSZ];
 static int npool;
 static char *src;
 static int slen, spos;
@@ -33,7 +33,7 @@ static char otext[100];
 static char aname[MAXATTR][12];
 static char *aval[MAXATTR];
 static int nattr;
-static char abuf[2 * MAXURL];
+static char BIGTAB abuf[2 * MAXURL];
 static int nabuf;
 static char empty[] = "";
 
@@ -130,7 +130,7 @@ char *s;
 static int isws(c)
 int c;
 {
-	return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
+	return c == ' ' || c == '\t' || c == LF || c == '\r' || c == '\f';
 }
 
 static int alnum(c)

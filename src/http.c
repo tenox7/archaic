@@ -38,12 +38,12 @@ unsigned char *http_p, *http_e;	/* body bytes at hand: http_p up to http_e */
 static unsigned char *wbase;	/* where http_p was at the last http_sync() */
 /* what came from the network and is not used yet: a ring */
 #define RING 16384		/* a power of 2 */
-static char ring[RING];
+static char BIGTAB ring[RING];
 static long rin, rout;		/* bytes put in, taken out */
-static char req[2 * MAXURL + 600];
+static char BIGTAB req[2 * MAXURL + 600];
 static char nline[240];		/* the request's X-Archaic-Note line, or "" */
-static char line[MAXURL + 40];
-static char loc[MAXURL];
+static char BIGTAB line[MAXURL + 40];
+static char BIGTAB loc[MAXURL];
 char http_host[128];		/* the server of the last http_open() */
 /* what Archaic takes, for the server: pages, GIFs, and WRP's own
  * pictures (ABM, ABM3, AB8: see pic.c). main.c sets it: see setaccept(). */
@@ -53,7 +53,7 @@ char *http_accept = "text/html, image/x-abm, image/gif";
 char *http_note;
 int http_port;
 int http_noconn;		/* 1: the last http_open() could not connect */
-static char path[MAXURL];
+static char BIGTAB path[MAXURL];
 
 long now()
 {
@@ -185,7 +185,7 @@ char *base, *ref, *out;
 	char *p;
 	int n, i;
 
-	while (*ref == ' ' || *ref == '\t' || *ref == '\n' || *ref == '\r')
+	while (*ref == ' ' || *ref == '\t' || *ref == LF || *ref == '\r')
 		++ref;
 	/* a scheme ("http:", "mailto:"...): already absolute */
 	for (p = ref; (*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z'); ++p)
@@ -339,7 +339,7 @@ static int hline()
 {
 	int c, n = 0;
 
-	while ((c = rawc()) >= 0 && c != '\n')
+	while ((c = rawc()) >= 0 && c != LF)
 		if (c != '\r' && n < (int)sizeof line - 1)
 			line[n++] = c;
 	line[n] = 0;
@@ -394,13 +394,13 @@ char *url, *post;
 			sprintf(line, "%s:%d", http_host, http_port);
 		nline[0] = 0;
 		if (http_note && http_note[0])
-			sprintf(nline, "X-Archaic-Note: %.200s\r\n", http_note);
+			sprintf(nline, "X-Archaic-Note: %.200s\r\012", http_note);
 		http_note = 0;
 		if (post)
-			sprintf(req, "POST %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Archaic/%s\r\nAccept: %s\r\n%sContent-Type: application/x-www-form-urlencoded\r\nContent-Length: %d\r\n\r\n%s",
+			sprintf(req, "POST %s HTTP/1.0\r\012Host: %s\r\012User-Agent: Archaic/%s\r\012Accept: %s\r\012%sContent-Type: application/x-www-form-urlencoded\r\012Content-Length: %d\r\012\r\012%s",
 				path, line, VERSION, http_accept, nline, slen(post), post);
 		else
-			sprintf(req, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Archaic/%s\r\nAccept: %s\r\n%s\r\n",
+			sprintf(req, "GET %s HTTP/1.0\r\012Host: %s\r\012User-Agent: Archaic/%s\r\012Accept: %s\r\012%s\r\012",
 				path, line, VERSION, http_accept, nline);
 		if (n_write(conn, req, slen(req)) < 0) {
 			sprintf(http_err, "can't send to %s", http_host);

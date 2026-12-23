@@ -30,15 +30,15 @@ void free();
 
 static int gray[256];			/* brightness 0..255 of each color */
 static unsigned char rgb[768];		/* red, green, blue of each color */
-static short prefix[4096];		/* LZW: code = prefix code + suffix */
-static unsigned char suffix[4096];
-static unsigned char stk[4097];
-static unsigned char row[MAXW];		/* color numbers of one row */
+static short BIGTAB prefix[4096];		/* LZW: code = prefix code + suffix */
+static unsigned char BIGTAB suffix[4096];
+static unsigned char BIGTAB stk[4097];
+static unsigned char BIGTAB row[MAXW];		/* color numbers of one row */
 /* lzw1: a code's pixels as bits, 16 at a time. tail has its last ntail
  * pixels (1 to 16; the first one is the high bit), prefix the code with
  * the pixels before them (-1: none), suffix its first pixel. */
-static unsigned short tail[4096];
-static unsigned char ntail[4096];
+static unsigned short BIGTAB tail[4096];
+static unsigned char BIGTAB ntail[4096];
 static short chain[260];		/* a long string's codes, last first */
 /* lzw8: where each code's pixels are in im->bits (prefix has how many).
  * From malloc, the first time a picture needs it. */
@@ -565,8 +565,8 @@ int mcs;
 				*op++ = c;
 		} else {
 			plen = n;
-			if ((long)n > end - op)		/* below the screen */
-				n = (int)(end - op);
+			if ((long)n > PDIFF(end, op))	/* below the screen */
+				n = (int)PDIFF(end, op);
 			/* forward: at c == next, the last pixel is the first */
 			while (n >= 4) {
 				*op++ = *sp++;

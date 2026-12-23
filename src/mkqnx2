@@ -1,0 +1,15 @@
+" mkqnx2 - build Archaic on QNX 2.21 for QNX Windows: sh mkqnx2
+" The compiler is C86 Plus (cq, carole). It is a 286 program of the large
+" model. qwl.lib is the library of QNX Windows' developer's kit. qnx0.obj
+" comes from another computer: nasm -f obj -o qnx0.obj qnx0.asm
+" -SSd: main.c's strings with its data, as its code is almost 64 KB
+cq -AL -c -q -w -G2 -Os -SSd -DQNX2 -Iqnx2 main.c
+cq -AL -c -q -w -G2 -Os -DQNX2 -Iqnx2 html.c
+cq -AL -c -q -w -G2 -Os -DQNX2 -Iqnx2 http.c
+cq -AL -c -q -w -G2 -Os -DQNX2 -Iqnx2 gif.c
+cq -AL -c -q -w -G2 -Os -DQNX2 -Iqnx2 pic.c
+cq -AL -c -q -w -G2 -Os -DQNX2 -Iqnx2 update.c
+cq -AL -c -q -w -G2 -Os -DQNX2 -Iqnx2 nqnx2.c
+cq -AL -c -q -w -G2 -Os -DQNX2 -Iqnx2 qnxlib.c
+cq -AL -c -q -w -G2 -Os -DQNX2 -Iqnx2 -I/windows/CIlib -I/windows/lib qnxwin.c
+carole -n -oarchaic qnx0.obj main.obj html.obj http.obj gif.obj pic.obj update.obj nqnx2.obj qnxwin.obj qnxlib.obj -l/windows/CIlib/qwl

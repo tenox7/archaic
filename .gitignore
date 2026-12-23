@@ -28,3 +28,5 @@ src/*.[05678]
 archaic.m
 dmdm.h
 bin2c
+# the QNX 2 build (src/mkqnx2): the start code, from nasm
+src/qnx0.obj

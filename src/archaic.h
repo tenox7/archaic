@@ -135,6 +135,9 @@ extern char ident[];
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
 #endif
+#ifdef QNX2			/* QNX 2.21 in LEMU (mkqnx2) */
+#define DEFURL "http://10.0.2.2:8080/"
+#endif
 #ifndef DEFURL
 #define DEFURL "http://127.0.0.1:8080/"
 #endif
@@ -313,6 +316,38 @@ extern char sysid[];		/* update.c: SYSID, */
 #define SYSNAME (sysid + 16)	/*  and the name after "@(#)Archaic for " */
 #endif
 
+/* BIGTAB: a table that is too big for a machine whose named data must fit in
+ * 64 KB. C86 Plus on QNX 2 (a 286 program) puts a far array in a segment of
+ * its own; one that other files see too, only if it has a value (BIGTAB0).
+ * Elsewhere they are nothing. */
+#ifdef QNX2
+#define BIGTAB far
+#define BIGTAB0 = { 0 }
+#else
+#define BIGTAB
+#define BIGTAB0
+#endif
+
+/* p - q, two places in one block of memory: on a 16-bit machine an int is
+ * too small for it in a block of more than 32 KB */
+#ifdef QNX2
+#define PDIFF(p, q) ((long)(unsigned)((p) - (q)))
+#else
+#define PDIFF(p, q) ((long)((p) - (q)))
+#endif
+
+/* SLICEMAX: a slice of the tall picture has at most this many bytes (then
+ * the frame shows more of them, and Archaic keeps more: NSLICE). Under
+ * 64 KB by some rows (pic.c's omark) */
+#ifdef QNX2
+#define SLICEMAX 56000L
+#define NSLICE 64
+#endif
+
+/* a line end from the network. Not '\n': on QNX 2 that is 036, the line
+ * end of its files. In a string: "\r\012" */
+#define LF 012
+
 /* limits: all memory is static or comes from malloc once per image */
 #define MAXITEM 600		/* words, fields, buttons, images on a page */
 #define MAXOPT 120		/* <OPTION>s on a page */
@@ -375,7 +410,7 @@ typedef struct image {
 } Image;
 
 /* html.c: the page */
-extern Item items[];
+extern Item BIGTAB items[];
 extern int nitems;
 extern Opt opts[];
 extern int nopts;

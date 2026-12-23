@@ -11,7 +11,6 @@ Each port is a display file, plus a network file if the system has no BSD socket
 |---|---|---|
 | MGR | a window system on a terminal line | SunOS, Coherent, Xenix, Minix, OS-9, VSTa |
 | Blit, DMD 5620 | a graphics terminal on a serial line | Research Unix (System V on the AT&T 3B2, with layers: done) |
-| QNX Windows | QNX's window system before Photon | QNX 2 |
 | SunWindows, SunView | Sun's window system before X11 | SunOS 1 to 4, on Sun-1 to Sun-3 (SunOS 4 on a Sun-4, SunOS 3.5 on a Sun-3: done) |
 | VWS, EWS | DEC's window systems before X11 | VAX/VMS (VWS), VAXELN (EWS) |
 | NeWS, Display PostScript | PostScript displays | SunOS, SGI, OS/2, VMS, NeXTSTEP, AIX ... |
@@ -57,18 +56,6 @@ Its window system is mpx or mux (Research Unix), or layers (System V Release 3).
 - Emulators: the Blit in 9front, with mux on Research Unix v8 (SIMH).
   For the DMD 5620: [Seth Morabito's emulator](https://loomcom.com/3b2/dmd5620_emulator.html),
   made for the AT&T 3B2/400 in SIMH. It also works with mux on Research Unix V8, V9 and V10 (firmware 8;7;3).
-
-### QNX 2 with QNX Windows
-
-QNX 2 (Quantum Software Systems, 1987) is a small real-time system for the PC (8088, 286).
-QNX Windows is its window system, before Photon.
-[QNX Windows, first look](https://virtuallyfun.com/2013/03/22/the-shape-of-things-to-come/)
-(virtuallyfun, 2013): QNX 2.2 in QEMU, 800 x 600 (`-vga cirrus`, `qw.vga_bios video7,1`).
-The mouse did not work in QEMU.
-
-- Plan: a display file for QNX Windows.
-- QNX 2 is 16-bit: see the memory note in Porting.
-- To find: the QNX Windows library, and TCP/IP for QNX 2.
 
 ### SunWindows and SunView: Sun-1 to Sun-4
 

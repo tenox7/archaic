@@ -86,9 +86,14 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/uis.c` | display for VWS (UIS), DEC's window system before DECwindows, on VMS 4 and 5 (see `ports/vws.md`) |
 | `src/ncmu.c` | network for CMU-OpenVMS/IP (CMU-Tek TCP/IP) on VMS 4: `$QIO` to its IP device, one read going at a time |
 | `src/mkvws.com` | VMS command procedure for VWS (`uis.c`): `@MKVWS` builds with VAX C 3.2 and UCX's sockets (`nsock.c`, `UCX$IPC.OLB`) on VMS 5, `@MKVWS CMU` with VAX C 2.4 and CMU-IP (`ncmu.c`) on MicroVMS 4.7 |
+| `src/qnxwin.c` | display for QNX Windows on QNX 2 (see `ports/qnx2.md`) |
+| `src/nqnx2.c` | network for QNX 2: messages to SpiderTCP |
+| `src/qnxlib.c`, `qnxlib.h`, `qnx0.asm`, `qnx2/` | a small C library for QNX 2 (large model): start, kernel calls, files, memory, and its headers |
+| `src/mkqnx2` | QNX 2 script: compile and link with C86 Plus. `qnx0.obj` comes from nasm on your computer |
 | `tools/idris.py` | host tool: run commands in Idris over telnet, serve files |
 | `tools/hget.c` | Idris tool: download one file over HTTP (through netd) |
 | `tools/slowline.py` | host tool: a TCP proxy that is a slow line (bytes a second), to try Archaic on a slow line with WRP |
+| `tools/qnx2fs.py` | host tool: reads and writes QNX 2's file system, on floppy and disk images |
 | `tools/ntico.py` | host tool: draws Archaic's icon for Windows NT (`archaic.ico`): the candle in 3D, 32 x 32 and 16 x 16 in 16 colors, 32 x 32 in black and white |
 | `tools/pcf2c.py` | host tool: an X11 PCF font as a C table (it made `font6x13.h`) |
 | `tools/candle.c` | host tool: draws Archaic's logo, the candle, as a C table: `cc -o candle tools/candle.c -lm`, `./candle > src/candle.h`. `-p prefix` also writes each frame as PBM. `-s n`: a picture of n x n (default 20; the design is 32) |
@@ -219,6 +224,7 @@ The first status line says what it found, like `Archaic 0.10, millions of colors
 | GEM on TOS (`tos.c`) | 1 plane (ST high, TT high) and ST medium's 4 colors: black and white. 16 and 256 colors (ST low, TT, Falcon, a card in 8 bits): 16 or 256. 15 to 32 bits (the Falcon's true color, cards): millions |
 | Windows NT (`ntwin.c`) | the screen's bits for a pixel: 2, 16, 256 (a palette: see `ports/nt.md`), 65536, millions |
 | SCO CGI on XENIX (`cgi.c`) | CGI's driver: `vga16` 16 (the VGA's 16 colors), `vga256` 256 (the 216 web colors), `vgabw` black and white |
+| QNX Windows (`qnxwin.c`) | 256: the 216 web colors, in the server's table while Archaic runs. A black and white screen: black and white |
 | a sixel terminal (`sixel.c`) | its color registers: 256 or more (xterm) the 216 web colors, 16 (a VT340) the CGA's 16, fewer black and white. `ARCHAIC_COLORS=N` sets them |
 | `archaic-headless` | millions, like SDL (`-c 2` for black and white). `ARCHAIC_COLORS=N`: as a display of N colors (for the tests) |
 
@@ -908,7 +914,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | OpenVMS on Itanium | `VMS`, `__ia64` (HP C, mkvms.com) | `vmsia64` |
 | Plan 9 (9front) on 386, amd64, arm64 | `PLAN9`, `P9386`, `P9amd64`, `P9arm64` (mkfile: `-DP9$objtype`) | `plan9386`, `plan9amd64`, `plan9arm64` |
 
-A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now), OS/2 for PowerPC (for now),
+A build with no `SYSID` gets no updates: macOS, Linux, the tests, the classic Mac OS (for now), OS/2 for PowerPC (for now), QNX 2 (for now),
 a sixel build (`-DSIXEL`: the system's file in the release is its build for the window system). For a new port:
 `cc -DSYSID='"@(#)Archaic for NAME"'`, or a line in `archaic.h`.
 
@@ -1113,6 +1119,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | Atari System V (ASV) on the Atari TT (X11) | [ports/asv.md](ports/asv.md) | Hatari |
 | SCO XENIX 386 2.3.4 (MGR, X11, SCO CGI) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
 | INTERACTIVE UNIX 2.2 (X11) | [ports/isc.md](ports/isc.md) | QEMU (LEMU) |
+| QNX 2.21 with QNX Windows | [ports/qnx2.md](ports/qnx2.md) | QEMU (LEMU) |
 | VAX/VMS 5.5-2 with DECwindows (X11) | [ports/vms.md](ports/vms.md) | SIMH |
 | MicroVMS 4.7, VAX/VMS 5.4 and 5.5-2 with VWS (UIS) | [ports/vws.md](ports/vws.md) | SIMH |
 | OpenVMS 8.4 on Itanium with DECwindows Motif (X11) | [ports/vms.md](ports/vms.md) | QEMU (LEMU) |
@@ -1183,6 +1190,7 @@ slices itself. It has these functions too, and `main.c` then keeps no pixels of 
 (page 30 KB, items 50 KB, read buffer 16 KB, GIF tables 32 KB, ABM3's contexts and tables 19 KB).
 On a display with colors, the GIF decoder also takes 16 KB from malloc, once.
 On DOS or Win16, use the large memory model, or make these smaller in `archaic.h`.
+QNX 2 (a 286 program) is done: `BIGTAB`, `PDIFF`, `SLICEMAX` and `LF` in `archaic.h` (see `ports/qnx2.md`).
 
 ## Known limits
 

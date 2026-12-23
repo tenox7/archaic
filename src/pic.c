@@ -156,7 +156,7 @@ register long n;
 /* show the rows that are whole now; the next ones when 8 more are */
 static void rowsout()
 {
-	int done = (int)((long)(op - im->bits) / im->bpl);
+	int done = (int)(PDIFF(op, im->bits) / im->bpl);
 
 	if (done > oshown) {
 		pic_rows(im, oshown, done - oshown);
@@ -212,7 +212,7 @@ static int abmhead()
 	im->pal = 0;
 	if (rowsnew(w, ht, (int)((w + 7) / 8)) < 0)
 		return -1;
-	pic_wipe(im->bits, (long)(oend - op));
+	pic_wipe(im->bits, PDIFF(oend, op));
 	rowsout();
 	return h[0];
 }
@@ -244,7 +244,7 @@ static int abmrows()
 			break;
 		n = (c & 63) + 1;
 		if (c < 0100) {			/* as they are */
-			if (n > oend - o) {
+			if (n > PDIFF(oend, o)) {
 				r = -1;
 				break;
 			}
@@ -255,7 +255,7 @@ static int abmrows()
 				*o++ = c;
 			} while (--n);
 		} else if (c < 0200) {		/* white */
-			if (n > oend - o) {
+			if (n > PDIFF(oend, o)) {
 				r = -1;
 				break;
 			}
@@ -280,7 +280,7 @@ static int abmrows()
 			}
 			if (c < 0)
 				break;
-			if (n > oend - o || d > o - base) {
+			if (n > PDIFF(oend, o) || d > PDIFF(o, base)) {
 				r = -1;
 				break;
 			}
@@ -371,7 +371,7 @@ static unsigned char ast[ANCTX];	/* the contexts */
  * its own place (alB, and the pixels to come above them), and of the
  * byte before it (alC); the next pixel's context is 2 bits down. */
 static unsigned char alA[256];
-static unsigned long alB[256], alC[256];
+static unsigned long BIGTAB alB[256], BIGTAB alC[256];
 static unsigned char azero[MAXW / 8 + 2];	/* a white row */
 static unsigned char afa[MAXW / 8 + 2], afb[MAXW / 8 + 2];	/* same flags: 16 or 0 */
 static unsigned short alist[MAXW / 8 + 2];	/* the bytes of a row that are not the same */
@@ -648,7 +648,7 @@ static int ab8rows()
 			break;
 		if (c < 0100) {			/* as they are */
 			n = c + 1;
-			if (n > oend - o) {
+			if (n > PDIFF(oend, o)) {
 				r = -1;
 				break;
 			}
@@ -700,7 +700,7 @@ static int ab8rows()
 					n = 34 + c;
 				}
 			}
-			if (n > oend - o || d > o - base) {
+			if (n > PDIFF(oend, o) || d > PDIFF(o, base)) {
 				r = -1;
 				break;
 			}
@@ -769,7 +769,7 @@ static int ab8load()
 	rowsout();
 	r = ab8rows();
 	if (op < oend)			/* the body ended early */
-		pic_fill(op, (long)(oend - op), light);
+		pic_fill(op, PDIFF(oend, op), light);
 	omark = op;
 	rowsout();
 	return r;
