@@ -4388,11 +4388,14 @@ long y;
 		if (r0 >= r1 || dw <= 0)
 			continue;
 		sy = fy + (int)(r0 - oy);
-		p = s->im.bits + (r0 - s->y0) * s->im.bpl + col;
+		/* from the rectangle's own rows, which are bpl bytes each:
+		 * a display may read a whole row of the bpl it gets, and
+		 * the slice's rows are longer than the rectangle's */
+		p = lbuf + (r0 - y) * bpl;
 		if (s->im.depth != 8)
-			g_bits(it->x + x, sy, dw, (int)(r1 - r0), p, s->im.bpl);
+			g_bits(it->x + x, sy, dw, (int)(r1 - r0), p, bpl);
 		else if (s->im.pal)
-			g_pix(it->x + x, sy, dw, (int)(r1 - r0), p, s->im.bpl,
+			g_pix(it->x + x, sy, dw, (int)(r1 - r0), p, bpl,
 				s->im.pal);
 		if (popup >= 0 && sy < py + ph && sy + (int)(r1 - r0) > py &&
 			it->x + x < px + pw && it->x + x + dw > px)
