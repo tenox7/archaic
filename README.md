@@ -183,7 +183,7 @@ WRP's form is one line at the top of the window:
 
 To type into the web page, just type: the keys go to its box, and the status line shows the box's text.
 Return sends it. To choose a box, click it in the picture.
-After 3 s with no keys, a new picture shows what you typed (not on the 3B1, Idris and the DMD 5620).
+With live updates, the picture shows what you type. Without them, a new picture comes after 3 s with no keys (not on the 3B1, Idris and the DMD 5620).
 With an older WRP: type in ![keys](screenshots/icons/k.png), then click ![Return](screenshots/icons/rt.png).
 
 | Key | Does |
