@@ -7,8 +7,9 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 ## Running on QNX 2
 
 - **QNX 2.21** (Quantum Software Systems) with **QNX Windows 2.3.5** and the TCP/IP package (SpiderTCP),
-  in QEMU (LEMU, `-M pc`, a 486 with an IBM 8514/A). The user's VM (`~/VM/QNX2LEMU`), not a kit yet.
+  in QEMU (LEMU, `-M pc`, a 486 with an IBM 8514/A). The user's VM (`~/VM/QNX2LEMU`), and the kit `qnx221x86-lemu`.
 - Copy `archaic` as `/cmds/archaic`. Start TCP/IP and QNX Windows (the VM: `net`, then `win`).
+- To have it in the Programs menu, add two lines to `/windows/apps/Olwm/olwm.list`: the name, then `/cmds/archaic`.
   In a Shell window, type `archaic`. `archaic =WxH+X+Y` sets the window's size and place (default: 800 x 600).
 - **Ctrl-Q**, Quit in the window's menu, or Ctrl-C in the shell quits.
 - Archaic looks for WRP at `http://10.0.2.2:8080/`: your computer in QEMU's NAT. Elsewhere: `archaic HOST:8080`.
@@ -58,6 +59,7 @@ It needs C86 Plus (`cq`, `carole`) and QNX Windows' C library (`/windows/CIlib`,
 - All near data must fit in 64 KB: big tables are `BIGTAB` (far). Each file's code too: `-Os -G2`, and `-SSd` for `main.c`.
 - `'\n'` is 036 (RS), QNX 2's line end, in files and in the compiler. In HTTP a line ends with 012: `LF`.
 - `int` is too small for the difference of two places in a block of more than 32 KB: `PDIFF`.
+- `int` is too small for places on a long page: use `long` (`ih`, `oy`). virtuallyfun.com has 100,000 rows.
 - One block of memory is 64 KB at most. So a slice of the tall picture has at most `SLICEMAX` bytes,
   and Archaic keeps more of them (`NSLICE`).
 
@@ -77,6 +79,8 @@ It needs C86 Plus (`cq`, `carole`) and QNX Windows' C library (`/windows/CIlib`,
   Meanwhile, other programs that use these names show other colors.
   When Archaic is killed (`slay`), they stay so until QNX Windows starts again.
 - `ScreenColor()` takes 0 to 10000, in the screen's 64 steps.
+- Never open `$tty0` for reading. When the menu starts Archaic, that takes the keys from the server's `screen_key`,
+  and the keyboard of the whole desktop is dead. To open it for writing is harmless. See `qstart()` in `qnxlib.c`.
 - Ctrl-C does not wake `GetEvent()`. So Archaic waits in steps of 50 ms, and looks for it in `Exc_pending`.
 
 ## Tests
@@ -84,4 +88,6 @@ It needs C86 Plus (`cq`, `carole`) and QNX Windows' C library (`/windows/CIlib`,
 - 2026-12-23, in LEMU: the page in 216 colors and in black and white (`-c 2`), typing, links, Back, the menus,
   zoom, the scroll bar, the keys, a window that was covered, a new size, Full Size, icon and back,
   two Archaics at once, 25 pages of scrolling with no memory lost, the server's colors the same after the end.
+- The same day: a start from the menu, with and without WRP (the keyboard works after it), and a page of 100,335 rows
+  (top, End, Home).
 - Not tested: a real PC, other screens (VGA, EGA), a network card on a LAN.

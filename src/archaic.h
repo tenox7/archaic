@@ -383,7 +383,8 @@ typedef struct item {
 	int pass;		/* field: TYPE=PASSWORD */
 	int opt, nopt, sel;	/* select: first option, count, selected */
 	int img;		/* image: index in imgs[], or -1 */
-	int iw, ih;		/* image: WIDTH, HEIGHT */
+	int iw;			/* image: WIDTH */
+	long ih;		/* image: HEIGHT. A page can have 100000 rows */
 	int ismap;		/* image: ISMAP */
 } Item;
 

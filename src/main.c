@@ -1278,7 +1278,7 @@ static long curpos()
 
 static long maxpos()
 {
-	return maxtop() + (tall >= 0 ? (long)(items[tall].ih - items[tall].h) : 0L);
+	return maxtop() + (tall >= 0 ? items[tall].ih - items[tall].h : 0L);
 }
 
 /* how much of it shows: the frame, or the page part */
@@ -1692,7 +1692,7 @@ Item *it;
 			it->h = im->h;
 		} else {
 			it->w = it->iw > 0 ? it->iw : 24;
-			it->h = it->ih > 0 ? it->ih : 24;
+			it->h = it->ih > 0 ? (int)it->ih : 24;
 		}
 		break;
 	}
@@ -1797,7 +1797,7 @@ static void layout()
 	if (h < 50)
 		h = 50;
 	if (h > it->ih)
-		h = it->ih;
+		h = (int)it->ih;
 	tallh = h;
 	place();
 }
@@ -2252,7 +2252,9 @@ long v;
 		if (b > viewh)
 			b = viewh;
 		w = it->x + it->w > vieww ? vieww - it->x : it->w;
-		if (!shift(it->x, w, a, b, (int)(oy - ooy)))
+		r = oy - ooy;		/* a long jump may not fit an int */
+		r = r > 32000L ? 32000L : r < -32000L ? -32000L : r;
+		if (!shift(it->x, w, a, b, (int)r))
 			redraw(0, a, winw, b - a);
 	} else if (oy == ooy && opop < 0) {	/* only the page moved */
 		if (!shift(0, vieww, 0, viewh, top - otop))
@@ -2720,7 +2722,8 @@ Event *e;
 		else if (e->key == S_STEP)
 			scroll(e->y * stepsize());
 		else if (e->key == S_TO)
-			scrollto((long)e->y);
+			scrollto(e->y == (int)(~(unsigned)0 >> 1) ? maxpos() :
+				(long)e->y);	/* the largest: the end */
 		else
 			scroll(e->y);
 		break;
@@ -3569,7 +3572,7 @@ long a, b;
 	s->y0 = a;
 	s->state = 1;
 	k = sk(a) - sk(0L) + 1;
-	m = sk((long)items[tall].ih - 1) - sk(0L) + 1;
+	m = sk(items[tall].ih - 1) - sk(0L) + 1;
 	sprintf(what, quiet ? "Picture part %ld of %ld (ahead)" :
 		"Picture part %ld of %ld", k, m);
 	url_join(base, items[tall].text, surl);
@@ -3967,7 +3970,7 @@ char *url, *post;
 		if (items[focus].val)
 			scopy(fval, items[focus].val, MAXVAL);
 	}
-	oldh = tall >= 0 ? (long)items[tall].ih : 0L;
+	oldh = tall >= 0 ? items[tall].ih : 0L;
 	scopy(spage, wrpurl(), MAXURL);
 	scopy(base, http_url, MAXURL);
 	focus = popup = pressed = -1;
@@ -4002,7 +4005,7 @@ char *url, *post;
 	if (tall < 0 || !spage[0] || !strieq(spage, wrpurl()))
 		oy = 0;		/* a new page: its top. The same page: stay */
 	else if (byresize && oldh > 0)	/* in proportion: it is wider */
-		oy = lscale(oy, (long)items[tall].ih, oldh);
+		oy = lscale(oy, items[tall].ih, oldh);
 	ssize = 0;
 	sstop = 0;
 	tallfix();
@@ -4130,7 +4133,7 @@ static void dump()
 						kn[s->im.kind < 5 ? s->im.kind : 5], sum(&s->im),
 						s->im.depth == 8 ? " colors" : "");
 			}
-			printf(" tall %dx%d at %ld", it->iw, it->ih, oy);
+			printf(" tall %dx%ld at %ld", it->iw, it->ih, oy);
 		} else if (it->type == I_IMAGE && it->img >= 0) {
 			im = &imgs[it->img];
 			printf(" got %dx%d %s sum %08lx%s", im->w, im->h,

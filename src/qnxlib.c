@@ -935,7 +935,10 @@ char **argv;
 			name = tty;
 		if (*name == '>')
 			++name;
-		openat(i, name, i ? "w" : "r");
+		/* not $tty for reading: Archaic does not read it, and an open
+		 * takes the keys from QNX Windows, when its menu starts us */
+		if (i || name != tty)
+			openat(i, name, i ? "w" : "r");
 	}
 	for (i = 0; i < 256; ++i)
 		_ctype[i + 1] = (i >= 'A' && i <= 'Z' ? 1 : 0) |

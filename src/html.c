@@ -113,10 +113,10 @@ char *n;
 	return 0;
 }
 
-static int num(s)
+static long num(s)
 char *s;
 {
-	int n = 0;
+	long n = 0;
 
 	if (!s)
 		return 0;
@@ -420,7 +420,7 @@ int end;
 				return;
 			}
 			if (num(attr("size")) > 0)
-				it->size = num(attr("size"));
+				it->size = (int)num(attr("size"));
 			if (it->size > 60)
 				it->size = 60;
 			it->pass = strieq(a, "password");
@@ -457,7 +457,7 @@ int end;
 			return;
 		a = attr("src");
 		it->text = keep(a ? a : "");
-		it->iw = num(attr("width"));
+		it->iw = (int)num(attr("width"));
 		it->ih = num(attr("height"));
 		it->ismap = attr("ismap") != 0;
 	} else if (strieq(t, "br") && !end)
