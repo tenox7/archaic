@@ -85,6 +85,7 @@ static void vscroll(code, pos)
 int code, pos;
 {
 	long v;
+	int s;
 
 	switch (code) {
 	case SB_LINEUP:
@@ -121,12 +122,22 @@ int code, pos;
 		SetFocus(hw);	/* the keys go to the page again */
 		break;
 	}
-	/* the bar's own loop runs (the button is down): the page moves now */
+	/* the bar's own loop runs (the button is down): the page moves now.
+	 * ui_poll() takes no events while stop is set, and main.c's loop,
+	 * which takes it away, gets its turn only when the bar's loop is
+	 * over. With live updates, the first step to other slices sets it
+	 * (scrollto, to end the question about changes): the page then
+	 * stood still until the button went up, and made all the steps
+	 * that waited at once. So stop is put aside for this call. */
 	if (!inpoll) {
+		s = stop;
+		stop = 0;
 		inpoll = 1;
 		ui_poll();
 		inpoll = 0;
 		polled = 1;
+		if (s)
+			stop = 1;
 	}
 	if (code == SB_ENDSCROLL || code == SB_THUMBPOSITION)
 		g_sbar(lpos, smax, 0L);	/* the box where the page is */
