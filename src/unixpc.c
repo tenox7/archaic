@@ -297,6 +297,9 @@ int *w, *h;
 	ioctl(wn, TCGETA, &tsave);
 	tsaved = 1;
 	t = tsave;
+	/* no IXON: with it the tty takes Ctrl-S and Ctrl-Q (stop and
+	 * start), and Ctrl-Q, Archaic's quit key, never comes */
+	t.c_iflag &= ~IXON;
 	t.c_lflag &= ~(ICANON | ECHO);
 	t.c_cc[VMIN] = 0;
 	t.c_cc[VTIME] = 1;
