@@ -28,11 +28,11 @@ The kit has both.
 2. Build:
 
    ```
-   sh mkaix        # compile and link: archaic, about 146 KB
+   sh mkaix        # compile and link: archaic, about 183 KB
    ```
 
    It takes about 25 s in the kit. gcc builds it too (2.7.2.2 in `/usr/local/bin` in the kit):
-   `CC=gcc sh mkaix` takes 4 s, and the program is about 180 KB.
+   `CC=gcc sh mkaix` takes 4 s, and the program is about 275 KB.
    In a copy of the whole repository, `make` or `gmake` runs `mkaix` in `src`: `CC=gcc gmake` for gcc.
 3. Test. **Test mode, no window needed** (serve this folder from your computer:
    `python3 tools/idris.py 0 serve . 8077`):

@@ -28,7 +28,7 @@ The kit has both.
 2. Build:
 
    ```
-   sh mkdgux       # compile and link: archaic, about 95 KB
+   sh mkdgux       # compile and link: archaic, about 121 KB
    ```
 
    It takes about 5 s in the kit.

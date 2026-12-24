@@ -32,8 +32,8 @@ Needs gcc and X11R4's headers and libraries (the Devel tape's `dvl` class). The 
    gmake           # or: cd src; sh mkasv
    ```
 
-   `make` sees `4.0` and `mc68030` in `uname`: it runs `src/mkasv`. `archaic` is about 125 KB.
-3. Test: `./archaic --version` says `Archaic v0.14 for asv`. `./archaic -t -n` prints WRP's page.
+   `make` sees `4.0` and `mc68030` in `uname`: it runs `src/mkasv`. `archaic` is about 139 KB.
+3. Test: `./archaic --version` says `Archaic v0.15 for asv`. `./archaic -t -n` prints WRP's page.
    **With the window:** `./archaic` in an xterm.
 
 ## ASV: what to know

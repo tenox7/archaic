@@ -34,10 +34,10 @@ make nt              # or: sh src/mknt [x86 mips alpha ppc arm]
 
 | CPU | Compiler | File (KB) | Machine in the header |
 |---|---|---|---|
-| x86 | cl 8.00.3190a | 116 | 14C |
-| MIPS | cl 8.00.081 ("Centaur") | 192 | 166 (R4000) |
-| Alpha | cl 8.00.9B ("MSCGEM") | 267 | 184 |
-| PowerPC | cl 10.10.6101, link 3.10 | 176 | 1F0 |
+| x86 | cl 8.00.3190a | 129 | 14C |
+| MIPS | cl 8.00.081 ("Centaur") | 210 | 166 (R4000) |
+| Alpha | cl 8.00.9B ("MSCGEM") | 285 | 184 |
+| PowerPC | cl 10.10.6101, link 3.10 | 192 | 1F0 |
 | ARM (Thumb-2) | cl 19.44.35207 (MSVC 14.44) | 129 | 1C4 (ARMNT) |
 
 - It makes `archaic-ntx86.exe` ... next to `src`. The release has them with these names: for the system `ntx86`,
@@ -124,6 +124,10 @@ on a local port, and WRP 4.14.3:
 - ARM (`archaic-ntarm.exe` of `mknt arm`), in QEMU (`raspi2b`) on copies of PINT 3.5 and PINT 4.0, with NAT and
   WRP 4.14.5: started from Run, WRP's page, the picture test (AB8), a page, Page Down, Ctrl-Q; `--version`; with no
   WRP, `Unable to connect to WRP`. On PINT 3.5, the `-t` sums (ABM, ABM3, AB8, GIF in 2 and 256 colors).
+- The release files of v0.15 (2026-12-24), with NAT: NT 4.0 on x86, MIPS (Magnum), Alpha and PowerPC, and NT 3.1 on x86.
+  Live updates (in 216 colors and in 2, the same pixels as after a reload), drag, typing, `-u`, Ctrl-Q, and the scroll bar
+  with live updates on: the page moves while an arrow is held and follows the box (the first 0.15 builds stood still).
+  ARM: not built for 0.15.
 - The NT VMs in `~/VM` are bridged on the LAN. For a test, `LEMU_NIC` makes it NAT, with `hostfwd` to the guest's
   port 514 for rsh. NT 3.1's VMs have fixed addresses: their `runs.sh` has a NAT network for them.
   NT 3.1 on MIPS asks to connect a network drive at logon: answer No.

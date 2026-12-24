@@ -26,7 +26,7 @@ Needs Dell's C compiler (`/usr/ccs/bin/cc`) and Dell's X11R5 in `/usr/X5`. The k
    make            # or: cd src; sh mkdellunix
    ```
 
-   `archaic` is about 116 KB.
+   `archaic` is about 129 KB.
 3. Test. **Test mode, no window needed** (serve this folder from your computer: `python3 -m http.server 8077`):
 
    ```

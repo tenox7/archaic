@@ -12,7 +12,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
   It opens a window of its own, as large as the screen allows.
   A telnet or rsh login works too: the window opens on the 3B1's screen.
 - Type addresses with `https://`.
-- **Exit** (or the close box in the window's frame) quits.
+- **Exit** or **Ctrl-Q** (or the close box in the window's frame) quits. (Before 0.15 the tty kept Ctrl-Q for itself.)
+- Live updates work. Drag does not: the display does not tell when a button goes up.
 - In the FreeBee kit, your computer is `10.0.2.2` for the 3B1, as for Idris.
   So Archaic on the 3B1 looks for WRP at `http://10.0.2.2:8080/`.
 - The 3B1 has no DNS: give WRP's address as numbers, or put the name in `/etc/hosts`.
@@ -30,7 +31,7 @@ Needs **gcc** (2.5.8 in `/usr/local/bin`: the FreeBee kit has it) and WIN/TCP.
 2. Build:
 
    ```
-   sh mkunixpc     # compile and link: archaic, about 88 KB
+   sh mkunixpc     # compile and link: archaic, about 101 KB
    ```
 
    It takes about 1 minute in FreeBee at turbo 10.

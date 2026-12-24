@@ -31,7 +31,7 @@ Needs the `cc` that comes with HP-UX 7 (K&R C only), X11R3 (`/usr/lib/libX11.a`)
 
 1. Copy these 15 files into a folder on HP-UX: `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`,
    `update.c`, `nsock.c`, `x11.c`, `w9k.c`, `fb.c`, `fb.h`, `font6x13.h` and `mkhpux7`.
-2. `sh mkhpux7`: it builds both, in about 5 s in the kit. `archaic` is about 230 KB; `archaic9000` about 550 KB
+2. `sh mkhpux7`: it builds both, in about 5 s in the kit. `archaic` is about 243 KB; `archaic9000` about 564 KB
    (Starbase is linked in: HP-UX 7 has no shared libraries).
 3. Test with no window (serve this folder from your computer: `python3 -m http.server 8077`):
 

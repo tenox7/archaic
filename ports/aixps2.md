@@ -29,7 +29,7 @@ The kit has both.
 2. Build:
 
    ```
-   sh mkaixps2     # compile and link: archaic, about 355 KB
+   sh mkaixps2     # compile and link: archaic, about 380 KB
    ```
 
    It takes about 3 s in the kit. The kit's `hcc` (`cc` with fixes for 5 MetaWare bugs) builds it too:

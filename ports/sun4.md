@@ -13,6 +13,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
   In the shelltool, type `archaic`.
   It opens a frame a little smaller than the screen, in the middle.
 - **Ctrl-Q** quits, or Quit in the frame's menu.
+- A drag must end in the picture. SunView does not tell of a button that goes up outside of it:
+  then the drag ends at the next press, or WRP lets the button go after 20 s.
 - Archaic looks for WRP at `http://10.0.2.2:8080/`: your computer, in QEMU's default user network.
   The kit has another network: there, root's `.cshrc` sets `WRP` to your computer's port 8080 in it.
   On another network: `archaic HOST:8080`, or set `WRP` to `HOST:8080`.
@@ -33,7 +35,7 @@ Needs Sun's C compiler, `cc` (the kit has it), and SunView's libraries in `/usr/
 2. Build:
 
    ```
-   sh mksunview    # compile and link: archaic, about 120 KB
+   sh mksunview    # compile and link: archaic, about 156 KB
    ```
 
    It takes about 6 s in the kit.

@@ -30,7 +30,7 @@ Needs Ultrix's C compiler, `cc`, and X11 (the UWS subsets: DECwindows). The kit 
 2. Build:
 
    ```
-   sh mkultrix     # compile and link: archaic, about 800 KB (516 KB after strip)
+   sh mkultrix     # compile and link: archaic, about 853 KB (549 KB after strip: the release file)
    ```
 
    It takes about 6 s in the kit. gcc builds it too (3.0.4 in `/freeware/gnu-tools/mips/bin` in the kit):

@@ -47,7 +47,7 @@ and UCX or TCP/IP Services (DEC C's library has the sockets). `mkvms.com` is the
    $ @MKVMS
    ```
 
-   `ARCHAIC.EXE` is 247 blocks (126 KB) on the VAX, 803 blocks (411 KB) on Itanium.
+   `ARCHAIC.EXE` is 280 blocks (143 KB) on the VAX, 898 blocks (460 KB) on Itanium.
 3. Test: `ARCHAIC -t "http://HOST/test/data/hn2.gif"` prints the item and its sum, with no window.
 
 ## VMS: what to know

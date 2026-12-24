@@ -21,10 +21,10 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 
 ## Building on SunOS 3.5
 
-The same 10 files and the same script as on SunOS 4 (see Building on SunOS 4, in [sun4.md](sun4.md)), with Sun's `cc`:
+The same 11 files and the same script as on SunOS 4 (see Building on SunOS 4, in [sun4.md](sun4.md)), with Sun's `cc`:
 
 ```
-sh mksunview    # compile and link: archaic, about 580 KB
+sh mksunview    # compile and link: archaic, about 614 KB
 ```
 
 It takes about 30 s in TME. The program is large: SunOS 3.5 has no shared libraries.

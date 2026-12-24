@@ -33,7 +33,7 @@ It needs the Software Development System (`cc`), the X11 development set (`/usr/
    make            # or: cd src; sh mkisc
    ```
 
-   `archaic` is about 440 KB.
+   `archaic` is about 456 KB.
 3. Test: `./archaic` in an xterm.
 
 ## INTERACTIVE UNIX: what to know
@@ -42,7 +42,7 @@ It needs the Software Development System (`cc`), the X11 development set (`/usr/
 |---|---|
 | Computer | a PC AT in QEMU (LEMU, `-M isapc`): 486, 16 MB |
 | Screen | ET3000, 1024 x 768 in 16 colors (Xvga `ORVGAni`), or LaserView Plus, 1664 x 1200 (Xlvp) |
-| Window system | INTERACTIVE X11 1.1 (X11R3), `uwm` |
+| Window system | INTERACTIVE X11 1.1 (X11R3), `uwm`; the 2.2 kit's `startx`: mwm and Looking Glass |
 | Network | WD8003E, ISC TCP/IP 1.2 (BSD sockets in `libinet.a`). QEMU NAT |
 
 - `SYSID` is `isc` (`ISC`, set by `mkisc`).

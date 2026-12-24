@@ -49,12 +49,12 @@ make mac        # or: sh src/mkmac
 ```
 
 - It needs Docker, and the image `ghcr.io/autc04/retro68` (5.6 GB, amd64: on Apple silicon Docker runs it with Rosetta).
-- It makes `src/build-mac/Archaic.dsk` (an 800 KB floppy image) and `Archaic.bin` (MacBinary), about 160 KB.
+- It makes `src/build-mac/Archaic.dsk` (an 800 KB floppy image) and `Archaic.bin` (MacBinary), about 194 KB.
   The build folder is `src/build-mac`: git ignores it.
 - `CMakeLists.txt` names `main.c`'s `main` `archaic_main`: `mac.c` has the Mac's `main()`.
 - `archaic.r` is the SIZE resource: 3 MB, at least 1.5 MB, and the flags for multitasking
   (see Multitasking on the classic Mac OS).
-- The same files run on System 6.0.8 and Mac OS 7.5.5. Not tested: a Mac with no Color QuickDraw
+- The same files run on System 6.0.8 and System 7.5.3. Not tested: a Mac with no Color QuickDraw
   (Plus, SE, Classic), MultiFinder on System 6.
 
 ## Mac OS 6: what to know
@@ -98,7 +98,7 @@ Test on a copy of your Mac's disk.
 
 ## Running on Mac OS 7.5
 
-- **Mac OS 7.5.5** on the same Macintosh IIcx in Snow, with Open Transport and the DaynaPORT driver.
+- **System 7.5.3** (Revision 2) on the same Macintosh IIcx in Snow, with Open Transport and the DaynaPORT driver.
 - Release files: `archaic-macos7.dsk` (a floppy image) and `archaic-macos7.bin` (MacBinary). They are the same
   files as `archaic-macos6.*`: one build runs on both. It shares the CPU with the other programs
   (see Multitasking on the classic Mac OS).
@@ -130,7 +130,7 @@ Test on a copy of your Mac's disk.
 |---|---|
 | Computer | Macintosh IIcx: 68030 at 16 MHz, 8 MB |
 | Screen | Macintosh Display Card: 832 x 624 with Snow's 16" RGB monitor (`"monitor": "RGB16"` in the `.snoww` file), up to 256 colors |
-| System | Mac OS 7.5.5 |
+| System | 7.5.3 Revision 2 (the disk image's name says 7.5.5) |
 | Network | Open Transport on Snow's DaynaPORT, set by hand in TCP/IP: the Mac 10.0.0.2, mask 255.0.0.0, router 10.0.0.1, a name server |
 
 - The disk: Snow boots a disk with a partition map and a driver, not a bare HFS volume (`.hfv`).

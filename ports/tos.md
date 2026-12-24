@@ -26,7 +26,7 @@ make tos        # or: sh src/mktos
 - The image `archaic-mint` of `mkmint` (gcc 4.6.4, MiNTLib, GEMLib). MiNTLib runs on TOS with no MiNT.
 - `main.c` is compiled with `-Dmain=archaic_main`: `tos.c` has `main()`. `-DATARITOS` gives the system name `tos`
   (`__MINT__` is set too: `archaic.h` looks at `ATARITOS` first).
-- It makes `archaic-tos.prg` (about 220 KB), with a 128 KB stack. Its program flags are 7 (the linker's default):
+- It makes `archaic-tos.prg` (about 237 KB), with a 128 KB stack. Its program flags are 7 (the linker's default):
   fastload, load into TT-RAM, Malloc from TT-RAM. TOS 3 and 4 use TT-RAM when there is some; an ST ignores them.
 
 ## TOS: what to know
@@ -72,6 +72,9 @@ make tos        # or: sh src/mktos
   on MagiC's desktop, real-time sizing (WM_SIZED while the button is down: only the window changes, the new buffer
   and WRP's picture at the new width come at the release; see `resize()`).
   Not tested: a real Atari, graphics cards, TT low (256 colors, as the Falcon's).
+- Tested with 0.15 (2026-12-24): Hatari's Mega ST (TOS 2.06, ST high, ST low) and LEMU's TT (TOS 3.06, TT medium, TT high):
+  live updates, drag, Ctrl-Q, `-u` from the desktop (the old program stays as `ARCHAIC.OLD`) and from Gulam (no update:
+  TOS gives the shell's file as the program's name). ST low on an 8 MHz ST is very slow: 26 s for a slice of 299x95.
 - Tested (2026-12-21) on LEMU's TT (`-M ataritt`, ~/VM/ATARITT): TOS 3.06, 10 MB ST-RAM + 256 MB TT-RAM,
   NVDI 5 (EdDI), Geneva 1.06 with NeoDesk 4, STinG 1.26 with EtherNEC (`ENEC.STX`), TT high 1280x960,
   WRP 4.15.0 on the host's LAN address. Archaic loads into TT-RAM. Pages, links, the fuller box, the arrow keys, Ctrl-Q.

@@ -54,14 +54,14 @@ The VM has the XENIX Development System (`cc`) and SCO TCP/IP 1.1 with its devel
    make            # or: cd src; sh mkxenix
    ```
 
-   `archaic` is about 115 KB. The build takes about 30 s: `mkxenix` waits 2 s after each file (see below).
+   `archaic` is about 125 KB. The build takes about 30 s: `mkxenix` waits 2 s after each file (see below).
 3. Test: `./archaic -t` (no window, from any shell), then `./archaic` in an MGR window.
 
 For X11: `make xenix11` (or: `cd src; sh mkxenix11`). It needs X11R4's headers and libraries (see X11 below).
-`archaic` is about 165 KB.
+`archaic` is about 177 KB.
 
 For SCO CGI: `make xenixcgi` (or: `cd src; sh mkxenixcgi`). It needs CGI's library (`/usr/lib/386/Slibccgi.a`, from CGI's development disks).
-`archaic` is about 135 KB.
+`archaic` is about 146 KB.
 
 ## SCO XENIX: what to know
 

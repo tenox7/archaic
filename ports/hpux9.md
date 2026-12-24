@@ -28,7 +28,7 @@ Needs HP's C compiler, `cc` (the kit has HP C A.09.73), and X11R5 (HP-UX 9 has i
 2. Build:
 
    ```
-   sh mkhpux       # compile and link: archaic, about 132 KB
+   sh mkhpux       # compile and link: archaic, about 160 KB
    ```
 
    It takes about 3 s in the kit.
@@ -93,7 +93,7 @@ Test on a copy of your HP-UX disk.
   It never takes `archaic-hpux9`, the PA-RISC file.
 - Run it as on PA-RISC: `archaic` in an hpterm, WRP at `10.0.2.2:8080`, Ctrl-Q quits.
 - Build: `sh mkhpux`, with the same 11 files. It sees the 68k in `uname -m` (`9000/370` here; a 400's `9000/4xx` is not tested)
-  and leaves out `+DA1.0` (a PA-RISC option). About 4 s in the kit. `file archaic` says `s200 demand-load executable`, 110 KB.
+  and leaves out `+DA1.0` (a PA-RISC option). About 4 s in the kit. `file archaic` says `s200 demand-load executable`, 119 KB.
 - HP's cc on the 68k defines `__hpux` and `__hp9000s300` (not `mc68020`). `archaic.h` sets the name `hpux9m68k` from them.
 - Two builds of the same source are the same, byte for byte (on PA-RISC they differ in time stamps).
 - Tests: the 16 GIF checks (8 pictures, with and without `-c 256`) give the Mac's sums.
