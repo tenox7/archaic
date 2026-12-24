@@ -974,6 +974,8 @@ Archaic --HTTP--> WRP, /archaic-update --HTTPS--> GitHub: the newest release of 
 5. It puts the new file in the place of the old one, with `rename()`. Idris, the 3B1 and the 3B2 have no `rename()`
    (`NORENAME` in `archaic.h`): there it is `unlink()`, then `link()`, and only if `archaic.old` was made.
    If `link()` fails, `archaic.old` goes back.
+   Windows NT, Plan 9 and HP-UX: the program that runs is renamed to `archaic.old`, then the new file gets its name.
+   (On HP-UX, `rename()` onto a program that runs fails with "Text file busy": before 0.15 no update was installed there.)
 
 A broken file, a full disk or Esc: the old program stays, and no `archaic.PID` stays.
 
