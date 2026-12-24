@@ -91,6 +91,7 @@ Archaic with DECwindows (X11) on VMS: [vms.md](vms.md).
 
 - 2026-12-24, 0.15 on MicroVMS 4.7 (VWS 3.2, CMU-IP) and VAX/VMS 5.4 (VWS 4.3, UCX): live updates, drag, typing, `-u`, Ctrl-Q.
   In 2 colors the same pixels as after a reload; in 16 colors up to 5 wrong pixels in the picture's last column (0.14 too).
+  - VAX/VMS 5.5-2 (VWS 4.5) runs the file that VMS 5.4 linked: `-t`, live updates, links, typing, Ctrl-Q.
   - MicroVMS: a live update takes 6 s now and then, and a clock on the page can stop for about 14 s.
     Probably `n_close()` waits (`IO$_DELETE` with `$QIOW`).
   - MicroVMS: some updates end with `120831 of 120832 bytes came`, as with 0.14. Nothing is installed then: try again.
