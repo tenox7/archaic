@@ -38,7 +38,7 @@ Archaic with DECwindows (X11) on VMS: [vms.md](vms.md).
    $ @MKVWS CMU      ! MicroVMS 4.7: VAX C 2.4, CMU-IP
    ```
 
-   `ARCHAIC.EXE` is 208 blocks with VAX C 2.4.
+   `ARCHAIC.EXE` is 235 blocks (120 KB) with VAX C 2.4, 295 blocks (151 KB) with VAX C 3.2.
 3. Test: `ARCHAIC -t "http://10.0.2.2:8080/"` prints WRP's page (its items and forms), with no window.
 
 ## UIS: what to know
@@ -89,6 +89,11 @@ Archaic with DECwindows (X11) on VMS: [vms.md](vms.md).
 
 ## Tests
 
+- 2026-12-24, 0.15 on MicroVMS 4.7 (VWS 3.2, CMU-IP) and VAX/VMS 5.4 (VWS 4.3, UCX): live updates, drag, typing, `-u`, Ctrl-Q.
+  In 2 colors the same pixels as after a reload; in 16 colors up to 5 wrong pixels in the picture's last column (0.14 too).
+  - MicroVMS: a live update takes 6 s now and then, and a clock on the page can stop for about 14 s.
+    Probably `n_close()` waits (`IO$_DELETE` with `$QIOW`).
+  - MicroVMS: some updates end with `120831 of 120832 bytes came`, as with 0.14. Nothing is installed then: try again.
 - 2026-12-09, MicroVMS 4.7 with VWS 3.2 and CMU-IP 6.3 (`~/VM/VWS32` in SIMH, NAT), WRP 4.14.5 on the host (`10.0.2.2:8089`):
   - `-t`: WRP's start page, 33 items, 1 form.
   - The window: picture test "AB8 is used", a search, the color menu 16d, Wikipedia's VAXstation article,
