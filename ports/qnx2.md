@@ -62,7 +62,10 @@ It needs C86 Plus (`cq`, `carole`) and QNX Windows' C library (`/windows/CIlib`,
 - `int` is too small for places on a long page: use `long` (`ih`, `oy`). virtuallyfun.com has 100,000 rows.
 - One block of memory is 64 KB at most. So a slice of the tall picture has at most `SLICEMAX` bytes,
   and Archaic keeps more of them (`NSLICE`).
-- No live updates (`LIVE` in `archaic.h` is off): their code is in `main.c`, whose code is almost 64 KB. Not tried.
+- `main.c` has 1 KB left of its 64 KB of code. When it is full, `cq` says `Code segment possibly exceeds 64K`.
+  Then move a function that needs nothing of `main.c` to `http.c` or `pic.c`, as for the live updates
+  (`lesstime()`, `mstext()`, `lscale()`, the updates' meter, `pic_sum()`, `pic_save()`).
+  The sizes: `carole -march.map ...` writes a map, `MAIN_TEXT` is its line.
 
 **The network (nqnx2.c)**
 
@@ -91,4 +94,6 @@ It needs C86 Plus (`cq`, `carole`) and QNX Windows' C library (`/windows/CIlib`,
   two Archaics at once, 25 pages of scrolling with no memory lost, the server's colors the same after the end.
 - The same day: a start from the menu, with and without WRP (the keyboard works after it), and a page of 100,335 rows
   (top, End, Home).
+- The same day, live updates: a page with a clock (0.6 KB/s), typing into the page, a menu of the page, the button off and on,
+  scrolling, 216 colors and black and white, windows of 800 x 600 and 1600 x 1200, Ctrl-Q during an update.
 - Not tested: a real PC, other screens (VGA, EGA), a network card on a LAN.

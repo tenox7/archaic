@@ -123,7 +123,7 @@ archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] 
 | `-o file` | at the end, save the first picture: PBM, or PPM if it has colors |
 | `-s script` | play a script, then quit (see Scripts, in `ports/idris.md`) |
 | `-r n` | typing into the page: WRP's picture again after n seconds with no keys. Default 3, 0 never. Not on the 3B1, Idris and the DMD 5620 (no clock). A new picture that takes longer than n seconds turns it off for the run (see Typing into the page) |
-| `-l n` | live updates: 1 (default), or 0: none at the start. The button in WRP's form turns them on and off (see Live updates). The DMD 5620 and QNX 2 have none, and no such option |
+| `-l n` | live updates: 1 (default), or 0: none at the start. The button in WRP's form turns them on and off (see Live updates). The DMD 5620 has none, and no such option |
 | `-u` | update: ask WRP for a newer Archaic and install it, with no window, then quit (see Updates) |
 | `-n` | no updates. Without it, Archaic asks WRP once a run (not with `-t` or `-s`) |
 | `--version` | print the version, then quit: `Archaic v0.9`. A release build also names its system (see Updates): `Archaic v0.9 for aix3` |
@@ -744,16 +744,18 @@ GET /img/SEQ.gif?y=Y&h=H&since=V&d=D
 - WRP's sign of a change is a frame of Chrome's screencast. Then it takes a screenshot of only the rows asked for.
 
 **In the code:** all of it is in `#ifdef LIVE` (`archaic.h`). `livework()` in `main.c` asks and draws.
+The meter for the status line is in `http.c` (`http_madd()`, `http_rate()`, `http_rtext()`).
 With `-v`, each answer is a line on standard error.
 
 - Not on the DMD 5620: the terminal has the slices.
-- Not on QNX 2: the code of `main.c` is almost 64 KB there, the most that one file can have.
+- On QNX 2 the code of `main.c` is almost 64 KB, the most that one file can have. See `ports/qnx2.md`.
 - Not with WRP's `-vnc` and `-sixel`: WRP's form then has no `lv`.
-- Without `LIVE`, the code is the same as before the live updates (checked with `cc -E` for the DMD 5620 and QNX 2).
+- Without `LIVE`, the code is the same as before the live updates (checked with `cc -E` for the DMD 5620).
 
 Tested on macOS, 2026-12-23: Cocoa by hand. Headless: a picture with live updates is the same, pixel for pixel,
 as a new load of the page (window widths 786, 793 and 818, in 2 and 216 colors); the button off and on; `-l 0`;
-a page that fits the window. Not tested on the old systems, and `test/run.sh` has no test for them.
+a page that fits the window. The same day on QNX 2 in LEMU: see `ports/qnx2.md`.
+Not tested on the other old systems, and `test/run.sh` has no test for them.
 
 ## The status line
 
@@ -1294,7 +1296,7 @@ QNX 2 (a 286 program) is done: `BIGTAB`, `PDIFF`, `SLICEMAX` and `LF` in `archai
 - One page at a time. No history of its own: use WRP's back button (← arrow).
 - Live updates: a page that changes all the time (a video, an animation of many pictures) gets one update
   after the other, in half of Archaic's time. Turn them off with their button.
-- Live updates: not on the DMD 5620 and QNX 2, and not with WRP's `-vnc` or `-sixel`.
+- Live updates: not on the DMD 5620, and not with WRP's `-vnc` or `-sixel`.
 - Typing into the page, without live updates: the picture shows the new text only after Return, a click, or a pause with no keys
   (`-r`; not on the 3B1, Idris and the DMD 5620). The status line shows it meanwhile, from the end of the box's text
   (the place of the caret is not known).

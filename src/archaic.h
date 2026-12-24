@@ -350,12 +350,9 @@ extern char sysid[];		/* update.c: SYSID, */
 
 /* LIVE: live updates. WRP tells Archaic what changed on the page, and
  * Archaic draws only that (main.c's livework). Not for the DMD 5620
- * (REMOTE): its slices are in the terminal. Not on QNX 2: main.c's code
- * is almost 64 KB there, the most that one file can have. */
+ * (REMOTE): its slices are in the terminal. */
 #ifndef REMOTE
-#ifndef QNX2
 #define LIVE 1
-#endif
 #endif
 
 /* limits: all memory is static or comes from malloc once per image */
@@ -451,6 +448,11 @@ extern long http_ver;		/* X-Wrp-Ver: the version of the page's picture
 				 * updates); 0 if the server names none */
 long http_wire P((void));	/* the bytes the last http_open()'s request took
 				 * on the line so far, both ways, with headers */
+long http_num P((int n));	/* a number of n bytes from the body, or -1 */
+/* the live updates' bytes on the line, for the status line: */
+void http_madd P((long n));	/*  n more, */
+long http_rate P((void));	/*  bytes a second now, -1 with no clock, */
+void http_rtext P((char *t, long r));	/*  and that as text */
 #endif
 int http_open P((char *url, char *post));
 int http_getc P((void));
@@ -463,6 +465,19 @@ void http_close P((void));
 void http_pump P((void));	/* take what the network has, without waiting */
 long now P((void));		/* seconds */
 long nowms P((long *res));	/* a clock in ms, off by *res at most */
+/* the two kinds of pictures, as main.c times them (see its choice()) */
+typedef struct choice {
+	int small;		/* Archaic asks for 1: the small kind, 0: the fast one */
+	long t[2];		/* ms its pictures took, asked for as [0] fast, [1] small, */
+	long r[2];		/*  their bytes in the fast type, */
+	int n[2];		/*  and how many they were */
+	int trial;		/* 1: the kind asked for is tried, the other is in use */
+	int left;		/* pictures until the next trial */
+	int gap;		/* how many that was the last time */
+} Choice;
+int lesstime P((Choice *c, int a, int b, int pct, int sure, long res));
+void mstext P((long ms, char *s));	/* a time for the status line */
+long lscale P((long v, long a, long b));	/* v * a / b */
 void url_join P((char *base, char *ref, char *out));
 void url_enc P((char *out, char *s));
 int lc P((int c));
@@ -488,6 +503,8 @@ void pic_copy P((unsigned char *d, unsigned char *s, long n));
  * the live updates (main.c). 0 ok, -1 a broken one, or the body ended */
 int pic_rect P((unsigned char *buf, int w, int h, int depth));
 #endif
+unsigned long pic_sum P((Image *im));	/* the pixels' and colors' sum */
+int pic_save P((Image *im, char *name));	/* write a PBM or PPM: 0, or -1 */
 /* gif.c: a GIF, after its first 2 bytes "GI" */
 int gif_load P((Image *im));
 

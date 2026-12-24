@@ -844,3 +844,62 @@ Image *img;
 	rowsout();
 	return r;
 }
+
+/* a number that stands for the picture's pixels and colors (main.c: -d) */
+unsigned long pic_sum(im)
+Image *im;
+{
+	unsigned long s = 0;
+	long i, n;
+
+	if (!im->bits)
+		return 0;
+	n = (long)im->bpl * im->h;
+	for (i = 0; i < n; ++i)
+		s = (s * 31 + im->bits[i]) & 0xffffffffL;
+	for (i = 0; im->depth == 8 && im->pal && i < 768; ++i)
+		s = (s * 31 + im->pal[i]) & 0xffffffffL;
+	return s;
+}
+
+/* write the picture to the file name, as a PBM, or a PPM in colors: 0,
+ * or -1 if the file can't be made */
+int pic_save(im, name)
+Image *im;
+char *name;
+{
+	FILE *f;
+	long n;
+	int c;
+
+#ifdef MSDOS
+#define WBIN
+#endif
+#ifdef _WIN32
+#define WBIN
+#endif
+#ifdef __OS2__
+#define WBIN
+#endif
+#ifdef WBIN
+	f = fopen(name, "wb");
+#else
+	f = fopen(name, "w");
+#endif
+	if (!f)
+		return -1;
+	if (im->depth == 8 && im->pal) {
+		fprintf(f, "P6\n%d %d\n255\n", im->w, im->h);
+		for (n = 0; n < (long)im->bpl * im->h; ++n) {
+			c = im->bits[n] * 3;
+			putc(im->pal[c], f);
+			putc(im->pal[c + 1], f);
+			putc(im->pal[c + 2], f);
+		}
+	} else {
+		fprintf(f, "P4\n%d %d\n", im->w, im->h);
+		fwrite((char *)im->bits, 1, (int)((long)im->bpl * im->h), f);
+	}
+	fclose(f);
+	return 0;
+}

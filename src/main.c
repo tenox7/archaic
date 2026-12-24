@@ -244,15 +244,6 @@ static char acc[100];		/* http_accept, as setaccept() makes it */
 #define GAP0 8			/* pictures until the other kind is tried */
 #define GAPMAX 256		/*  again: twice as many each time, up to this; */
 #define GAPCLEAR 64		/*  at least this when it took 2 times as long */
-typedef struct choice {
-	int small;		/* Archaic asks for 1: the small kind, 0: the fast one */
-	long t[2];		/* ms its pictures took, asked for as [0] fast, [1] small, */
-	long r[2];		/*  their bytes in the fast type, */
-	int n[2];		/*  and how many they were */
-	int trial;		/* 1: the kind asked for is tried, the other is in use */
-	int left;		/* pictures until the next trial */
-	int gap;		/* how many that was the last time */
-} Choice;
 static Choice chs[2];		/* [0] black and white, [1] colors */
 static int ahead;		/* the picture asked for is not drawn while it
 				 * comes (a slice ahead, the test): see askkind() */
@@ -326,14 +317,6 @@ static int livebtn = -1;	/* the button for them, in WRP's form (its lv:
 				 * this WRP has them), or -1 */
 static int lvagain;		/* slices that an answer made Archaic get
 				 * again, and that are still to come */
-/* What the live updates take of the line, for the status line: the
- * bytes of the last LSECS whole seconds, both ways, with the headers.
- * They are the questions and their answers, and the slices and pictures
- * that an answer made Archaic get again. */
-#define LSECS 5
-static long lbsec[LSECS + 1];	/* each second's bytes: this second's are
-				 * lbsec[lbat % (LSECS + 1)] */
-static long lbat = -1;		/* this second: g_ms() / 1000 (-1: none yet) */
 static long ltick = -1;		/* the second of the last livetick() */
 static char lstat[24];		/* the status line's live part, as drawn */
 #endif
@@ -645,51 +628,6 @@ static int livecan()
 	return 0;
 }
 
-/* The meter of the live updates' bytes, at second s: the seconds since
- * the last call have none. */
-static void lmeter(s)
-long s;
-{
-	int j;
-
-	if (lbat < 0 || s < lbat || s - lbat > LSECS) {
-		for (j = 0; j <= LSECS; ++j)	/* the first call, the clock */
-			lbsec[j] = 0;		/*  went round, or all are old */
-		lbat = s;
-	}
-	while (lbat < s)
-		lbsec[(int)(++lbat % (LSECS + 1))] = 0;
-}
-
-/* n more bytes went over the line for the live updates */
-static void liveadd(n)
-long n;
-{
-	long t = g_ms();
-
-	if (t < 0 || n <= 0)
-		return;
-	lmeter(t / 1000);
-	lbsec[(int)(lbat % (LSECS + 1))] += n;
-}
-
-/* what they take: bytes a second, in the last LSECS whole seconds (so
- * the number is still while the updates are regular); -1: the display
- * has no clock */
-static long liverate()
-{
-	long t = g_ms(), n = 0;
-	int j;
-
-	if (t < 0)
-		return -1L;
-	lmeter(t / 1000);
-	for (j = 0; j <= LSECS; ++j)
-		if (j != (int)(lbat % (LSECS + 1)))
-			n += lbsec[j];
-	return n / LSECS;
-}
-
 /* The status line's live part: "Live off" (the button, -l 0, or none for
  * this page), "Live on" (no picture that has them is here, or no clock),
  * else what they take of the line: "Live 0.3 KB/s", "Live 12 KB/s",
@@ -697,24 +635,13 @@ static long liverate()
 static char *livetext()
 {
 	static char t[24];
-	long r, k;
+	long r;
 
 	if (!liveopt || liveoff)
 		return "Live off";
-	if (!livecan() || (r = liverate()) < 0)
+	if (!livecan() || (r = http_rate()) < 0)
 		return "Live on";
-	k = r < 1000000L ? (r * 10 + 512) / 1024 : r / 1024 * 10;	/* 1/10 KB */
-	if (k < 100)
-		sprintf(t, "Live %ld.%ld KB/s", k / 10, k % 10);
-	else if (k < 9995)
-		sprintf(t, "Live %ld KB/s", (k + 5) / 10);
-	else {
-		k = (r / 1024 * 10 + 512) / 1024;		/* 1/10 MB */
-		if (k < 100)
-			sprintf(t, "Live %ld.%ld MB/s", k / 10, k % 10);
-		else
-			sprintf(t, "Live %ld MB/s", (k + 5) / 10);
-	}
+	http_rtext(t, r);
 	return t;
 }
 
@@ -3496,53 +3423,6 @@ long *res;
 	return t;
 }
 
-/* Is kind a's time for a byte, times pct / 100, less than kind b's? The
- * clock is off by res at most: with sure 1, a's time counts as longer by
- * what that can be over its pictures, and b's as shorter (a is less for
- * sure); with -1 the other way (a may be less); with 0 as they are.
- * pct is a multiple of 10, up to 1270: the products fit in 32 bits. */
-static int lesstime(c, a, b, pct, sure, res)
-Choice *c;
-int a, b, pct, sure;
-long res;
-{
-	long ta = c->t[a] + sure * (res * (c->n[a] + 1) / 4);
-	long tb = c->t[b] - sure * (res * (c->n[b] + 1) / 4);
-	long ra = c->r[a], rb = c->r[b];
-
-	if (tb <= 0)
-		return 0;
-	if (ta < 0)
-		ta = 0;
-	while (ta >= 4096 || tb >= 4096) {	/* the products fit in a long */
-		ta >>= 1;
-		tb >>= 1;
-	}
-	while (ra >= 4096 || rb >= 4096) {
-		ra >>= 1;
-		rb >>= 1;
-	}
-	if (ra < 1)
-		ra = 1;
-	if (rb < 1)
-		rb = 1;
-	return ta * rb * (pct / 10) < tb * ra * 10;
-}
-
-/* ms milliseconds for the status line: as "2.1 s", or "40 ms" if it is
- * less than a second, or "under 1 ms" */
-static void mstext(ms, s)
-long ms;
-char *s;
-{
-	if (ms < 1)
-		sprintf(s, "under 1 ms");
-	else if (ms < 1000)
-		sprintf(s, "%ld ms", ms);
-	else
-		sprintf(s, "%ld.%ld s", ms / 1000, ms % 1000 / 100);
-}
-
 /* The note that waits goes to WRP now, in a request of its own, with no
  * status line. Only a WRP that has the picture test takes it (wrptest);
  * with another one the note goes with the next request. */
@@ -3993,7 +3873,7 @@ long a, b;
 #ifdef LIVE
 	if (lvagain > 0 && !quiet) {	/* a live update asked for it again */
 		--lvagain;
-		liveadd(wb);
+		http_madd(wb);
 	}
 #endif
 	loading = ahead = 0;
@@ -4108,17 +3988,6 @@ static void findtall()
 	}
 }
 
-/* v * a / b, for page rows: no long overflows */
-static long lscale(v, a, b)
-long v, a, b;
-{
-	while (a > 30000L || b > 30000L) {
-		a >>= 1;
-		b >>= 1;
-	}
-	return b > 0 ? v / b * a + v % b * a / b : v;
-}
-
 /* the width of WRP's picture on this page, or 0 */
 static int picw()
 {
@@ -4228,23 +4097,8 @@ static int refresh()
  * update is never more bytes than the slices are: then WRP says 's'.
  * One that took longer than LSLOW: no more for this page.
  * Only with LIVE (archaic.h): not for the DMD 5620, whose slices are in
- * the terminal, and not on QNX 2. */
+ * the terminal. */
 #define LNEW 3
-
-/* a number of n bytes from the answer, the high byte first; -1 at its end */
-static long lnum(n)
-int n;
-{
-	long v = 0;
-	int c;
-
-	while (n-- > 0) {
-		if ((c = http_getc()) < 0)
-			return -1L;
-		v = v << 8 | c;
-	}
-	return v;
-}
 
 /* no more live updates for this page */
 static void livequit(why)
@@ -4378,7 +4232,7 @@ static int livework()
 	inlive = 1;
 	if (http_open(lu, (char *)0) < 0) {
 		inlive = 0;
-		liveadd(http_wire());
+		http_madd(http_wire());
 		if (!stop)		/* WRP is gone: the next click says so */
 			livequit(http_err);
 		return 1;
@@ -4387,17 +4241,17 @@ static int livework()
 	t0 = ptime(&res);
 	if (http_status != 200 || !strnieq(http_type, "application/x-wrp-live", 22))
 		bad = 1;
-	else if (lnum(4) != LMAGIC || (wh = http_getc()) < 0 ||
-		(ver = lnum(4)) < 0 || (nr = (int)lnum(2)) < 0)
+	else if (http_num(4) != LMAGIC || (wh = http_getc()) < 0 ||
+		(ver = http_num(4)) < 0 || (nr = (int)http_num(2)) < 0)
 		bad = !stop;
 	else if (wh == 'u') {
 		for (i = 0; i < nr; ++i) {
-			x = (int)lnum(2);
-			y = lnum(4);
-			w = (int)lnum(2);
-			h = (int)lnum(2);
+			x = (int)http_num(2);
+			y = http_num(4);
+			w = (int)http_num(2);
+			h = (int)http_num(2);
 			kind = http_getc();
-			n = lnum(3);
+			n = http_num(3);
 			if (n < 0)		/* the answer was cut: all of */
 				break;		/*  it comes again */
 			bpl = kind == '8' ? w : (w + 7) / 8;
@@ -4433,7 +4287,7 @@ static int livework()
 	}
 	http_close();
 	inlive = 0;
-	liveadd(http_wire());		/* for the status line: see liverate */
+	http_madd(http_wire());		/* for the status line: see http_rate */
 	ms = ptime(&res) - t0;
 	if (verbose && wh > 0)
 		fprintf(stderr, "archaic: live: rows %ld to %ld since %ld: %c, version %ld, %d of %d rectangles, %ld bytes, %ld ms%s\n",
@@ -4610,8 +4464,8 @@ char *url, *post;
 		lbytes += http_got;
 		http_close();
 #ifdef LIVE
-		if (bylive)		/* for the status line: see liverate */
-			liveadd(http_wire());
+		if (bylive)		/* for the status line: see http_rate */
+			http_madd(http_wire());
 #endif
 		if (stop) {
 			if (!pending)
@@ -4750,21 +4604,6 @@ out:
 	}
 }
 
-static unsigned long sum(im)
-Image *im;
-{
-	unsigned long s = 0;
-	long i, n;
-
-	if (!im->bits)
-		return 0;
-	n = (long)im->bpl * im->h;
-	for (i = 0; i < n; ++i)
-		s = (s * 31 + im->bits[i]) & 0xffffffffL;
-	for (i = 0; im->depth == 8 && im->pal && i < 768; ++i)
-		s = (s * 31 + im->pal[i]) & 0xffffffffL;
-	return s;
-}
 
 /* -t: what the page is made of */
 static void dump()
@@ -4814,14 +4653,14 @@ static void dump()
 				s = &slices[j];
 				if (s->state == 2 && s->y0 <= oy && oy < s->y0 + s->im.h)
 					printf(" got %dx%d %s sum %08lx%s", s->im.w, s->im.h,
-						kn[s->im.kind < 5 ? s->im.kind : 5], sum(&s->im),
+						kn[s->im.kind < 5 ? s->im.kind : 5], pic_sum(&s->im),
 						s->im.depth == 8 ? " colors" : "");
 			}
 			printf(" tall %dx%ld at %ld", it->iw, it->ih, oy);
 		} else if (it->type == I_IMAGE && it->img >= 0) {
 			im = &imgs[it->img];
 			printf(" got %dx%d %s sum %08lx%s", im->w, im->h,
-				kn[im->kind < 5 ? im->kind : 5], sum(im),
+				kn[im->kind < 5 ? im->kind : 5], pic_sum(im),
 				im->depth == 8 ? " colors" : "");
 		}
 		printf("\n");
@@ -4831,10 +4670,8 @@ static void dump()
 
 static void writepbm()
 {
-	FILE *f;
 	Image *im = 0;
-	long n;
-	int i, c;
+	int i;
 
 	for (i = 0; i < nimgs && !im; ++i)
 		if (imgs[i].bits)
@@ -4847,37 +4684,8 @@ static void writepbm()
 		fprintf(stderr, "archaic: no picture for %s\n", pbm);
 		return;
 	}
-#ifdef MSDOS
-#define WBIN
-#endif
-#ifdef _WIN32
-#define WBIN
-#endif
-#ifdef __OS2__
-#define WBIN
-#endif
-#ifdef WBIN
-	f = fopen(pbm, "wb");
-#else
-	f = fopen(pbm, "w");
-#endif
-	if (!f) {
+	if (pic_save(im, pbm) < 0)
 		fprintf(stderr, "archaic: can't write %s\n", pbm);
-		return;
-	}
-	if (im->depth == 8 && im->pal) {
-		fprintf(f, "P6\n%d %d\n255\n", im->w, im->h);
-		for (n = 0; n < (long)im->bpl * im->h; ++n) {
-			c = im->bits[n] * 3;
-			putc(im->pal[c], f);
-			putc(im->pal[c + 1], f);
-			putc(im->pal[c + 2], f);
-		}
-	} else {
-		fprintf(f, "P4\n%d %d\n", im->w, im->h);
-		fwrite((char *)im->bits, 1, (int)((long)im->bpl * im->h), f);
-	}
-	fclose(f);
 }
 
 /* the display's colors, in words */

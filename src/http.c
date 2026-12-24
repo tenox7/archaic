@@ -91,6 +91,64 @@ long *res;
 #endif
 }
 
+/* Is kind a's time for a byte, times pct / 100, less than kind b's? The
+ * clock is off by res at most: with sure 1, a's time counts as longer by
+ * what that can be over its pictures, and b's as shorter (a is less for
+ * sure); with -1 the other way (a may be less); with 0 as they are.
+ * pct is a multiple of 10, up to 1270: the products fit in 32 bits. */
+int lesstime(c, a, b, pct, sure, res)
+Choice *c;
+int a, b, pct, sure;
+long res;
+{
+	long ta = c->t[a] + sure * (res * (c->n[a] + 1) / 4);
+	long tb = c->t[b] - sure * (res * (c->n[b] + 1) / 4);
+	long ra = c->r[a], rb = c->r[b];
+
+	if (tb <= 0)
+		return 0;
+	if (ta < 0)
+		ta = 0;
+	while (ta >= 4096 || tb >= 4096) {	/* the products fit in a long */
+		ta >>= 1;
+		tb >>= 1;
+	}
+	while (ra >= 4096 || rb >= 4096) {
+		ra >>= 1;
+		rb >>= 1;
+	}
+	if (ra < 1)
+		ra = 1;
+	if (rb < 1)
+		rb = 1;
+	return ta * rb * (pct / 10) < tb * ra * 10;
+}
+
+/* ms milliseconds for the status line: as "2.1 s", or "40 ms" if it is
+ * less than a second, or "under 1 ms" */
+void mstext(ms, s)
+long ms;
+char *s;
+{
+	if (ms < 1)
+		sprintf(s, "under 1 ms");
+	else if (ms < 1000)
+		sprintf(s, "%ld ms", ms);
+	else
+		sprintf(s, "%ld.%ld s", ms / 1000, ms % 1000 / 100);
+}
+
+/* v * a / b, for page rows: no long overflows */
+long lscale(v, a, b)
+long v, a, b;
+{
+	while (a > 30000L || b > 30000L) {
+		a >>= 1;
+		b >>= 1;
+	}
+	return b > 0 ? v / b * a + v % b * a / b : v;
+}
+
 int lc(c)
 int c;
 {
@@ -552,3 +610,93 @@ void http_close()
 	conn = -1;
 	http_p = http_e = wbase = (unsigned char *)ring;
 }
+
+#ifdef LIVE
+/* a number of n bytes from the body, the high byte first; -1 at its end */
+long http_num(n)
+int n;
+{
+	long v = 0;
+	int c;
+
+	while (n-- > 0) {
+		if ((c = http_getc()) < 0)
+			return -1L;
+		v = v << 8 | c;
+	}
+	return v;
+}
+
+/* What the live updates take of the line, for main.c's status line: the
+ * bytes of the last LSECS whole seconds, both ways, with the headers.
+ * They are the questions and their answers, and the slices and pictures
+ * that an answer made Archaic get again. */
+#define LSECS 5
+static long lbsec[LSECS + 1];	/* each second's bytes: this second's are
+				 * lbsec[lbat % (LSECS + 1)] */
+static long lbat = -1;		/* this second: g_ms() / 1000 (-1: none yet) */
+
+/* The meter at second s: the seconds since the last call have none. */
+static void lmeter(s)
+long s;
+{
+	int j;
+
+	if (lbat < 0 || s < lbat || s - lbat > LSECS) {
+		for (j = 0; j <= LSECS; ++j)	/* the first call, the clock */
+			lbsec[j] = 0;		/*  went round, or all are old */
+		lbat = s;
+	}
+	while (lbat < s)
+		lbsec[(int)(++lbat % (LSECS + 1))] = 0;
+}
+
+/* n more bytes went over the line for the live updates */
+void http_madd(n)
+long n;
+{
+	long t = g_ms();
+
+	if (t < 0 || n <= 0)
+		return;
+	lmeter(t / 1000);
+	lbsec[(int)(lbat % (LSECS + 1))] += n;
+}
+
+/* what they take: bytes a second, in the last LSECS whole seconds (so
+ * the number is still while the updates are regular); -1: the display
+ * has no clock */
+long http_rate()
+{
+	long t = g_ms(), n = 0;
+	int j;
+
+	if (t < 0)
+		return -1L;
+	lmeter(t / 1000);
+	for (j = 0; j <= LSECS; ++j)
+		if (j != (int)(lbat % (LSECS + 1)))
+			n += lbsec[j];
+	return n / LSECS;
+}
+
+/* that as text: "Live 0.3 KB/s", "Live 12 KB/s", "Live 1.2 MB/s" */
+void http_rtext(t, r)
+char *t;
+long r;
+{
+	long k = r < 1000000L ? (r * 10 + 512) / 1024 : r / 1024 * 10;	/* 1/10 KB */
+
+	if (k < 100)
+		sprintf(t, "Live %ld.%ld KB/s", k / 10, k % 10);
+	else if (k < 9995)
+		sprintf(t, "Live %ld KB/s", (k + 5) / 10);
+	else {
+		k = (r / 1024 * 10 + 512) / 1024;		/* 1/10 MB */
+		if (k < 100)
+			sprintf(t, "Live %ld.%ld MB/s", k / 10, k % 10);
+		else
+			sprintf(t, "Live %ld MB/s", (k + 5) / 10);
+	}
+}
+#endif
