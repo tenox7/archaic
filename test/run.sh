@@ -804,8 +804,8 @@ if [ "$kreq" = "GET /keys?k=a GET /keys?k=b GET /keys?k=%08 GET /keys?k=c GET /k
 else
 	bad "keys to the page: the requests are wrong: $kreq"
 fi
-ks=$(grep -E '^status: (Box|Password|Keys to the page): ' "$tmp/k1.out" | uniq | sed 's/^status: //' | tr '\n' '|')
-if [ "$ks" = "Box: a_|Box: ab_|Box: a_|Box: ac_|Keys to the page: _|Password: _|Password: *_|Password: **_|" ]; then
+ks=$(grep -E '^status: (Keys|Password|Keys to the page): ' "$tmp/k1.out" | uniq | sed 's/^status: //' | tr '\n' '|')
+if [ "$ks" = "Keys: a_|Keys: ab_|Keys: a_|Keys: ac_|Keys to the page: _|Password: _|Password: *_|Password: **_|" ]; then
 	ok "keys to the page: the status line shows the box, a password as stars"
 else
 	bad "keys to the page: the status line is wrong: $ks"
@@ -1131,8 +1131,8 @@ printf '%s\n' 'type a' 'sleep 2000' 'type b' 'sleep 3000' 'quit' |
 rm -f "$here/data/wrpr.html" "$here/data/wrps.html"
 if [ "$(grep -c 'GET /wrpr\.html?.*Fn=St' "$tmp/http.log")" = 1 ] &&
 	grep -Eq 'GET /wrpr\.html\?url=http%3A%2F%2Fx\.org%2F&Fn=St&k=&kb=text&w=' "$tmp/http.log" &&
-	awk '/^archaic: Box: ab_$/ && s == 0 { s = 1 } /^archaic: Page:/ && s == 1 { s = 2 }
-		/^archaic: Box: ab_$/ && s == 2 { s = 3 } END { exit s != 3 }' "$tmp/rf.out"; then
+	awk '/^archaic: Keys: ab_$/ && s == 0 { s = 1 } /^archaic: Page:/ && s == 1 { s = 2 }
+		/^archaic: Keys: ab_$/ && s == 2 { s = 3 } END { exit s != 3 }' "$tmp/rf.out"; then
 	ok "refresh: one St after 3 s with no keys, the box on the status line again (none: 2 s, -r 0, a password)"
 else
 	bad "refresh: wrong:"

@@ -611,8 +611,9 @@ to the web page as you type them. K, ⌫ and ↵ are gone.
 - Letters, Backspace and Tab go to WRP's `/keys`, with no new picture: the page has them at once.
   Keys typed while a request is out wait, and go in one group after it.
 - The status line shows the end of the box's text, as WRP says it is, and the keys typed since:
-  `Box: archaic browser_`. A password is stars: `Password: ******_`.
+  `Keys: archaic browser_`. A password is stars: `Password: ******_`.
   Keys with no box (shortcuts): `Keys to the page: k_`. After Tab, stars until WRP says which box it is.
+  Not with live updates: the picture shows the text.
 - Return goes with WRP's form, with the keys not sent yet (`k=ab%0D`): WRP presses Return,
   and the new picture comes.
 - Space and b scroll Archaic's frame while no box on the page has the keyboard
@@ -624,7 +625,8 @@ to the web page as you type them. K, ⌫ and ↵ are gone.
 - A key that starts a new page (a shortcut, a link): WRP's answer says so, and Archaic gets its picture (St).
 - A click, or a button, sends the keys that wait first.
 - With live updates (see Live updates), the picture shows the typed text by itself.
-  Archaic then gets no new picture after a pause, and shows no bar for it.
+  Archaic then gets no new picture after a pause, and the status line shows no text of the box and no bar.
+  Live updates off (the button, `-l 0`, off for this page): the status line shows the box's text again.
 - After 3 s with no keys (`-r n`: n s, `-r 0`: never), WRP makes the picture again (St, the page is not
   loaded again). It shows the typed text, and what the page did with it, like a list of suggestions
   that you can click. The status line keeps the box's text. On the Mac with Google's page, WRP made
@@ -676,7 +678,8 @@ as a VNC viewer does. WRP sends only the parts of the picture that changed. It n
   and draws only them.
 - A key for the page, a click, or a scroll to other slices ends the question: that goes first. Then Archaic asks again.
   A scroll in the same slices does not end it: the answer is drawn where its rows then are.
-- Text typed into the page shows by itself. So no new picture comes after a pause (`-r` is not used).
+- Text typed into the page shows by itself. So no new picture comes after a pause (`-r` is not used),
+  and the status line does not show the box's text.
 - Too much changed (the rectangles would be as many bytes as the slices): the slices come again.
 - The page is another one, or its height is: WRP's picture comes again (St). After 3 such pictures with no key
   or click, the updates stop for this page: `Live updates are off for this page: it changes again and again`.
@@ -822,7 +825,7 @@ With a WRP that has live updates, their part is left of the version, like `Live 
 | `Picture test: ABM3 is used (2.5 s, ABM 4.3 s)` | the test's result: the type from now on, and the time of each one |
 | `Picture part 3 of 9: ABM3, 5 KB in 2.7 s, 1.9 KB/s` | a slice has come: its type, its size, the time from the answer's header to its last row, and the speed that makes. It stays until the next slice or page. (While you type into the page, the box's line stays.) |
 | `2 s, 45 KB, AB8  http://...` | the page is done: the time it took, how much came, and the type of its pictures (GIF, ABM, ABM3, AB8) |
-| `Box: archaic browser_` and a bar of blocks | keys typed into the page: the box's text, and a block for each second until WRP's new picture (see Typing into the page) |
+| `Keys: archaic browser_` and a bar of blocks | keys typed into the page, without live updates: the box's text, and a block for each second until WRP's new picture (see Typing into the page) |
 
 The bar shows when the server sends the size (WRP does for its pictures).
 The spinner turns 8 steps a second by the display's clock (`g_ms`).

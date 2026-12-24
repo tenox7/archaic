@@ -2680,12 +2680,17 @@ static void tallfix()
 }
 
 /* the status line while keys go to the page: the end of the box's text,
- * as WRP said and with the keys typed since (a password as stars) */
+ * as WRP said and with the keys typed since (a password as stars). Not
+ * with live updates: the picture shows the typed text by itself. */
 static void showkeys()
 {
 	long t = g_ms();
 
-	sprintf(msg, "%s: %s_", pfoc == F_TEXT ? "Box" : pfoc == F_PASS ?
+#ifdef LIVE
+	if (livecan())
+		return;
+#endif
+	sprintf(msg, "%s: %s_", pfoc == F_TEXT ? "Keys" : pfoc == F_PASS ?
 		"Password" : "Keys to the page", kecho);
 	plen = 0;
 	kwait = refreshon(t) ? waitleft(t) : -1;
@@ -4824,7 +4829,11 @@ char *url, *post;
 			say("Stopped");
 		goto out;
 	}
+#ifdef LIVE
+	if (byrefr && direct && !livecan())
+#else
 	if (byrefr && direct)
+#endif
 		showkeys();
 	else if (done)
 		say(done);
