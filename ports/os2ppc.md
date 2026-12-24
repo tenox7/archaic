@@ -24,8 +24,9 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
   (`sdkppc.zip`, osarchive `os/os2/PowerPC`). The tools are programs for OS/2 on Intel: they build on OS/2 Warp 4 (x86),
   not on OS/2 for PowerPC. `~/VM/OS2PPC/sdk`: a Warp 4.52 VM with the SDK in `C:\PPCSDK` (`sdkenv.cmd` sets it up).
 - In `src`: `mkos2ppc.cmd` (with `HCDIR` set): each `.c` with `hcoppc -c -O`, then the link with `-Hpm -Hdef=archaic.def`.
-  It makes `archaic.exe` (204 KB). `archaic.def`: `WINDOWAPI` (a PM program), 64 KB of stack.
-- The only warning: `gif.c` L486, "sp possibly referenced before set" (it is set before it is used).
+  It makes `archaic.exe` (212 KB). `archaic.def`: `WINDOWAPI` (a PM program), 64 KB of stack.
+- 3 warnings, all harmless: `gif.c` L486 and `main.c` L2984 "possibly referenced before set" (they are set before they are used),
+  `main.c` L4467 "'=' where '==' may have been intended" (it is meant).
 
 ## OS/2 for PowerPC: what to know
 
@@ -33,7 +34,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
   `main.c` writes the picture file (`-o`) with `"wb"` (`WBIN`), as on NT.
 - The display, `pm.c`: a PM window (`WinCreateStdWindow`, `FCF_VERTSCROLL`), a micro presentation space (`GPIT_MICRO`).
   PM counts y from the bottom: `pm.c` turns it over. The system font: `GpiQueryWidthTable` for the widths.
-  Pictures: `GpiDrawBits` with a `BITMAPINFOHEADER2`, rows bottom-up, 1 or 8 bits a pixel.
+  Pictures: `GpiDrawBits` with a `BITMAPINFOHEADER2`, a row at a time, 1 or 8 bits a pixel. The target's 2 corners are both in it:
+  before 0.15 it was a pixel too wide and too high, and PM stretched each picture.
 - PM has one input queue for all programs: a program that does not take its messages stops all of PM. So the network
   never waits long: reads do not wait, and writes take only what fits in the driver's queue.
 - The scroll bar: `SBM_SETSCROLLBAR` in 16 bits, the page's place over `sk` (at most 30000).
@@ -64,4 +66,6 @@ with `slirpbridge` and WRP 4.14.5 on the host:
 - WRP's page, the picture test (AB8, 6 ms), a search, Wikipedia's OS/2 article (216n, AB8, 51 slices), a link,
   Page Down, the arrows (`g_copy` up and down), the scroll bar's box dragged, Ctrl-Q; a wrong URL gives
   `Unable to connect to WRP`.
-- Not tested: the `-t` sums, a real 40P or other PReP machine, other screen depths, updates (no `SYSID`).
+- Tested with 0.15 (2026-12-24), the same way: `-t`, pages, live updates (the same pixels as after a reload),
+  drag, typing, the scroll bar with live updates on, Esc, Ctrl-Q.
+- Not tested: a real 40P or other PReP machine, other screen depths, updates (no `SYSID`).

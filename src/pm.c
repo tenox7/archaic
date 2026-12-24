@@ -6,7 +6,7 @@
  * PM counts y up from the bottom of the window: each call turns
  * Archaic's y (down from the top) around. The font: the presentation
  * space's default, the system proportional font. Pictures go to the
- * screen as bitmaps (GpiDrawBits), rows from the bottom up, each 4
+ * screen as bitmaps (GpiDrawBits), a row at a time (see put), each 4
  * bytes long: 1 bit for black and white, 8 bits with the picture's
  * colors, which PM puts on the screen's nearest ones.
  *
@@ -93,6 +93,7 @@ static void vscroll(code, pos)
 int code, pos;
 {
 	long v;
+	int s;
 
 	switch (code) {
 	case SB_LINEUP:
@@ -122,12 +123,17 @@ int code, pos;
 		spos = -1;
 		break;
 	}
-	/* while the bar is held, the page moves now */
+	/* while the bar is held, the page moves now. stop is put aside for
+	 * this call: see ntwin.c (live updates set it at the first step) */
 	if (!inpoll) {
+		s = stop;
+		stop = 0;
 		inpoll = 1;
 		ui_poll();
 		inpoll = 0;
 		polled = 1;
+		if (s)
+			stop = 1;
 	}
 	if (code == SB_ENDSCROLL || code == SB_SLIDERPOSITION)
 		g_sbar(lpos, smax, lvis);	/* the box where the page is */
@@ -515,30 +521,33 @@ int w, h, bits, *dbpl;
 	return dib;
 }
 
-static void put(x, y, w, h, s, bpl, n, dbpl)
-int x, y, w, h, bpl, n, dbpl;
+/* a row at a time, and the target's corners are both in it (the
+ * source's top right one is not). With one call for the picture and
+ * x + w, wh - y, PM made it a pixel wider and higher (a column and a
+ * row of it twice): a live update's part did not fit the picture
+ * around it. With the right corners, a picture of more rows than one
+ * came out top down on OS/2 for PowerPC */
+static void put(x, y, w, h, s, bpl, n)
+int x, y, w, h, bpl, n;
 unsigned char *s;
 {
 	static POINTL pt[4];
-	unsigned char *d;
 	int j, i;
 
-	for (j = 0; j < h; ++j) {
-		d = dib + (long)(h - 1 - j) * dbpl;
-		for (i = 0; i < n; ++i)
-			d[i] = s[i];
-		s += bpl;
-	}
 	pt[0].x = x;
-	pt[0].y = wh - y - h;
-	pt[1].x = x + w;
-	pt[1].y = wh - y;
+	pt[1].x = x + w - 1;
 	pt[2].x = 0;
 	pt[2].y = 0;
 	pt[3].x = w;
-	pt[3].y = h;
-	GpiDrawBits(hps, (PVOID)dib, (PBITMAPINFO2)&bi, 4L, pt, ROP_SRCCOPY,
-		BBO_IGNORE);
+	pt[3].y = 1;
+	for (j = 0; j < h; ++j) {
+		for (i = 0; i < n; ++i)
+			dib[i] = s[i];
+		s += bpl;
+		pt[0].y = pt[1].y = wh - y - j - 1;
+		GpiDrawBits(hps, (PVOID)dib, (PBITMAPINFO2)&bi, 4L, pt,
+			ROP_SRCCOPY, BBO_IGNORE);
+	}
 }
 
 static void rgb(i, r, g, b)
@@ -557,11 +566,11 @@ unsigned char *bits;
 {
 	int db;
 
-	if (w <= 0 || h <= 0 || !mkdib(w, h, 1, &db))
+	if (w <= 0 || h <= 0 || !mkdib(w, 1, 1, &db))
 		return;
 	rgb(0, 255, 255, 255);
 	rgb(1, 0, 0, 0);
-	put(x, y, w, h, bits, bpl, (w + 7) >> 3, db);
+	put(x, y, w, h, bits, bpl, (w + 7) >> 3);
 }
 
 /* how many colors the screen shows */
@@ -579,11 +588,11 @@ unsigned char *pix, *pal;
 {
 	int db, i;
 
-	if (w <= 0 || h <= 0 || !mkdib(w, h, 8, &db))
+	if (w <= 0 || h <= 0 || !mkdib(w, 1, 8, &db))
 		return;
 	for (i = 0; i < 256; ++i)
 		rgb(i, pal[3 * i], pal[3 * i + 1], pal[3 * i + 2]);
-	put(x, y, w, h, pix, bpl, w, db);
+	put(x, y, w, h, pix, bpl, w);
 }
 
 /* a scroll: the pixels move. 0 if a part of them was not there
