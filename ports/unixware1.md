@@ -30,7 +30,7 @@ UnixWare 1.0 Personal Edition has no C compiler and no X11 headers. The VM has:
    make            # or: cd src; sh mkunixware1
    ```
 
-   `archaic` is about 121 KB.
+   `archaic` is about 137 KB.
 3. Test: `./archaic` in a Terminal on the desktop.
 
 ## UnixWare 1.0: what to know
@@ -44,6 +44,8 @@ UnixWare 1.0 Personal Edition has no C compiler and no X11 headers. The VM has:
 
 - `SYSID` is `unixware1` (`UNIXWARE1`, set by `mkunixware1`).
 - `cc -Xa` is ANSI C. It defines only `i386` and `unix`.
+- `mkunixware1` compiles `nsock.c` with no `-O`: the optimizer makes wrong code for the loop in `n_open()` that clears `sa`.
+  It also cleared the end of `update.c`'s CRC table, so before 0.15 no update was installed (`came broken`).
 - `uname -s` prints `UNIX_SV`, `uname -r` `4.2`: `make` looks for `UNIX_SV 4.2` on `i386`.
 - 1.0's `libc.so.1` has some functions only as `_abi_NAME` (`gettimeofday`, `syslog`, `select` ...).
   1.0's own link-time `libc.so` has a stub `NAME` for each; 2.01's has none, and the link stops with

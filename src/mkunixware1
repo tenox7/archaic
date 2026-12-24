@@ -6,7 +6,12 @@
 # X11 is in /usr/X: the libraries come with UnixWare, the headers
 # (/usr/X/include/X11) with the SDK. The network is BSD sockets (nsock.c):
 # in libsocket and libnsl, as on System V Release 4.
+# nsock.c gets no -O: the optimizer of CCS 3.0 (UnixWare 2.01's cc) starts
+# the loop in n_open() that clears sa at -16, not at 0. Each connect then
+# cleared the 16 bytes before sa too: the end of update.c's CRC table. So
+# no update was installed ("came broken").
 CC=${CC:-cc}
-$CC -Xa -O -DUNIXWARE1 -I/usr/X/include -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -Xa -O -DUNIXWARE1 -I/usr/X/include -c main.c html.c http.c gif.c pic.c update.c x11.c &&
+$CC -Xa -DUNIXWARE1 -I/usr/X/include -c nsock.c &&
 $CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -L/usr/X/lib -lX11 -lsocket -lnsl &&
 ls -l archaic
