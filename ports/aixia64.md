@@ -5,7 +5,7 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 ## Running on AIX 5.1 for IA-64
 
 - **AIX 5L 5.1** for Itanium (Project Monterey, 2001) with X11R6 and CDE, on an HP i2000 workstation
-  (QEMU's `hp-i2000` in LEMU, ATI Rage 128 Pro, 1024 x 768).
+  (QEMU's `hp-i2000` in LEMU, ATI Rage 128 Pro, 1280 x 1024).
   Kit: `aix51i2000-lemu` (LEMU), on osarchive in `os/aix/Virtual/`.
   Archaic is in the kit: `/usr/local/bin/archaic`, and its source in `/usr/local/src/archaic`.
 - System name `aixia64`: release binary `archaic-aixia64`. On another AIX 5.1 for IA-64 with X11, copy it as
@@ -34,7 +34,7 @@ The kit has all of these.
 2. Build:
 
    ```
-   sh mkaixia64    # compile and link with gcc: archaic, about 259 KB
+   sh mkaixia64    # compile and link with gcc: archaic, about 283 KB
    ```
 
    It takes about 6 minutes in the kit: gcc 3.1.1 is slow on the emulated Itanium.
@@ -52,7 +52,7 @@ The kit has all of these.
 ## What to know
 
 - gcc 3.1.1 for AIX/IA-64 is an early port. Its assembler (gas 2.14, run with `-x`) warns
-  "Use of 'ld8' may violate RAW dependency" in `choice` and `pictest` (`main.c`) and `g_text` (`x11.c`).
+  "Use of ... may violate WAW dependency" (or RAW) in `choice`, `pictest` and `load` (`main.c`) and `g_text` (`x11.c`).
   Each place is an if/else that gcc made into two instructions with opposite predicates (p16, p17)
   in one group: only one of them runs, and gas does not see that. Not a bug.
 - `nsock.c` gets "overflow in implicit constant conversion": FIONBIO does not fit in an `int`.
