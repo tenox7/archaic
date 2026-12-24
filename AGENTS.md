@@ -758,8 +758,10 @@ With `-v`, each answer is a line on standard error.
 
 Tested on macOS, 2026-12-23: Cocoa by hand. Headless: a picture with live updates is the same, pixel for pixel,
 as a new load of the page (window widths 786, 793 and 818, in 2 and 216 colors); the button off and on; `-l 0`;
-a page that fits the window. The same day on QNX 2 in LEMU: see `ports/qnx2.md`.
-Not tested on the other old systems, and `test/run.sh` has no test for them.
+a page that fits the window. `test/run.sh` has no test for them.
+Tested with 0.15 on 2026-12-24 on the old systems of the release (not NT on ARM and RISC/os, which keep their 0.14 file):
+the picture after live updates is the same, pixel for pixel, as after a reload, in 216 colors and in 2.
+With 16 or 128 colors some shades differ: WRP makes a new palette at a reload, and a live update keeps the first one.
 
 ## Drag
 
@@ -800,7 +802,7 @@ The display tells of a button that goes up (`E_UP`) and of a move with a button 
 
 Tested on macOS, 2026-12-23: Cocoa by hand (Google Maps). Headless: a drag moves a box on a test page to the
 exact place, also on a tall page; a click stays a click; no drag with live updates off or an older WRP.
-Not tested on the other displays and the old systems.
+Tested with 0.15 on 2026-12-24 on the old systems of the release: the box on the test page goes as far as the pointer.
 
 ## The status line
 

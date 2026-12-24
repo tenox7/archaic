@@ -341,10 +341,8 @@ int wait;
 			e->y = k->y;
 			switch (k->detail & ValueMask) {
 			case LeftButton:
+			case MiddleButton:	/* the ST's left button */
 				e->key = 1;
-				break;
-			case MiddleButton:
-				e->key = 2;
 				break;
 			default:
 				e->key = 3;

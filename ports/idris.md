@@ -56,7 +56,7 @@ All 13 files (197 KB) take about 2 minutes.
 
 ```
 sh mkinc     # once per folder: the X10 headers
-sh mk        # compile and link: archaic, about 160 KB
+sh mk        # compile and link: archaic, about 185 KB
 ```
 
 With Hatari's fast-forward on, `sh mk` takes about 4 minutes.
@@ -102,6 +102,7 @@ Example: load a page, then keep the window 40 s for a screenshot:
 |---|---|
 | WRP start page | 3 s |
 | Wikipedia page with its picture (8 KB as ABM) | 10 s from Return (Archaic 0.3: 30 s) |
+| a live update of a small part of the page | 3 s |
 | decode check (`-t`, `hn2.abm`, 9 KB) | 9 s |
 | decode check (`-t`, `hn2.gif`, 11 KB: a GIF with 256 colors in its table, so the slow way) | 27 s |
 | update with `-u` (a program of 132 KB, about 1.9 KB/s) | 1 min 24 s |
@@ -136,7 +137,7 @@ Test on a copy of your Idris disk.
 - `as.68k` reaches a function in the same file with a 16-bit offset: 32 KB at most.
   `main.c` has more code than that, so `mk` runs the passes of `c` by hand for it, with `as.68k -z`:
   then every call gets a 32-bit address. `c` has no flag for `-z`. `as.68k -z` then says
-  `16-bit value exceeded` and `word pc range` for about 13 branches in `main()` back to a label
+  `16-bit value exceeded` and `word pc range` for about 40 branches in `main()` back to a label
   past 32 KB. These messages are false: the code is right, and Archaic works.
 - `<X/Xlib.h>` is not on the include path, and `Xlib.h` wants a
   `<sys/param.h>` that Idris does not have. `sh mkinc` fixes both,
@@ -175,6 +176,11 @@ Test on a copy of your Idris disk.
   Archaic moves the pointer into its window when it opens.
 - Bitmaps: rows of 16-bit shorts, the **low** bit is the **left** pixel.
 - The **left** mouse button comes as `MiddleButton` (1), the right one as `RightButton` (0).
+  `x10.c` takes `MiddleButton` as the left one: a drag needs that.
+- **Stuck keys.** Idris loses bytes from the keyboard chip (keys and mouse) while the network is busy.
+  It can then read a mouse byte as a key that is never let go, and Archaic types it into the page.
+  Seen on a page that changes all the time, with live updates on and the mouse moving.
+  `archaic -l 0` starts with live updates off.
 - All four arrow keys come as the same key. Archaic does not use them.
 - No scroll bars: Archaic draws its own. Archaic asks for no motion events:
   the elevator moves when the button is let go, as in GEM.
