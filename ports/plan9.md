@@ -47,7 +47,7 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
    cd /usr/glenda/arc; mk
    ```
 
-   `archaic` is about 500 KB (386), 600 KB (arm64). `mk install` puts it in `/$objtype/bin`.
+   `archaic` is about 526 KB (386), 624 KB (arm64). `mk install` puts it in `/$objtype/bin`.
 3. Test: `./archaic -t` (no window), then `archaic` in a rio window.
 
 ## 9front: what to know
@@ -69,6 +69,9 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
   On a screen of 16 bits and more Archaic sees millions of colors.
 - The network is `nsock.c`, on APE's sockets: `select()` is in `select.h`, and `getsockopt()` takes an `int *`
   (`-DPLAN9`). The connect waits (APE has no `FIONBIO`).
+- arm64: APE's `select()` cannot end a wait. It ends one with a signal to its timer process, and the handler of a signal
+  does not run there (APE's `Ureg` is not the kernel's). After 20 waits it waits until bytes come, and the window is dead.
+  So `n_read()` only looks with `select()`, and sleeps 2 ms between two looks (`P9NAP`).
 - APE's `draw.h` and `event.h` have their own `Image` and `Event`: `plan9.c` renames them (`DImage`, `DEvent`)
   before it includes `archaic.h`. `draw.h` needs `_PLAN9_SOURCE`.
 - `pcc` warns `function args not checked` for each K&R function: no harm.
@@ -97,3 +100,5 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
     `dd -bs 1024` works.
 - 2026-12-06, 9front 11952 arm64 in LEMU (HVF): it builds, and `archaic -t` reads WRP's start page.
   The window was not tested (no drawterm window).
+- 2026-12-24, 0.15 on both CPUs, with NAT; arm64's window through 9front's `vncs`: live updates (in 216 colors and in 2,
+  the same pixels as after a reload), drag, typing, scrolling, `-u`, Ctrl-Q.

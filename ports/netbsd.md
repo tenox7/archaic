@@ -30,12 +30,12 @@ Needs NetBSD's `cc` (gcc) and X11 (the `comp`, `xbase` and `xcomp` sets). The VM
 2. Build:
 
    ```
-   make            # archaic, about 105 KB (90 KB after strip)
+   make            # archaic, about 118 KB (101 KB after strip)
    ```
 
    `make` sees NetBSD in `uname`: it adds `-I/usr/X11R7/include -L/usr/X11R7/lib -Wl,-R/usr/X11R7/lib`.
    Without the `-R`, the program does not find `libX11.so.7` when it starts.
-   It takes 30 minutes in the VM, 12 of them for `main.c` (Hatari runs the TT at its real speed).
+   It takes about 37 minutes in the VM (Hatari runs the TT at its real speed).
 3. Test. **Test mode, no window needed** (serve this folder from your computer: `python3 -m http.server 8077`):
 
    ```

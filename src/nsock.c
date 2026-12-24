@@ -90,6 +90,21 @@ extern int errno;
 
 #define CWAIT 20		/* seconds to wait for a connect */
 
+/* 9front on arm64: APE's select() cannot end a wait. It ends one with a
+ * signal to its timer process, and APE's Ureg is not the kernel's there
+ * (/arm64/include/ape/ureg.h): the handler of a signal does not run.
+ * select() then comes back at once, 20 times; then the timer process
+ * ends, and select() waits until bytes come. The window is dead
+ * meanwhile: with live updates up to a minute, on a page that does not
+ * change. So n_read()'s select() only looks there (no time to wait: no
+ * timer process), and the wait is a sleep of P9NAP microseconds between
+ * two looks: select() with no files only sleeps. */
+#ifdef PLAN9
+#ifdef P9arm64
+#define P9NAP 2000L
+#endif
+#endif
+
 /* XENIX's TCP/IP (Lachman STREAMS TCP): a connect with FIONBIO says
  * EWOULDBLOCK, select() then never says it can write, and the socket
  * never connects (a second connect: EPROTO). So the connect waits, at
@@ -268,7 +283,21 @@ char *buf;
 	fd_set r;
 	struct timeval tv;
 	int d = g_fd(), m;
+#ifdef P9NAP
+	int k = wait ? (int)(50000L / P9NAP) : 0;	/* looks in 1/20 s */
 
+	for (;;) {
+		FD_ZERO(&r);
+		FD_SET(h, &r);
+		tv.tv_sec = 0;
+		tv.tv_usec = 0;
+		m = select((h > d ? h : d) + 1, &r, (fd_set *)0, (fd_set *)0, &tv);
+		if ((m > 0 && FD_ISSET(h, &r)) || --k < 0)
+			break;
+		tv.tv_usec = P9NAP;
+		select(0, (fd_set *)0, (fd_set *)0, (fd_set *)0, &tv);
+	}
+#else
 	FD_ZERO(&r);
 	FD_SET(h, &r);
 	if (d >= 0 && wait)
@@ -281,6 +310,7 @@ char *buf;
 	tv.tv_usec = 0;
 #endif
 	m = select((h > d ? h : d) + 1, &r, (fd_set *)0, (fd_set *)0, &tv);
+#endif
 	if (m <= 0 || !FD_ISSET(h, &r))
 		return -2;
 	m = read(h, buf, n);
