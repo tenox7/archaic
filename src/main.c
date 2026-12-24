@@ -4753,7 +4753,6 @@ char *url, *post;
 			scopy(fval, items[focus].val, MAXVAL);
 	}
 	oldh = tall >= 0 ? items[tall].ih : 0L;
-	scopy(spage, wrpurl(), MAXURL);
 	scopy(base, http_url, MAXURL);
 	focus = popup = pressed = -1;
 	top = 0;
@@ -4801,6 +4800,10 @@ char *url, *post;
 		oy = 0;		/* a new page: its top. The same page: stay */
 	else if (byresize && oldh > 0)	/* in proportion: it is wider */
 		oy = lscale(oy, items[tall].ih, oldh);
+	/* for the next page. Not at its load: the user types in the address
+	 * box, and a page with just that address would look like this one,
+	 * and start at this one's place */
+	scopy(spage, wrpurl(), MAXURL);
 	ssize = 0;
 	sstop = 0;
 	tallfix();

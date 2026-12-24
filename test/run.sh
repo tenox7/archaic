@@ -1228,6 +1228,27 @@ EOF
 		grep -E 'GET /(tall|map)' "$tmp/http.log"
 	fi
 
+	# 8a. The frame's place at a new page. The page of another address
+	#     starts at its top, also when the user typed just that address
+	#     in the address box (WRP then shows what was typed). The page of
+	#     the same address keeps the place.
+	for a in a b; do
+		sed -e 's|ACTION="/wrp"|ACTION="/spb.html"|' -e "s|VALUE=\"tall\"|VALUE=\"$a\"|" \
+			"$here/data/tall.html" >"$here/data/sp$a.html"
+	done
+	printf '%s\n' 'pixels 500' "shot $tmp/s0.png" 'click 20 12' 'key ctrl-U' 'type b' \
+		'key return' "shot $tmp/s1.png" 'pixels 500' 'click 20 12' 'key return' \
+		"shot $tmp/s2.png" quit |
+		"$hl" -n -g 640x400 "http://127.0.0.1:$port/spa.html" >"$tmp/sp.out" 2>&1
+	if [ "$(grep -c 'GET /spb.html?url=b&' "$tmp/http.log")" = 2 ] &&
+		frame "$tmp/s0.png" 500 && frame "$tmp/s1.png" 0 && frame "$tmp/s2.png" 500; then
+		ok "tall: a typed address starts at the page's top; the same address keeps the place"
+	else
+		bad "tall: the place at a new page (a typed address: the top; the same address: the same place):"
+		grep -E 'GET /sp[ab]' "$tmp/http.log"
+	fi
+	rm -f "$here/data/spa.html" "$here/data/spb.html"
+
 	# 9. Archaic's own scroll bar (SDL, X11, X10 have it): the arrows, a
 	#    click in the shaft, the elevator dragged, an arrow held down.
 	#    In each shot the frame must show the right rows, and column 638
