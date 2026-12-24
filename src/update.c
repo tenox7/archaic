@@ -515,11 +515,12 @@ static int uinstall()
 	return 0;
 #else
 	indir(oldf, "archaic.old");
-#if defined(_WIN32) || defined(PLAN9) || defined(__hpux)
+#if defined(_WIN32) || defined(PLAN9) || defined(__hpux) || defined(ATARITOS)
 	/* the program that runs can be renamed, not deleted (Windows). Plan 9
-	 * has no link(): there too the old file goes to archaic.old this way.
-	 * HP-UX: rename() onto a program that runs fails (text file busy), so
-	 * no update was ever installed there */
+	 * and TOS have no link(): there too the old file goes to archaic.old
+	 * this way (on TOS no archaic.old was kept before). HP-UX: rename()
+	 * onto a program that runs fails (text file busy), so no update was
+	 * ever installed there */
 	if (!ueq(oldf, self)) {
 		unlink(oldf);
 		if (rename(self, oldf) < 0) {
