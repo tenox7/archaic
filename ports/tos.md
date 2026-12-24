@@ -26,7 +26,8 @@ make tos        # or: sh src/mktos
 - The image `archaic-mint` of `mkmint` (gcc 4.6.4, MiNTLib, GEMLib). MiNTLib runs on TOS with no MiNT.
 - `main.c` is compiled with `-Dmain=archaic_main`: `tos.c` has `main()`. `-DATARITOS` gives the system name `tos`
   (`__MINT__` is set too: `archaic.h` looks at `ATARITOS` first).
-- It makes `archaic-tos.prg` (about 220 KB), with a 128 KB stack.
+- It makes `archaic-tos.prg` (about 220 KB), with a 128 KB stack. Its program flags are 7 (the linker's default):
+  fastload, load into TT-RAM, Malloc from TT-RAM. TOS 3 and 4 use TT-RAM when there is some; an ST ignores them.
 
 ## TOS: what to know
 
@@ -70,7 +71,10 @@ make tos        # or: sh src/mktos
   TT with MagiC 6.2 (its ROM image `MAGIC62E.IMG` in place of TOS), TT high 1280x960: EdDI's `vq_scrninfo`, the window
   on MagiC's desktop, real-time sizing (WM_SIZED while the button is down: only the window changes, the new buffer
   and WRP's picture at the new width come at the release; see `resize()`).
-  Not tested: a real Atari, NVDI and graphics cards, TT low (256 colors, as the Falcon's).
+  Not tested: a real Atari, graphics cards, TT low (256 colors, as the Falcon's).
+- Tested (2026-12-21) on LEMU's TT (`-M ataritt`, ~/VM/ATARITT): TOS 3.06, 10 MB ST-RAM + 256 MB TT-RAM,
+  NVDI 5 (EdDI), Geneva 1.06 with NeoDesk 4, STinG 1.26 with EtherNEC (`ENEC.STX`), TT high 1280x960,
+  WRP 4.15.0 on the host's LAN address. Archaic loads into TT-RAM. Pages, links, the fuller box, the arrow keys, Ctrl-Q.
 - Hatari for tests: EmuTOS does not run AHDI's boot sector, so it boots from A: and `C:\AUTO` does not run.
   Start `C:\AUTO\STING.PRG` from the desktop (STinG stays after a resolution change). The Falcon has no ACSI:
   give the same disk image with `--ide-master`. The NetUSBee takes the cartridge port, so no GEMDOS drive (`--harddrive`).
