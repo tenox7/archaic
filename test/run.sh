@@ -1457,6 +1457,27 @@ if ${CC:-cc} $uw -DSYSID='"@(#)Archaic for test"' -o "$tmp/u/old" $usrc >"$tmp/u
 			cat "$tmp/u/out"
 		fi
 	done
+	# the file that the name gives is another program (TOS, from a shell:
+	# the shell's file): Archaic does not replace it, and gets nothing
+	rm -rf "$tmp/u/bin"
+	mkdir "$tmp/u/bin"
+	printf '#!/bin/sh\necho another program\n' >"$tmp/u/bin/archaic"
+	chmod 755 "$tmp/u/bin/archaic"
+	cp "$tmp/u/bin/archaic" "$tmp/u/other"
+	n0=$(grep -c 'GET /archaic-update?p=test&f=' "$tmp/http.log")
+	(cd "$tmp/u/cwd" &&
+		python3 -I -c 'import os, sys; os.execve(sys.argv[1], ["archaic", "-u", sys.argv[3]], {"PATH": sys.argv[2]})' \
+		"$tmp/u/old" "$tmp/u/bin" "127.0.0.1:$port") >"$tmp/u/out" 2>&1
+	rc=$?
+	n1=$(grep -c 'GET /archaic-update?p=test&f=' "$tmp/http.log")
+	if [ $rc = 1 ] && [ "$n0" = "$n1" ] && cmp -s "$tmp/u/bin/archaic" "$tmp/u/other" &&
+		[ "$(ls -A "$tmp/u/bin")" = archaic ] &&
+		grep -q "^archaic: Archaic 99.0 is out. Not installed: $tmp/u/bin/archaic is not Archaic\$" "$tmp/u/out"; then
+		ok "update -u: the file is another program: not replaced, no download"
+	else
+		bad "update -u: the file is another program (status $rc, $n0 $n1 downloads):"
+		cat "$tmp/u/out"
+	fi
 	uans "$ver" "$sz" "$crc"
 	if urun "Archaic $ver is the newest" && same 0; then
 		ok "update -u: the same version: nothing changes"

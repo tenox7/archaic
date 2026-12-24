@@ -954,6 +954,8 @@ Archaic --HTTP--> WRP, /archaic-update --HTTPS--> GitHub: the newest release of 
   The status line says `Archaic upgraded to 0.9. Start archaic again to use it: /usr/local/bin/archaic`.
   The program that runs stays as it is, until you quit it.
 - Archaic can't write the folder: `Archaic 0.9 is out. To upgrade, start archaic as root`.
+- The file is not Archaic (it has no `@(#)Archaic for NAME` mark): `Archaic 0.9 is out. Not installed: FILE is not Archaic`.
+  Archaic replaces only an Archaic for its system. On TOS, a shell (Gulam) gives Archaic the shell's own file name.
 - These lines also go to the terminal (standard error).
 - A click while Archaic asks: the question stops, and comes again later (3 times at most).
   Esc stops it for this run.

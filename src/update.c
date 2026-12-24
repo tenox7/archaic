@@ -438,6 +438,31 @@ char *f;
 	return n == 0 && got == nsize && ((c ^ 0xffffffffL) & 0xffffffffL) == ncrc;
 }
 
+/* Is file f an Archaic for this system: has it the mark (sysid)? The
+ * name the program was started with can be another program's: on TOS,
+ * from a shell, shel_read() gives the shell's file. An update must not
+ * replace such a file. The mark starts with its only @. */
+static int umine(f)
+char *f;
+{
+	int fd, n, i, k = 0;
+
+	fd = OPENR(f);
+	if (fd < 0)
+		return 0;
+	while ((n = read(fd, (char *)blk, (int)sizeof blk)) > 0)
+		for (i = 0; i < n; ++i) {
+			if (blk[i] != (unsigned char)sysid[k])
+				k = 0;
+			if (blk[i] == (unsigned char)sysid[k] && !sysid[++k]) {
+				close(fd);
+				return 1;
+			}
+		}
+	close(fd);
+	return 0;
+}
+
 /* Are a and b the same name? */
 static int ueq(a, b)
 char *a, *b;
@@ -591,6 +616,11 @@ char *wrp, *prog;
 	if (!findself(prog)) {
 		sprintf(upd_msg, "Archaic %s is out. To upgrade, start it as root, by its full name",
 			nver);
+		return U_OUT;
+	}
+	if (!umine(self)) {
+		sprintf(upd_msg, "Archaic %s is out. Not installed: %.200s is not Archaic",
+			nver, self);
 		return U_OUT;
 	}
 	dirof();
