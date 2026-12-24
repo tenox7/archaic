@@ -26,9 +26,9 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 Needs Sun's C compiler, `cc` (the kit has it), and SunView's libraries in `/usr/lib`:
 `libsuntool`, `libsunwindow`, `libpixrect` (SunOS has them with SunView).
 
-1. Copy these 10 files (206 KB) into a folder on SunOS, with ftp, rcp or a CD
+1. Copy these 11 files (278 KB) into a folder on SunOS, with ftp, rcp or a CD
    (the kit: `CD=file.iso ./run.sh`, then `mount -rt hsfs /dev/sr0 /cdrom`):
-   `src/archaic.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `sunview.c` and `mksunview`.
+   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `sunview.c` and `mksunview`.
    The kit lets root in with rsh, on port 41414 of your computer.
 2. Build:
 

@@ -24,8 +24,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 
 Needs **gcc** (2.5.8 in `/usr/local/bin`: the FreeBee kit has it) and WIN/TCP.
 
-1. Copy these 10 files (197 KB) into a folder on the 3B1, with ftp, rcp or a floppy:
-   `src/archaic.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `unixpc.c`, `ntwg.c` and `mkunixpc`.
+1. Copy these 11 files (266 KB) into a folder on the 3B1, with ftp, rcp or a floppy:
+   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `unixpc.c`, `ntwg.c` and `mkunixpc`.
    The FreeBee kit forwards the 3B1's ftp to port 35121 on your computer, and rsh to 35514.
 2. Build:
 
