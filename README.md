@@ -175,6 +175,7 @@ WRP's form is one line at the top of the window:
 | ![back](screenshots/icons/bk.png) | back |
 | ![stop](screenshots/icons/st.png) | stop loading |
 | ![reload](screenshots/icons/re.png) | reload |
+| ![live updates](screenshots/icons/lv.png) | live updates, on (black) or off: the parts of the page that change come by themselves |
 | ![Backspace](screenshots/icons/bs.png) ![Return](screenshots/icons/rt.png) ![keys](screenshots/icons/k.png) | only with an older WRP: Backspace, Return and text for the web page |
 | ![zoom](screenshots/icons/z.png) | zoom |
 | ![colors](screenshots/icons/c.png) | colors, with d (dither) or n (no dither): 256d, 216n ... (only on a display with colors) |
@@ -202,7 +203,7 @@ Where the window system has no scroll bar, Archaic draws its own, in the style o
 ![Archaic's own scroll bar at the right, in GEM style: Wikipedia's Atari ST article](screenshots/scrollbar.png)
 
 ```
-archaic [-g WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] [-u] [-n] [--version] [--help] [url]
+archaic [-g WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] [-l n] [-u] [-n] [--version] [--help] [url]
 ```
 
 | Option | Does |
@@ -217,6 +218,7 @@ archaic [-g WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n
 | `-o file` | save the first picture (PBM or PPM) |
 | `-s script` | play a script, then quit |
 | `-r n` | a new picture n seconds after you stop typing into the page (default 3, 0 never) |
+| `-l n` | live updates: 1 (default) or 0, none |
 | `-u` | update Archaic now, then quit |
 | `-n` | no updates |
 | `--version` | show the version, then quit |
