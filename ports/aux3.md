@@ -1,7 +1,7 @@
 # Archaic on A/UX 3
 
 The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in [AGENTS.md](../AGENTS.md).
-A/UX 2.0 (Mac IIx): [aux2.md](aux2.md).
+A/UX 2.0 (Mac IIx): [aux2.md](aux2.md). A/UX 1.1: [aux1.md](aux1.md).
 
 ## Running on A/UX 3
 

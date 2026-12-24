@@ -42,7 +42,13 @@
  * The network is BSD sockets (nsock.c): it waits in WaitNextEvent too
  * (mac_sel), with ui_setselect, so the Finder and the other programs
  * run meanwhile (A/UX Toolbox: Macintosh ROM Interface, chapter 2). No
- * Apple events. noCD: the current folder stays the shell's. */
+ * Apple events. noCD: the current folder stays the shell's.
+ *
+ * A/UX 1.1 (AUX1): it has no Finder, and one Toolbox program at a time,
+ * on the console. Its libmac has no ui_setselect: mac_sel waits as
+ * Apple's term does (/usr/lib/mac/examples/term), in select() for the
+ * Toolbox's own file (udevfd: a key, the mouse) and for the socket.
+ * Its console draws over the window: see hush. */
 #include "archaic.h"
 #include <string.h>
 #ifdef AUX
@@ -71,7 +77,12 @@
 #define osEvt app4Evt
 #define ctFlags transIndex
 #define GetMBarHeight() 20
+#ifdef AUX1
+#include <sys/time.h>
+extern int udevfd;		/* libmac: the file the events come from */
+#else
 int ui_setselect();
+#endif
 int noCD = 1;			/* libmac: the shell's folder, not Archaic's */
 #else
 #include <Multiverse.h>
@@ -235,6 +246,40 @@ static void resized()
 	q[(qin + NQ - 1) % NQ].h = wh;
 }
 
+#ifdef AUX1
+/* A/UX 1.1's console draws its text on the screen itself, also over the
+ * Toolbox's windows. So while Archaic's window is open (on 1), stdout
+ * and stderr go nowhere if they are the console: the window shows the
+ * errors. A file or a telnet login gets them as ever. */
+static void hush(on)
+int on;
+{
+	static int old[3];
+	char *t, *ttyname();
+	int i, n;
+
+	fflush(stdout);
+	fflush(stderr);
+	for (i = 1; i < 3; ++i) {
+		if (!on && old[i] > 0) {
+			dup2(old[i], i);
+			close(old[i]);
+			old[i] = 0;
+		}
+		if (!on || old[i] > 0 || !(t = ttyname(i)) ||
+			(strcmp(t, "/dev/console") && strcmp(t, "/dev/syscon") &&
+			strcmp(t, "/dev/systty")))
+			continue;
+		n = open("/dev/null", 1);
+		if (n < 0)
+			continue;
+		old[i] = dup(i);
+		dup2(n, i);
+		close(n);
+	}
+}
+#endif
+
 int g_open(geom, w, h)
 char *geom;
 int *w, *h;
@@ -299,6 +344,9 @@ int *w, *h;
 	aclip();
 	*w = ww - MSB;
 	*h = wh;
+#ifdef AUX1
+	hush(1);
+#endif
 	return 0;
 }
 
@@ -307,6 +355,9 @@ void g_close()
 	if (win)
 		DisposeWindow(win);
 	win = 0;
+#ifdef AUX1
+	hush(0);
+#endif
 }
 
 void g_title(s)
@@ -938,18 +989,40 @@ int fd, wr;
 long t;
 {
 	EventRecord ev;
-	int m, got;
+#ifdef AUX1
+	struct timeval tv;
+	int r, w;
+#else
+	int got;
+#endif
+	int m;
 
 	if (fd < 0 || fd > 31) {
 		mac_wait(t);
 		return;
 	}
 	m = 1 << fd;
+#ifdef AUX1
+	if (next(&ev, 0L)) {
+		handle(&ev);
+		return;
+	}
+	r = 1 << udevfd;
+	w = 0;
+	if (wr)
+		w = m;
+	else
+		r |= m;
+	tv.tv_sec = t / 60;
+	tv.tv_usec = t % 60 * 1000000L / 60;
+	select(32, &r, &w, (int *)0, &tv);
+#else
 	ui_setselect(fd + 1, wr ? 0 : m, wr ? m : 0, 0);
 	got = next(&ev, t);
 	ui_setselect(0, 0, 0, 0);
 	if (got)
 		handle(&ev);
+#endif
 }
 #endif
 
@@ -1077,7 +1150,9 @@ int main()
 	cqd = env.hasColorQD;
 #ifdef AUX
 	wne = 1;		/* A/UX 3: System 7's Toolbox */
+#ifndef AUX1
 	sys7 = 1;
+#endif
 #else
 	wne = NGetTrapAddress(0xA860, kToolboxTrapType) !=
 		NGetTrapAddress(0xA89F, kToolboxTrapType);

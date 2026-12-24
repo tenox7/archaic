@@ -22,6 +22,9 @@
 #ifdef sun
 #include <sys/types.h>		/* nor SunOS 3's */
 #endif
+#ifdef AUX1
+#include <sys/types.h>		/* nor A/UX 1.1's */
+#endif
 #include <time.h>
 
 char http_url[MAXURL];

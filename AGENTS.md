@@ -75,7 +75,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/pm.c` | display for OS/2 (Presentation Manager): a PM window with a micro presentation space and PM's own scroll bar (see `ports/os2ppc.md`) |
 | `src/nslip.c` | network for a system with no TCP/IP (OS/2 for PowerPC): SLIP on a serial port, with a small IP, UDP (DNS) and TCP of its own. Only the serial part (`s_` functions) is for each system |
 | `src/mkos2ppc.cmd`, `archaic.def` | OS/2 for PowerPC: build on OS/2 Warp 4 (Intel) with MetaWare High C of IBM's PowerPC SDK (`pm.c`, `nslip.c`). `archaic.def`: a PM program |
-| `src/mkaux`, `auxrsrc.r` | A/UX 2 and 3 script: compile and link with A/UX's cc and the A/UX Toolbox (libmac), for `mac.c` and `nsock.c`. `auxrsrc.r`: the SIZE resource, which `rez` puts in `%archaic`, the resource file next to the program |
+| `src/mkaux`, `auxrsrc.r` | A/UX 1.1, 2 and 3 script: compile and link with A/UX's cc and the A/UX Toolbox (libmac), for `mac.c` and `nsock.c`. `auxrsrc.r`: the SIZE resource, which `rez` puts in `%archaic`, the resource file next to the program (not on A/UX 1.1) |
 | `src/mgr.c` | display for MGR (Bellcore), as on SCO XENIX: escape codes on the window's tty, bitmaps of 1 bit a pixel. It keeps the window's pixels and sends only what changed (see `ports/xenix.md`) |
 | `src/mkxenix` | SCO XENIX 386 script: compile and link with XENIX's cc, for MGR (`mgr.c`, `nsock.c`): each file in a cc of its own, 2 s apart |
 | `src/mkxenix11` | SCO XENIX 386 script: as `mkxenix`, for X11 (`x11.c`, `nsock.c`): X11R4 with X386. `make xenix11` runs it |
@@ -1043,6 +1043,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | AIX PS/2 1.3 | `_AIX`, `ps2` | `aixps2` |
 | AIX 5.1 for Itanium (IA-64) | `_AIX`, `__ia64` | `aixia64` |
 | Ultrix 4 | `ultrix` | `ultrix4` |
+| A/UX 1.1 | `AUX`, `AUX1` (mkaux, on A/UX 1.1) | `aux1` |
 | A/UX 2 | `AUX`, `AUX2` (mkaux, on A/UX 2.0) | `aux2` |
 | A/UX 3 | `AUX` (mkaux) | `aux3` |
 | FreeMiNT (Atari, ARAnyM) | `__MINT__` (m68k-atari-mint gcc) | `mint` |
@@ -1258,6 +1259,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | Mac OS 6 and 7.5 (68k Mac) | [ports/mac.md](ports/mac.md) | Snow |
 | FreeMiNT with GEM (Atari) | [ports/mint.md](ports/mint.md) | ARAnyM |
 | TOS with GEM (ST, STE, TT, Falcon) | [ports/tos.md](ports/tos.md) | Hatari |
+| A/UX 1.1 | [ports/aux1.md](ports/aux1.md) | QEMU (LEMU) |
 | A/UX 2 | [ports/aux2.md](ports/aux2.md) | QEMU (LEMU) |
 | A/UX 3 | [ports/aux3.md](ports/aux3.md) | QEMU (LEMU) |
 | Windows NT 3.1 and newer (x86, MIPS, Alpha, PowerPC) | [ports/nt.md](ports/nt.md) | QEMU (LEMU) |

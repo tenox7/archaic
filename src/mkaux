@@ -1,5 +1,5 @@
-# mkaux - build Archaic on A/UX 2 and 3 (68k Macintosh) with the A/UX
-# Toolbox: sh mkaux
+# mkaux - build Archaic on A/UX 1.1, 2 and 3 (68k Macintosh) with the
+# A/UX Toolbox: sh mkaux
 # cc is A/UX's own C compiler, K&R (-DNOPROTO), with its big tables
 # (-B /usr/lib/big/). The display is mac.c, the one of the classic Mac
 # OS, through the A/UX Toolbox: its headers are in /usr/include/mac, and
@@ -15,15 +15,26 @@
 # a strings.h and a memory.h. Its rez is a Toolbox program: it runs only
 # while someone is logged in to the Finder ("Can't create low memory
 # segment" without).
+# A/UX 1.1 (uname -r 1.1): AUX1, the system name aux1. Its libmac is not
+# shared, and the link is the one of /usr/lib/mac/examples/makefile. Its
+# Toolbox starts a program with no resource file: archaic is one file.
 CC=cc
 CFLAGS="-O -B /usr/lib/big/ -DAUX -DNOPROTO"
 MACI=
 case "`uname -r`" in
+1.*) CFLAGS="$CFLAGS -DAUX1"; MACI=-I/usr/include/mac ;;
 2.*) CFLAGS="$CFLAGS -DAUX2"; MACI=-I/usr/include/mac ;;
 esac
 $CC $CFLAGS -Dmain=archaic_main -c main.c &&
 $CC $CFLAGS -c html.c http.c gif.c pic.c update.c nsock.c &&
-$CC $CFLAGS $MACI -c mac.c &&
+$CC $CFLAGS $MACI -c mac.c || exit 1
+case "`uname -r`" in
+1.*)
+	ld /usr/lib/maccrt0.o -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o mac.o \
+		/usr/lib/low.o -lmac -lat -lc /usr/lib/low.ld &&
+	ls -l archaic
+	exit ;;
+esac
 ld /usr/lib/maccrt0.o /lib/crt2.o -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o mac.o \
 	/usr/lib/low.o -lmac_s -lat -lld -lmr -lc_s /lib/crtn.o /usr/lib/low.ld &&
 /mac/bin/rez -i /:mac:lib:rincludes auxrsrc.r &&
