@@ -181,9 +181,10 @@ WRP's form is one line at the top of the window:
 | ![colors](screenshots/icons/c.png) | colors, with d (dither) or n (no dither): 256d, 216n ... (only on a display with colors) |
 | ![dither](screenshots/icons/d.png) | dither, in black and white: 2p (only photos: sharp text, the default), 2d (all), 2n (none) |
 
-To type into the web page, just type: the keys go to its box, and the status line shows the box's text.
+To type into the web page, just type: the keys go to its box.
 Return sends it. To choose a box, click it in the picture.
-With live updates, the picture shows what you type. Without them, a new picture comes after 3 s with no keys (not on the 3B1, Idris and the DMD 5620).
+With live updates, the picture shows what you type. Without them, the status line shows it: `Keys: text_`.
+A new picture comes after 3 s with no keys (not on the 3B1, Idris and the DMD 5620).
 With an older WRP: type in ![keys](screenshots/icons/k.png), then click ![Return](screenshots/icons/rt.png).
 
 | Key | Does |
@@ -194,6 +195,7 @@ With an older WRP: type in ![keys](screenshots/icons/k.png), then click ![Return
 | Page Up, Page Down, Space, b | scroll a window (Space and b: when no box has the keyboard) |
 | ↑, ↓, mouse wheel | scroll a quarter of a window |
 | right button (DMD 5620: the middle one) | scroll: top half of the window up, bottom half down |
+| drag on the picture | goes to the web page: a map moves with it (with live updates) |
 | Ctrl-Q | quit |
 
 The 3B1's own keys (Exit, Page, Prev) and the window frames of the 3B1, SunView, the Mac and GEM work too.
