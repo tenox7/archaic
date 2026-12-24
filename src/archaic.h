@@ -238,8 +238,11 @@ extern char ident[];
 #ifdef ASV
 #define SYSID "@(#)Archaic for asv"
 #endif
+/* INTERACTIVE UNIX: its rename() (libinet.a) does not replace a file
+ * that is there (EEXIST): the new file goes in as with no rename() */
 #ifdef ISC
 #define SYSID "@(#)Archaic for isc"
+#define NORENAME
 #endif
 /* Plan 9 (9front, mkfile's build with APE): a system for each CPU, from
  * mkfile's -DP9$objtype. APE has no PATH: UPDPATH is the CPU's bin */

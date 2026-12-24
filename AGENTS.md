@@ -973,6 +973,8 @@ Archaic --HTTP--> WRP, /archaic-update --HTTPS--> GitHub: the newest release of 
 4. It makes the file executable (755). The old program stays as `archaic.old`.
 5. It puts the new file in the place of the old one, with `rename()`. Idris, the 3B1 and the 3B2 have no `rename()`
    (`NORENAME` in `archaic.h`): there it is `unlink()`, then `link()`, and only if `archaic.old` was made.
+   INTERACTIVE UNIX is `NORENAME` too: its `rename()` does not replace a file that is there (before 0.15 no update
+   was installed there).
    If `link()` fails, `archaic.old` goes back.
    Windows NT, Plan 9, TOS and HP-UX: the program that runs is renamed to `archaic.old`, then the new file gets its name.
    (On HP-UX, `rename()` onto a program that runs fails with "Text file busy": before 0.15 no update was installed there.
