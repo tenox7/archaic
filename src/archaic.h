@@ -348,6 +348,16 @@ extern char sysid[];		/* update.c: SYSID, */
  * end of its files. In a string: "\r\012" */
 #define LF 012
 
+/* LIVE: live updates. WRP tells Archaic what changed on the page, and
+ * Archaic draws only that (main.c's livework). Not for the DMD 5620
+ * (REMOTE): its slices are in the terminal. Not on QNX 2: main.c's code
+ * is almost 64 KB there, the most that one file can have. */
+#ifndef REMOTE
+#ifndef QNX2
+#define LIVE 1
+#endif
+#endif
+
 /* limits: all memory is static or comes from malloc once per image */
 #define MAXITEM 600		/* words, fields, buttons, images on a page */
 #define MAXOPT 120		/* <OPTION>s on a page */
@@ -435,6 +445,13 @@ extern char *http_note;		/* a note for WRP's log, for the next request */
 extern long http_fast;		/* X-Fast-Length: the body's size in the type
 				 * that decodes fastest, when the server
 				 * chose among more than one; else 0 */
+#ifdef LIVE
+extern long http_ver;		/* X-Wrp-Ver: the version of the page's picture
+				 * that the body's rows are of (main.c: live
+				 * updates); 0 if the server names none */
+long http_wire P((void));	/* the bytes the last http_open()'s request took
+				 * on the line so far, both ways, with headers */
+#endif
 int http_open P((char *url, char *post));
 int http_getc P((void));
 /* the body's bytes with no call for each: see http.c */
@@ -465,6 +482,12 @@ void pic_fill P((unsigned char *p, long n, int c));	/* n bytes to c */
 #define pic_wipe(p, n) pic_fill(p, n, 0)		/* n bytes to 0 */
 /* n bytes from s to d, the first one first (d after s: they may overlap) */
 void pic_copy P((unsigned char *d, unsigned char *s, long n));
+#ifdef LIVE
+/* The packed rows of a rectangle of w x h pixels from the body into buf:
+ * ABM's tokens for depth 1 (rows of whole bytes), AB8's for depth 8. For
+ * the live updates (main.c). 0 ok, -1 a broken one, or the body ended */
+int pic_rect P((unsigned char *buf, int w, int h, int depth));
+#endif
 /* gif.c: a GIF, after its first 2 bytes "GI" */
 int gif_load P((Image *im));
 
@@ -477,6 +500,10 @@ void ui_note P((int phase));	/* http.c: what http_open() does now, */
 #define H_CONNECT 1		/*  connecting to http_host, */
 #define H_WAIT 2		/*  waiting for the answer, */
 #define H_BODY 3		/*  the headers have come; 0: no load */
+#ifdef LIVE
+int ui_idle P((void));		/* headless.c: 1 while Archaic only waits for a
+				 * change of the page (a live update) */
+#endif
 void ui_what P((char *s));	/* update.c: what comes ("": show nothing), */
 void ui_prog P((void));		/*  and how much of it has come */
 

@@ -68,6 +68,9 @@ static Image *im;
 static unsigned char *op, *oend;	/* the next byte of the rows, their end */
 static unsigned char *omark;		/* at op >= omark, new rows are whole */
 static int oshown;			/* rows shown so far */
+#ifdef LIVE
+static int orect;			/* pic_rect(): no rows are shown */
+#endif
 
 /* rows y up to y + n - 1 are done: count the bytes used, then show them */
 void pic_rows(img, y, n)
@@ -158,6 +161,12 @@ static void rowsout()
 {
 	int done = (int)(PDIFF(op, im->bits) / im->bpl);
 
+#ifdef LIVE
+	if (orect) {
+		omark = oend;
+		return;
+	}
+#endif
 	if (done > oshown) {
 		pic_rows(im, oshown, done - oshown);
 		oshown = done;
@@ -774,6 +783,36 @@ static int ab8load()
 	rowsout();
 	return r;
 }
+
+#ifdef LIVE
+/* A rectangle of a live update (WRP's live.go): its packed rows from the
+ * body into buf, w x h pixels. depth 1: ABM's tokens, rows of whole
+ * bytes; 8: AB8's, a byte a pixel (the colors are the slice's). 0 if all
+ * its rows came, -1 if not. No row goes to the screen: main.c puts them
+ * into the slices. */
+int pic_rect(buf, w, h, depth)
+unsigned char *buf;
+int w, h, depth;
+{
+	static Image t;
+	int r;
+
+	im = &t;
+	t.w = w;
+	t.h = h;
+	t.depth = depth;
+	t.bpl = depth == 8 ? w : (w + 7) / 8;
+	t.bits = buf;
+	t.pal = 0;
+	op = buf;
+	oend = buf + (long)t.bpl * h;
+	omark = oend;
+	orect = 1;
+	r = depth == 8 ? ab8rows() : abmrows();
+	orect = 0;
+	return r < 0 || op < oend ? -1 : 0;
+}
+#endif
 
 /* read a picture into img (bits and pal from malloc): 0 ok, -1 not a
  * picture Archaic knows, or broken. img->kind says what it was. */

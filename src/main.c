@@ -1,7 +1,7 @@
 /* main.c - Archaic: the page on the screen, the mouse and the keys.
  *
  *	archaic [=WxH+X+Y] [-a] [-c n] [-f fmt] [-t] [-v] [-o file]
- *		[-s script] [-r n] [-u] [-n] [--version] [--help] [url]
+ *		[-s script] [-r n] [-l n] [-u] [-n] [--version] [--help] [url]
  *
  * url		WRP's address: host:port or http://host:port/
  *		(default $WRP, else DEFURL)
@@ -25,6 +25,8 @@
  * -r n		keys typed straight into the page: WRP's picture again
  *		after n seconds with no keys (default RDEF), 0 never
  *		(refresh). Not where the display has no clock
+ * -l n		live updates: the parts of WRP's picture that change come
+ *		by themselves (livework). 1 (default) or 0: none
  * -u		update: ask WRP for a newer Archaic and install it (see
  *		update.c), then quit. No window
  * -n		no updates. Without it, Archaic asks WRP once a run, when
@@ -90,6 +92,9 @@
 
 #ifdef NOPROTO
 char *getenv();
+#ifdef LIVE
+char *malloc();
+#endif
 void free();
 #else
 #include <stdlib.h>
@@ -125,6 +130,10 @@ typedef struct slice {
 	Image im;
 	long y0;		/* the page row of its first row */
 	int state;		/* 0 empty, 1 loading, 2 here */
+#ifdef LIVE
+	long ver;		/* the version of WRP's picture that its rows
+				 * are of (live updates), 0 if WRP names none */
+#endif
 } Slice;
 static Slice BIGTAB slices[NSLICE];
 static int tall = -1;		/* its item, or -1 */
@@ -295,6 +304,39 @@ static long klast;		/* g_ms() when the last key went to the page */
 static int rdue;		/* keys went to the page since its last picture */
 static int prefr;		/* the pending load is that new picture */
 static int kwait = -1;		/* the wait bar's blocks (drawwait), -1 none */
+#ifdef LIVE
+/* Live updates: the parts of WRP's picture that changed since Archaic got
+ * them. See livework. LIVE (archaic.h): not on every system. */
+#define LBUF 32768L		/* a rectangle's rows unpacked, at most (WRP's liveRectMax) */
+#define LMAGIC 0x41425531L	/* an answer starts with "ABU1" */
+#define LSLOW 20000L		/* an update that took more ms: no more of them */
+static int liveopt = 1;		/* -l: 0 none */
+static int liveoff;		/* none for this page: WRP has none, an answer
+				 * was bad, Esc, or the page changes again and
+				 * again */
+static int inlive;		/* a question about changes is out: 1 it waits
+				 * at WRP, 2 its answer comes */
+static long lk0, lk1;		/* the slices it asks about */
+static int livenew;		/* new pictures that WRP's "page new" got,
+				 * since the user did something */
+static int plive;		/* the pending load is such a picture */
+static unsigned char *lbuf;	/* a rectangle's rows */
+static char lvtext[] = "Lv";	/* their button's text (it has a picture) */
+static int livebtn = -1;	/* the button for them, in WRP's form (its lv:
+				 * this WRP has them), or -1 */
+static int lvagain;		/* slices that an answer made Archaic get
+				 * again, and that are still to come */
+/* What the live updates take of the line, for the status line: the
+ * bytes of the last LSECS whole seconds, both ways, with the headers.
+ * They are the questions and their answers, and the slices and pictures
+ * that an answer made Archaic get again. */
+#define LSECS 5
+static long lbsec[LSECS + 1];	/* each second's bytes: this second's are
+				 * lbsec[lbat % (LSECS + 1)] */
+static long lbat = -1;		/* this second: g_ms() / 1000 (-1: none yet) */
+static long ltick = -1;		/* the second of the last livetick() */
+static char lstat[24];		/* the status line's live part, as drawn */
+#endif
 static int wx;			/* its place on the status line */
 static char empty[] = "";
 
@@ -389,20 +431,53 @@ static char *vers()
 	return v;
 }
 
-/* its width, or 0 where the window is less than 4 times as wide */
+#ifdef LIVE
+/* The status line's live part, left of the version: the live updates are
+ * on or off, and what they take of the line (livetext). Its room: as
+ * wide as its longest text, or 0: WRP's form has no button for them
+ * (this WRP has none), or the window is less than 4 times as wide. */
+static int livew()
+{
+	static char *a = "Live 000 KB/s", *b = "Live 000 MB/s";
+	static int w;		/* measured once: the font stays */
+	int k;
+
+	if (livebtn < 0 || headless)
+		return 0;
+	if (w <= 0) {
+		w = tw(a, len(a));
+		k = tw(b, len(b));
+		if (k > w)
+			w = k;
+	}
+	return w * 4 <= winw ? w : 0;
+}
+#endif
+
+/* its width, or 0 where the window is less than 4 times as wide (with
+ * the live part: less than 3 times as wide as both. That part stays) */
 static int versw()
 {
 	char *v = vers();
 	int w = tw(v, len(v));
 
+#ifdef LIVE
+	if (livew() > 0 && (w + livew()) * 3 > winw)
+		return 0;
+#endif
 	return w * 4 <= winw ? w : 0;
 }
 
-/* the right end of the status line's text and bars: left of the version */
+/* the right end of the status line's text and bars: left of the version
+ * (and of the live part) */
 static int sright()
 {
 	int w = versw();
 
+#ifdef LIVE
+	if (livew() > 0)
+		return (w > 0 ? winw - 3 * M - w : winw - M) - livew() - 2 * M;
+#endif
 	return w > 0 ? winw - 3 * M - w : winw - M;
 }
 
@@ -555,12 +630,119 @@ static void spin()
 }
 #endif
 
+#ifdef LIVE
+/* 1 if WRP tells Archaic what changes on this page (livework): a slice
+ * came with its version */
+static int livecan()
+{
+	int i;
+
+	if (!liveopt || liveoff || tall < 0)
+		return 0;
+	for (i = 0; i < NSLICE; ++i)
+		if (slices[i].state == 2 && slices[i].ver > 0)
+			return 1;
+	return 0;
+}
+
+/* The meter of the live updates' bytes, at second s: the seconds since
+ * the last call have none. */
+static void lmeter(s)
+long s;
+{
+	int j;
+
+	if (lbat < 0 || s < lbat || s - lbat > LSECS) {
+		for (j = 0; j <= LSECS; ++j)	/* the first call, the clock */
+			lbsec[j] = 0;		/*  went round, or all are old */
+		lbat = s;
+	}
+	while (lbat < s)
+		lbsec[(int)(++lbat % (LSECS + 1))] = 0;
+}
+
+/* n more bytes went over the line for the live updates */
+static void liveadd(n)
+long n;
+{
+	long t = g_ms();
+
+	if (t < 0 || n <= 0)
+		return;
+	lmeter(t / 1000);
+	lbsec[(int)(lbat % (LSECS + 1))] += n;
+}
+
+/* what they take: bytes a second, in the last LSECS whole seconds (so
+ * the number is still while the updates are regular); -1: the display
+ * has no clock */
+static long liverate()
+{
+	long t = g_ms(), n = 0;
+	int j;
+
+	if (t < 0)
+		return -1L;
+	lmeter(t / 1000);
+	for (j = 0; j <= LSECS; ++j)
+		if (j != (int)(lbat % (LSECS + 1)))
+			n += lbsec[j];
+	return n / LSECS;
+}
+
+/* The status line's live part: "Live off" (the button, -l 0, or none for
+ * this page), "Live on" (no picture that has them is here, or no clock),
+ * else what they take of the line: "Live 0.3 KB/s", "Live 12 KB/s",
+ * "Live 1.2 MB/s". */
+static char *livetext()
+{
+	static char t[24];
+	long r, k;
+
+	if (!liveopt || liveoff)
+		return "Live off";
+	if (!livecan() || (r = liverate()) < 0)
+		return "Live on";
+	k = r < 1000000L ? (r * 10 + 512) / 1024 : r / 1024 * 10;	/* 1/10 KB */
+	if (k < 100)
+		sprintf(t, "Live %ld.%ld KB/s", k / 10, k % 10);
+	else if (k < 9995)
+		sprintf(t, "Live %ld KB/s", (k + 5) / 10);
+	else {
+		k = (r / 1024 * 10 + 512) / 1024;		/* 1/10 MB */
+		if (k < 100)
+			sprintf(t, "Live %ld.%ld MB/s", k / 10, k % 10);
+		else
+			sprintf(t, "Live %ld MB/s", (k + 5) / 10);
+	}
+	return t;
+}
+
+/* the live part of the status line */
+static void drawlive()
+{
+	int l = livew(), w = versw(), x;
+
+	if (l <= 0)
+		return;
+	x = winw - M - (w > 0 ? w + 2 * M : 0) - l;
+	scopy(lstat, livetext(), (int)sizeof lstat);
+	g_fill(x, viewh + 1, l, winh - viewh - 1, 0);
+	g_text(x, viewh + 2, lstat, len(lstat), 0);
+}
+#endif
+
 /* 1 if WRP's picture comes again after rsec seconds with no keys (-r):
  * keys went to the page since its last picture, it is not a password
- * box, and the display has a clock (t: g_ms()) */
+ * box, and the display has a clock (t: g_ms()). Not with live updates:
+ * the typed text shows by itself. */
 static int refreshon(t)
 long t;
 {
+#ifdef LIVE
+	if (livecan())
+		return 0;
+#endif
 	return direct && rdue && rsec > 0 && t >= 0 && pfoc != F_PASS;
 }
 
@@ -635,6 +817,9 @@ static void drawstatus()
 	}
 	if (vw > 0)		/* Archaic's version at the right end */
 		g_text(winw - M - vw, viewh + 2, v, len(v), 0);
+#ifdef LIVE
+	drawlive();		/* left of it: the live updates */
+#endif
 }
 
 /* the spinner starts (on 1) or stops */
@@ -971,12 +1156,35 @@ static char *icons[] = {
 	0
 };
 
-/* the picture of button it, or 0: only WRP's buttons (NAME=Fn) have one */
+#ifdef LIVE
+/* The button for the live updates (WRP's lv, see wrpforms): a sender and
+ * its waves. The button is black while they are on. */
+static char *lvicon[] = {
+	".............",
+	"..#.......#..",
+	".#..#...#..#.",
+	"#..#.....#..#",
+	"#..#.###.#..#",
+	"#..#.###.#..#",
+	"#..#.###.#..#",
+	"#..#.....#..#",
+	".#..#...#..#.",
+	"..#.......#..",
+	"............."
+};
+#endif
+
+/* the picture of button it, or 0: only WRP's buttons (NAME=Fn) have one,
+ * and the button for the live updates */
 static char **icon(it)
 Item *it;
 {
 	int i;
 
+#ifdef LIVE
+	if (livebtn >= 0 && it == &items[livebtn] && it->type == I_BUTTON)
+		return lvicon;
+#endif
 	if (it->type != I_BUTTON || it->form < 0 || it->form >= MAXFORM ||
 		!wrpf[it->form] || !it->name || !strieq(it->name, "Fn") ||
 		!it->text)
@@ -1108,6 +1316,10 @@ int i;
 	}
 	if (i == pressed)
 		inv(x + 1, y + 1, w - 3, h - 3);
+#ifdef LIVE
+	else if (i == livebtn && liveopt && !liveoff)	/* they are on: black */
+		inv(x + 1, y + 1, w - 3, h - 3);
+#endif
 }
 
 static void drawselect(i)
@@ -1562,6 +1774,62 @@ int i;
 		redraw(items[i].x, items[i].y - top, items[i].w, items[i].h);
 }
 
+#ifdef LIVE
+/* The status line's live part again, if its text is another one now:
+ * what the updates take is of the last seconds, so it changes with no
+ * update too. Once a second at most: ui_poll() calls it all the time. */
+static void livetick()
+{
+	long t;
+
+	if (headless || livew() <= 0 || (t = g_ms()) < 0 || t / 1000 == ltick)
+		return;
+	ltick = t / 1000;
+	if (same(livetext(), lstat))
+		return;
+	drawlive();
+	g_flush();
+}
+
+/* 1 while the status line says that the live updates took bytes a moment
+ * ago: the number is to go down to 0, with no update */
+static int livebusy()
+{
+	return lstat[5] >= '0' && lstat[5] <= '9' &&
+		!same(lstat, "Live 0.0 KB/s");
+}
+
+/* the live updates are on or off now: their button and the status line's
+ * live part again */
+static void liveshow()
+{
+	if (headless)
+		return;
+	drawone(livebtn);
+	drawlive();
+	g_flush();
+}
+
+/* The button for the live updates: off, or on. On also for a page that
+ * had none (Esc, or an update that was bad or too slow): they start
+ * again. Off: Archaic does not ask WRP what changed, and WRP then does
+ * no work for it. WRP is not told. */
+static void livetoggle()
+{
+	if (liveopt && !liveoff) {
+		liveopt = 0;
+		if (inlive)		/* the question that waits at WRP ends */
+			stop = 1;
+		say("Live updates are off");
+	} else {
+		liveopt = 1;
+		liveoff = livenew = 0;
+		say("Live updates are on");
+	}
+	liveshow();
+}
+#endif
+
 /* http.c: what http_open() does now (H_CONNECT, H_WAIT, H_BODY; 0 at
  * the end). ui_poll() counts the seconds of the wait. With no page,
  * the box in the middle says it too. */
@@ -1665,6 +1933,14 @@ Item *it;
 		it->w = it->size * cw + 2 * PAD + 4;
 		if (isurl(it))		/* and its clear button */
 			it->w += XW + PAD;
+#ifdef LIVE
+		/* the button for the live updates takes its room from the
+		 * address box: WRP's form is as long as with no such
+		 * button, and stays on one line where it was (the 3B1:
+		 * 680 of 682) */
+		if (isurl(it) && livebtn >= 0 && it->size > 8)
+			it->w -= IW + 2 * BPAD + 3 + cw;
+#endif
 		it->h = fh + 2 * PAD + 2;
 		break;
 	case I_BUTTON:
@@ -1992,6 +2268,21 @@ static void wrpforms()
 			it->name = 0;		/* not sent */
 		}
 	}
+#ifdef LIVE
+	/* lv: this WRP tells what changes on the page (livework). The field
+	 * is after WRP's Re: in its place goes a button, live updates on
+	 * or off. It is not sent: WRP only answers, and needs no word. */
+	livebtn = -1;
+	for (i = 0; i < nitems; ++i) {
+		it = &items[i];
+		if (it->type == I_HIDDEN && wrpitem(it) && strieq(it->name, "lv")) {
+			it->type = I_BUTTON;
+			it->text = lvtext;
+			livebtn = i;
+			break;
+		}
+	}
+#endif
 }
 
 /* The size of WRP's next picture: as wide as the window, and as high as
@@ -2065,6 +2356,9 @@ char *url, *post;
 {
 	url_join(base, url, pendurl);
 	pclick = pwide = prefr = 0;
+#ifdef LIVE
+	plive = 0;
+#endif
 	pendpost = post != 0;
 	if (post)
 		scopy(pendbody, post, MAXURL);
@@ -2216,6 +2510,9 @@ int x, w, y0, y1, d;
 }
 
 static int sneed();
+#ifdef LIVE
+static long sk();
+#endif
 
 static void scrollto(v)
 long v;
@@ -2242,6 +2539,12 @@ long v;
 		return;
 	if (intest && sneed())		/* the frame waits for a slice: */
 		stop = tstop = 1;	/*  the picture test comes later */
+#ifdef LIVE
+	/* other slices in the frame: the question about changes is for them */
+	if (inlive && tall >= 0 && (sk(oy) != lk0 ||
+		sk(oy + items[tall].h - 1) != lk1))
+		stop = 1;
+#endif
 	popup = -1;
 	if (top == otop && opop < 0) {	/* only the frame changed */
 		it = &items[tall];
@@ -2343,6 +2646,10 @@ int x, y;
 
 	bpart = barpart(y);
 	bticks = 0;
+#ifdef LIVE
+	if (inlive)		/* the main loop repeats a part held down */
+		stop = 1;
+#endif
 	bpx = x;
 	bpy = by0 = y;
 	if (bpart == B_DRAG) {
@@ -2477,6 +2784,10 @@ int k;
 		return 1;
 	}
 	kbuf[kn++] = k;
+#ifdef LIVE
+	if (inlive)		/* the keys go first: then WRP is asked again */
+		stop = 1;
+#endif
 	if (k != '\r') {	/* Return: a new picture comes anyway */
 		rdue = 1;
 		klast = g_ms();
@@ -2500,6 +2811,13 @@ int k;
 		return;
 	}
 	if (k == 033) {
+#ifdef LIVE
+		if (inlive && (inlive == 2 || focus < 0)) {
+			liveoff = stop = 1;	/* until the next page, or the button */
+			say("Live updates are off for this page");
+			liveshow();
+		} else
+#endif
 		if (loading) {
 			stop = 1;
 			say("Stopping");
@@ -2641,6 +2959,12 @@ int x, y, b;
 		setfocus(i);
 		break;
 	case I_BUTTON:
+#ifdef LIVE
+		if (i == livebtn) {
+			livetoggle();
+			break;
+		}
+#endif
 		if (it->form >= 0)
 			submit(it->form, i);
 		break;
@@ -2699,6 +3023,10 @@ Event *e;
 	case E_SIZE:
 		if (e->w == winw && e->h == winh)
 			break;
+#ifdef LIVE
+		if (inlive)		/* the slices may be others now */
+			stop = 1;
+#endif
 		if (e->w != winw) {	/* WRP's picture again: see rewide */
 			resz = 1;
 			rest = g_ms();
@@ -2733,6 +3061,15 @@ Event *e;
 	}
 }
 
+#ifdef LIVE
+/* headless.c: 1 while Archaic has nothing to do but wait for a change of
+ * the page (livework): its commands may come */
+int ui_idle()
+{
+	return inlive == 1 && !stop;
+}
+#endif
+
 /* the network is waiting: handle the user meanwhile. 1 = stop the load */
 int ui_poll()
 {
@@ -2749,6 +3086,9 @@ int ui_poll()
 			say(msg);
 		}
 	}
+#ifdef LIVE
+	livetick();
+#endif
 	if (!headless)
 		while (!stop && g_event(&e, 0))
 			event(&e);
@@ -2877,6 +3217,9 @@ static void freeslices()
 	for (s = slices; s < slices + NSLICE; ++s) {
 		imfree(&s->im);
 		s->state = 0;
+#ifdef LIVE
+		s->ver = 0;
+#endif
 	}
 }
 
@@ -3014,6 +3357,9 @@ int n;
 	}
 	if (nf >= 0)
 		pfoc = nf;
+#ifdef LIVE
+	livenew = 0;			/* the user did something */
+#endif
 	f = wrpform();
 	if (newp && f >= 0) {
 		submit(f, stbutton(f));
@@ -3564,6 +3910,9 @@ long a, b;
 	Slice *s = &slices[i];
 	int n, c, r, ok = 0, was = spinon, info = pinfo;
 	long k, m, t0, res, ms = 0, blen = 0;
+#ifdef LIVE
+	long ver = 0, wb = 0;
+#endif
 
 	if (!quiet)
 		spinto(1);
@@ -3571,6 +3920,9 @@ long a, b;
 	s->im.depth = idepth;
 	s->y0 = a;
 	s->state = 1;
+#ifdef LIVE
+	s->ver = 0;
+#endif
 	k = sk(a) - sk(0L) + 1;
 	m = sk(items[tall].ih - 1) - sk(0L) + 1;
 	sprintf(what, quiet ? "Picture part %ld of %ld (ahead)" :
@@ -3588,12 +3940,18 @@ long a, b;
 		say("Picture: the address is too long");
 	else {
 		sprintf(surl + n, "%cy=%ld&h=%ld", c, a, b - a);
-		if (http_open(surl, (char *)0) < 0)
+		if (http_open(surl, (char *)0) < 0) {
+#ifdef LIVE
+			wb = http_wire();
+#endif
 			say(openerr());
-		else {
+		} else {
 			t0 = ptime(&res);
 			rdrawn = 0;
 			r = -1;
+#ifdef LIVE
+			ver = http_ver;		/* before the next http_open() */
+#endif
 			if (http_status == 200) {
 #ifdef REMOTE
 				if (!headless)
@@ -3625,15 +3983,27 @@ long a, b;
 				progress();	/* all of it */
 			}
 			http_close();
+#ifdef LIVE
+			wb = http_wire();	/* before the next http_open() */
+#endif
 			if (notenow)
 				sendnote();
 		}
 	}
+#ifdef LIVE
+	if (lvagain > 0 && !quiet) {	/* a live update asked for it again */
+		--lvagain;
+		liveadd(wb);
+	}
+#endif
 	loading = ahead = 0;
 	setaccept();
 	spinto(was);
 	if (ok && !stop) {
 		s->state = 2;
+#ifdef LIVE
+		s->ver = ver;
+#endif
 		if (info) {		/* this slice's type, size and speed */
 			sliceline(k, m, s->im.kind, blen, ms);
 			say(msg);
@@ -3823,6 +4193,296 @@ static int refresh()
 	return 1;
 }
 
+#ifdef LIVE
+/* Live updates: WRP sends the parts of the tall picture that changed.
+ *
+ * WRP keeps the page of the tall picture in its browser. A slice comes
+ * with the version of the picture that its rows are of (X-Wrp-Ver; an
+ * older WRP sends none, and then Archaic asks nothing). When Archaic has
+ * nothing else to do, it asks WRP what changed in the slices that the
+ * frame shows, since the oldest of their versions:
+ *
+ *	GET picture?y=Y&h=H&since=V&d=D
+ *
+ * (D: the slices' pixels are 1 bit or 8.)
+ * WRP answers when something changes (a clock, a typed letter, a menu),
+ * or after about a minute with "nothing"; then Archaic asks again. The
+ * answer (WRP's live.go has all of it): "ABU1", a letter, the new
+ * version (4 bytes), and for 'u' rectangles: their place on the page and
+ * their rows, packed as ABM's (1 bit) or AB8's (colors, the slice's).
+ * Archaic puts them into the slices and on the screen: only they are
+ * drawn. 's': too much changed, the slices come again. 'p': the page is
+ * another one, or its height is: WRP's picture comes again (St), LNEW
+ * times at most until the user does something, so that a page that
+ * changes again and again makes no loop. 'n': nothing.
+ *
+ * The question waits in http.c as any load does, and ui_poll() handles
+ * the user meanwhile. A key for the page, a click, or a scroll to other
+ * slices ends it (stop): that goes first, then Archaic asks again. A
+ * scroll in the same slices does not: the answer is drawn where its rows
+ * then are. Nothing shows on the status line. Esc while nothing else
+ * loads: no more of them for this page. -l 0: none at all.
+ *
+ * A slow computer or line: WRP sees how long Archaic needs from one
+ * answer to its next question, and sends that much less often. An
+ * update is never more bytes than the slices are: then WRP says 's'.
+ * One that took longer than LSLOW: no more for this page.
+ * Only with LIVE (archaic.h): not for the DMD 5620, whose slices are in
+ * the terminal, and not on QNX 2. */
+#define LNEW 3
+
+/* a number of n bytes from the answer, the high byte first; -1 at its end */
+static long lnum(n)
+int n;
+{
+	long v = 0;
+	int c;
+
+	while (n-- > 0) {
+		if ((c = http_getc()) < 0)
+			return -1L;
+		v = v << 8 | c;
+	}
+	return v;
+}
+
+/* no more live updates for this page */
+static void livequit(why)
+char *why;
+{
+	liveoff = 1;
+	if (verbose)
+		fprintf(stderr, "archaic: live: off for this page: %s\n", why);
+	liveshow();
+}
+
+/* A rectangle of an update, w x h pixels at x, page row y, its rows in
+ * lbuf: into the slices that have its rows, and on the screen where the
+ * frame shows them */
+static void liverect(x, y, w, h)
+int x, w, h;
+long y;
+{
+	Item *it = &items[tall];
+	Slice *s;
+	register unsigned char *p, *q;
+	register int j;
+	int i, bpl, col, dw, sy, fy = it->y - top;
+	long r, r0, r1, lo, hi;
+
+	for (i = 0; i < NSLICE; ++i) {
+		s = &slices[i];
+		if (s->state != 2 || !s->im.bits)
+			continue;
+		bpl = s->im.depth == 8 ? w : (w + 7) / 8;
+		col = s->im.depth == 8 ? x : x / 8;
+		r0 = y > s->y0 ? y : s->y0;
+		r1 = y + h < s->y0 + s->im.h ? y + h : s->y0 + s->im.h;
+		if (r0 >= r1 || col + bpl > s->im.bpl)
+			continue;
+		for (r = r0; r < r1; ++r) {
+			p = s->im.bits + (r - s->y0) * s->im.bpl + col;
+			q = lbuf + (r - y) * bpl;
+			j = bpl;
+			do
+				*p++ = *q++;
+			while (--j);
+		}
+		/* the rows of them that the frame shows */
+		lo = oy + (fy < 0 ? -fy : 0);
+		hi = oy + (fy + it->h > viewh ? viewh - fy : it->h);
+		if (r0 < lo)
+			r0 = lo;
+		if (r1 > hi)
+			r1 = hi;
+		dw = it->x + x + w > vieww ? vieww - it->x - x : w;
+		if (r0 >= r1 || dw <= 0)
+			continue;
+		sy = fy + (int)(r0 - oy);
+		p = s->im.bits + (r0 - s->y0) * s->im.bpl + col;
+		if (s->im.depth != 8)
+			g_bits(it->x + x, sy, dw, (int)(r1 - r0), p, s->im.bpl);
+		else if (s->im.pal)
+			g_pix(it->x + x, sy, dw, (int)(r1 - r0), p, s->im.bpl,
+				s->im.pal);
+		if (popup >= 0 && sy < py + ph && sy + (int)(r1 - r0) > py &&
+			it->x + x < px + pw && it->x + x + dw > px)
+			drawpop();	/* the open list is above the page */
+	}
+}
+
+/* Ask WRP what changed in the slices that the frame shows, and show it:
+ * see above. 0: no live updates now (the main loop then waits for the
+ * user); 1: it asked. */
+static int livework()
+{
+	static char BIGTAB lu[MAXURL];
+	static Event e;
+	Slice *s;
+	long a = 0, b = 0, a1, b1, k, k0, k1, since = 0, ver = -1, y, n, g0;
+	long t0, res, ms, bytes = 0;
+	int i, j, c, f, x, w, h, kind, bpl, wh = -1, nr = 0, got = 0, bad = 0;
+	int dep = 0;
+	char *why = "a bad answer";
+
+	if (!liveopt || liveoff || headless || tall < 0 || ssize <= 0 || sstop)
+		return 0;
+	/* what the user did meanwhile goes first: the main loop again */
+	for (i = 0; !stop && g_event(&e, 0); ++i)
+		event(&e);
+	if (i || stop || quit || pending || kn > 0 || bpart || resz)
+		return 1;
+	k0 = sk(oy);
+	k1 = sk(oy + items[tall].h - 1);
+	for (k = k0; k <= k1; ++k) {
+		if (!srows(k, &a1, &b1))
+			continue;
+		for (j = 0; j < NSLICE && !sis(j, k); ++j)
+			;
+		if (j == NSLICE)
+			return 0;
+		s = &slices[j];
+		if (s->ver <= 0 || !s->im.bits || (s->im.depth == 8 && !s->im.pal))
+			return 0;		/* this WRP has none */
+		if (!got++) {
+			a = a1;
+			since = s->ver;
+			dep = s->im.depth;
+		}
+		if (s->im.depth != dep)
+			return 0;
+		b = b1;
+		if (s->ver < since)
+			since = s->ver;
+	}
+	if (!got)
+		return 0;
+	lvagain = 0;		/* the frame's slices are here: none is due */
+	if (!lbuf && !(lbuf = (unsigned char *)malloc((unsigned)LBUF))) {
+		livequit("no memory");
+		return 0;
+	}
+	url_join(base, items[tall].text, lu);
+	for (i = 0; lu[i] && lu[i] != '?'; ++i)
+		;
+	c = lu[i] ? '&' : '?';
+	i = len(lu);
+	if (i > MAXURL - 60) {
+		livequit("the picture's address is too long");
+		return 0;
+	}
+	sprintf(lu + i, "%cy=%ld&h=%ld&since=%ld&d=%d", c, a, b - a, since, dep);
+	ui_what("");			/* nothing on the status line */
+	lk0 = k0;
+	lk1 = k1;
+	inlive = 1;
+	if (http_open(lu, (char *)0) < 0) {
+		inlive = 0;
+		liveadd(http_wire());
+		if (!stop)		/* WRP is gone: the next click says so */
+			livequit(http_err);
+		return 1;
+	}
+	inlive = 2;			/* the answer comes */
+	t0 = ptime(&res);
+	if (http_status != 200 || !strnieq(http_type, "application/x-wrp-live", 22))
+		bad = 1;
+	else if (lnum(4) != LMAGIC || (wh = http_getc()) < 0 ||
+		(ver = lnum(4)) < 0 || (nr = (int)lnum(2)) < 0)
+		bad = !stop;
+	else if (wh == 'u') {
+		for (i = 0; i < nr; ++i) {
+			x = (int)lnum(2);
+			y = lnum(4);
+			w = (int)lnum(2);
+			h = (int)lnum(2);
+			kind = http_getc();
+			n = lnum(3);
+			if (n < 0)		/* the answer was cut: all of */
+				break;		/*  it comes again */
+			bpl = kind == '8' ? w : (w + 7) / 8;
+			if (x < 0 || w <= 0 || h <= 0 || y < a || y + h > b ||
+				x + w > items[tall].iw ||
+				(kind == '1' ? dep == 8 || (x & 7) :
+				kind != '8' || dep != 8) ||
+				(long)bpl * h > LBUF) {
+				bad = 1;
+				why = "a rectangle that does not fit";
+				break;
+			}
+			http_sync();
+			g0 = http_got;
+			if (pic_rect(lbuf, w, h, kind == '8' ? 8 : 1) < 0) {
+				bad = !stop;
+				break;
+			}
+			http_sync();
+			if (http_got - g0 != n) {
+				bad = 1;
+				break;
+			}
+			liverect(x, y, w, h);
+			bytes += n;
+		}
+		if (i == nr)			/* all of it is here */
+			for (j = 0; j < NSLICE; ++j)
+				if (slices[j].state == 2 && slices[j].y0 >= a &&
+					slices[j].y0 < b)
+					slices[j].ver = ver;
+		g_flush();
+	}
+	http_close();
+	inlive = 0;
+	liveadd(http_wire());		/* for the status line: see liverate */
+	ms = ptime(&res) - t0;
+	if (verbose && wh > 0)
+		fprintf(stderr, "archaic: live: rows %ld to %ld since %ld: %c, version %ld, %d of %d rectangles, %ld bytes, %ld ms%s\n",
+			a, b, since, wh, ver, wh == 'u' ? i : 0, nr, bytes, ms,
+			stop ? " (stopped)" : "");
+	if (bad) {
+		livequit(why);
+		return 1;
+	}
+	if (stop)			/* the user did something: that first */
+		return 1;
+	switch (wh) {
+	case 'u':
+		if (ms > LSLOW) {
+			liveoff = 1;
+			say("Live updates are off for this page: the last one took too long");
+			liveshow();
+		}
+		break;
+	case 'n':
+		break;
+	case 's':			/* the frame's slices again */
+		for (j = 0; j < NSLICE; ++j)
+			if (slices[j].state == 2 && slices[j].y0 >= a &&
+				slices[j].y0 < b) {
+				slices[j].state = slices[j].ver = 0;
+				++lvagain;	/* its bytes: the live updates' */
+			}
+		break;
+	case 'p':			/* WRP's picture again */
+		f = wrpform();
+		if (f < 0 || livenew >= LNEW) {
+			liveoff = 1;
+			if (f >= 0)
+				say("Live updates are off for this page: it changes again and again");
+			liveshow();
+			break;
+		}
+		++livenew;
+		submit(f, stbutton(f));
+		plive = 1;
+		break;
+	default:			/* 'x': WRP has none for this picture */
+		livequit("WRP has none for this picture");
+	}
+	return 1;
+}
+#endif
+
 /* Has the page (n bytes at p) a form? */
 static int hasform(p, n)
 char *p;
@@ -3893,7 +4553,11 @@ char *url, *post;
 	char *done = note;	/* the last status line, if not the usual one */
 	static char ksave[sizeof kecho];
 	long oldh, tr = g_ms(), t;
+#ifdef LIVE
+	int bylive = plive;	/* a live update asked for this picture */
 
+	plive = 0;
+#endif
 	pclick = pwide = prefr = 0;
 	rdue = 0;		/* the new picture has the keys typed so far */
 	note = 0;
@@ -3945,6 +4609,10 @@ char *url, *post;
 		progress();
 		lbytes += http_got;
 		http_close();
+#ifdef LIVE
+		if (bylive)		/* for the status line: see liverate */
+			liveadd(http_wire());
+#endif
 		if (stop) {
 			if (!pending)
 				say(http_err[0] ? http_err : "Stopped");
@@ -3978,6 +4646,12 @@ char *url, *post;
 	tall = -1;
 	freeimgs();
 	freeslices();
+#ifdef LIVE
+	liveoff = 0;		/* live updates: this page has them again */
+	if (!bylive)
+		livenew = 0;	/* the user asked for it */
+	lvagain = bylive ? 2 : 0;	/* the frame's slices: their bytes too */
+#endif
 	nbox = 0;
 	if (html_parse(page, n) < 0)
 		say("The page is too big: only its start is shown");
@@ -3998,7 +4672,14 @@ char *url, *post;
 	 * picture that fits */
 	if (headless)
 #endif
-	if (tall >= 0 && items[tall].ih <= items[tall].h) {
+	if (tall >= 0 && items[tall].ih <= items[tall].h
+#ifdef LIVE
+		/* (not with a WRP that tells what changes on the page: that
+		 * goes by slices, so a picture that fits is one slice. See
+		 * livework) */
+		&& (headless || livebtn < 0)
+#endif
+		) {
 		tall = -1;	/* it fits: an ordinary picture */
 		layout();
 	}
@@ -4029,6 +4710,9 @@ char *url, *post;
 			loadimg(i, ++k, nk);
 	while (!stop && slicework(0))	/* the frame of the tall picture */
 		;
+#ifdef LIVE
+	lvagain = 0;
+#endif
 	if (stop) {
 		if (!pending)
 			say("Stopped");
@@ -4457,6 +5141,9 @@ static char *helpl[] = {
 	"  -s script    play a script, then quit (~ Return, @x,y; click, % wait 2 s)",
 	"  -r n         keys typed into the page: a new picture after n s with no",
 	rhelp,
+#ifdef LIVE
+	"  -l n         live updates of the page's picture: 1 (default) or 0, none",
+#endif
 	"  -u           update Archaic now, then quit",
 	"  -n           no updates",
 	"  --version    print the version, then quit",
@@ -4507,6 +5194,9 @@ char **argv;
 				verbose = 1;
 		} else if (a[0] == '-' && a[1] && !a[2] && i + 1 < argc &&
 			(a[1] == 'o' || a[1] == 's' || a[1] == 'g' || a[1] == 'c' ||
+#ifdef LIVE
+			a[1] == 'l' ||
+#endif
 			a[1] == 'f' || a[1] == 'r')) {
 			if (a[1] == 'f') {
 				a = argv[++i];
@@ -4524,6 +5214,15 @@ char **argv;
 					fprintf(stderr, "archaic: -r takes 0 to 3600 seconds\n");
 					return 2;
 				}
+#ifdef LIVE
+			} else if (a[1] == 'l') {
+				a = argv[++i];
+				liveopt = atoin(a) != 0;
+				if (*a < '0' || *a > '1' || a[1]) {
+					fprintf(stderr, "archaic: -l takes 0 or 1\n");
+					return 2;
+				}
+#endif
 			} else if (a[1] == 'o')
 				pbm = argv[++i];
 			else if (a[1] == 's')
@@ -4547,7 +5246,11 @@ char **argv;
 			showhelp();
 			return 0;
 		} else if (a[0] == '-') {
+#ifdef LIVE
+			fprintf(stderr, "usage: archaic [=WxH+X+Y] [-a] [-c colors] [-f type] [-t] [-v] [-o file] [-s script] [-r secs] [-l n] [-u] [-n] [--version] [--help] [url]\n");
+#else
 			fprintf(stderr, "usage: archaic [=WxH+X+Y] [-a] [-c colors] [-f type] [-t] [-v] [-o file] [-s script] [-r secs] [-u] [-n] [--version] [--help] [url]\n");
+#endif
 			return 2;
 		} else
 			url = a;
@@ -4672,9 +5375,21 @@ char **argv;
 		}
 		if (rdue && refresh())	/* the typed keys in a new picture */
 			continue;
-		/* a part of the scroll bar held down, or a new picture due:
-		 * wait 1/10 s at most */
-		if (g_event(&e, (bpart && bpart != B_DRAG) || rdue ? 2 : 1))
+#ifdef LIVE
+		/* what changed on the page: the question waits at WRP until
+		 * something does. Not while a part of the scroll bar is held */
+		if (!bpart && livework())
+			continue;
+		livetick();
+#endif
+		/* a part of the scroll bar held down, a new picture due, or
+		 * the status line shows what the live updates took of the
+		 * line a moment ago (it goes down to 0): wait 1/10 s at most */
+		if (g_event(&e, (bpart && bpart != B_DRAG) || rdue
+#ifdef LIVE
+			|| livebusy()
+#endif
+			? 2 : 1))
 			event(&e);
 		else if (bpart)
 			bartick();

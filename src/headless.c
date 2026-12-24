@@ -114,6 +114,9 @@ int *w, *h;
 		gh = 100;
 	if (fb_size(gw, gh) < 0)
 		return -1;
+	/* g_event() asks select() if a command is there: no bytes of the
+	 * next ones may wait in stdio's buffer */
+	setvbuf(stdin, (char *)0, _IONBF, 0);
 	*w = gw;
 	*h = gh;
 	return 0;
@@ -257,16 +260,26 @@ char *s;
 }
 
 /* commands only when Archaic waits for the user (wait 1 or 2): never
- * while a page loads */
+ * while a page loads. Also while it waits for a change of the page
+ * (ui_idle(): a live update; wait is 0 then, the call must not block):
+ * a sleep then passes in real time, call by call, and the next command
+ * is read when the sleep is over. */
 int g_event(e, wait)
 Event *e;
 int wait;
 {
+	static long last = -1;	/* the clock at the last call in a sleep */
 	struct timeval tv;
+	long t;
 	int n;
 
+#ifdef LIVE
+	if (!wait && !ui_idle())
+		return 0;
+#else
 	if (!wait)
 		return 0;
+#endif
 	for (;;) {
 		if (hasnext) {
 			hasnext = 0;
@@ -275,6 +288,25 @@ int wait;
 			e->y = next.y;
 			e->key = next.key;
 			return 1;
+		}
+		if (idle > 0 && !wait) {
+			t = g_ms() - vms;
+			if (last >= 0 && t > last)
+				idle -= t - last;
+			last = t;
+			if (idle > 0)
+				return 0;
+			idle = 0;
+		}
+		last = -1;
+		if (!wait && !(text && *text)) {	/* is a command there? */
+			fd_set rd;
+
+			FD_ZERO(&rd);
+			FD_SET(0, &rd);
+			tv.tv_sec = tv.tv_usec = 0;
+			if (select(1, &rd, (fd_set *)0, (fd_set *)0, &tv) <= 0)
+				return 0;
 		}
 		if (idle > 0) {
 			if (wait == 2) {	/* counted, not waited */

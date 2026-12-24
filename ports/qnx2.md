@@ -62,6 +62,7 @@ It needs C86 Plus (`cq`, `carole`) and QNX Windows' C library (`/windows/CIlib`,
 - `int` is too small for places on a long page: use `long` (`ih`, `oy`). virtuallyfun.com has 100,000 rows.
 - One block of memory is 64 KB at most. So a slice of the tall picture has at most `SLICEMAX` bytes,
   and Archaic keeps more of them (`NSLICE`).
+- No live updates (`LIVE` in `archaic.h` is off): their code is in `main.c`, whose code is almost 64 KB. Not tried.
 
 **The network (nqnx2.c)**
 

@@ -108,7 +108,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 ## Options
 
 ```
-archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] [-u] [-n] [--version] [--help] [url]
+archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] [-l n] [-u] [-n] [--version] [--help] [url]
 ```
 
 | Option | Meaning |
@@ -123,6 +123,7 @@ archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] 
 | `-o file` | at the end, save the first picture: PBM, or PPM if it has colors |
 | `-s script` | play a script, then quit (see Scripts, in `ports/idris.md`) |
 | `-r n` | typing into the page: WRP's picture again after n seconds with no keys. Default 3, 0 never. Not on the 3B1, Idris and the DMD 5620 (no clock). A new picture that takes longer than n seconds turns it off for the run (see Typing into the page) |
+| `-l n` | live updates: 1 (default), or 0: none at the start. The button in WRP's form turns them on and off (see Live updates). The DMD 5620 and QNX 2 have none, and no such option |
 | `-u` | update: ask WRP for a newer Archaic and install it, with no window, then quit (see Updates) |
 | `-n` | no updates. Without it, Archaic asks WRP once a run (not with `-t` or `-s`) |
 | `--version` | print the version, then quit: `Archaic v0.9`. A release build also names its system (see Updates): `Archaic v0.9 for aix3` |
@@ -148,6 +149,7 @@ So WRP's form is one line: the address box, **Go**, WRP's buttons, **Z** (zoom),
 The labels Z, C and K are pictures: a magnifying glass, a palette and a keyboard.
 With a WRP that has `kb` in its form, K, ⌫ and ↵ are gone: the keys go straight to the page
 (see Typing into the page).
+With a WRP that has `lv` in its form, a button for the live updates is right of ↻ (see Live updates).
 On a black and white display, C has only the dither, and its label is a dither pattern (a checkerboard).
 
 The address box is as wide as the line allows: WRP's buttons and menus are at the right end of the line.
@@ -191,6 +193,7 @@ while it has text. Click it: the box is empty, and ready for a new address.
 | ← arrow | Bk | back |
 | stop sign | St | stop loading |
 | ↻ circle arrow | Re | reload |
+| sender with waves | none (`lv`, a hidden field) | live updates on or off. Black: on. Archaic's own button, WRP is not told (see Live updates) |
 | ↑ and ↓ arrows | Up, Dn | scroll the web page one screen up or down. Only an older WRP shows them: see Scrolling |
 | ⌫ | Bs | Backspace, for the web page. With text in K: the text, then Backspace. Only an older WRP (no `kb`) |
 | ↵ | Rt | Return (Enter), for the web page. With text in K: the text, then Return. Only an older WRP (no `kb`) |
@@ -620,6 +623,8 @@ to the web page as you type them. K, ⌫ and ↵ are gone.
   Tab, Esc or a click elsewhere: out of it. After a page loads, the keys go to the page.
 - A key that starts a new page (a shortcut, a link): WRP's answer says so, and Archaic gets its picture (St).
 - A click, or a button, sends the keys that wait first.
+- With live updates (see Live updates), the picture shows the typed text by itself.
+  Archaic then gets no new picture after a pause, and shows no bar for it.
 - After 3 s with no keys (`-r n`: n s, `-r 0`: never), WRP makes the picture again (St, the page is not
   loaded again). It shows the typed text, and what the page did with it, like a list of suggestions
   that you can click. The status line keeps the box's text. On the Mac with Google's page, WRP made
@@ -660,6 +665,96 @@ value archaic ab
   Other browsers send it back with the form: WRP does not use it.
 - A frame of another site can't be looked into: when it has the keyboard, WRP says `text`.
 
+## Live updates
+
+A page changes after WRP made its picture: a clock, a typed letter, a menu that opens, a picture that comes late.
+With a WRP that has `lv` in its form (`live.go`, newer than WRP 4.15.0), Archaic shows these changes by itself,
+as a VNC viewer does. WRP sends only the parts of the picture that changed. It needs slices (see Scrolling).
+
+- When Archaic has nothing else to do, it asks WRP what changed in the slices on the screen.
+  The question waits at WRP until something changes. Archaic puts the answer's rectangles into its slices,
+  and draws only them.
+- A key for the page, a click, or a scroll to other slices ends the question: that goes first. Then Archaic asks again.
+  A scroll in the same slices does not end it: the answer is drawn where its rows then are.
+- Text typed into the page shows by itself. So no new picture comes after a pause (`-r` is not used).
+- Too much changed (the rectangles would be as many bytes as the slices): the slices come again.
+- The page is another one, or its height is: WRP's picture comes again (St). After 3 such pictures with no key
+  or click, the updates stop for this page: `Live updates are off for this page: it changes again and again`.
+- A caret or a dot that blinks: WRP sends it every 5 s at most.
+- With such a WRP, a picture that fits the window is one slice. (Else it is an ordinary picture, and has no updates.)
+
+**The button** right of ↻ (a sender with its waves) turns them off and on. It is black while they are on.
+
+- Off: Archaic does not ask, so WRP does no work for it. WRP is not told. The next pages stay off.
+- `-l 0`: Archaic starts with them off. The button turns them on.
+- Esc while nothing loads (and the address box does not have the keyboard): off for this page only.
+  So is an update that took longer than 20 s, and an answer that is broken.
+  The button is white then. A click on it, or a new page: on again.
+
+**The status line** has a part for them, left of Archaic's version:
+
+| Status line | Means |
+|---|---|
+| `Live off` | the button, `-l 0`, or none for this page |
+| `Live on` | on, with nothing to measure: no slice that WRP gave a version is here, or the display has no clock |
+| `Live 0.3 KB/s`, `Live 12 KB/s`, `Live 1.2 MB/s` | what the updates take of the line: the mean of the last 5 whole seconds |
+
+- The number has the bytes both ways, with the HTTP headers: the questions, their answers, and the slices and
+  pictures that an answer made Archaic get again. It does not have TCP/IP's own bytes.
+- A window less than 3 times as wide as this part and the version together shows no version.
+  A window less than 4 times as wide as this part does not show it.
+
+**A slow computer or line** gets fewer updates, with no setting:
+
+- WRP measures the time from the start of an answer to Archaic's next question: what Archaic needs to get
+  the answer, draw it, and connect again. WRP's answers use at most half of Archaic's time. Archaic needs no clock for this.
+- The first answers do not wait, so a typed letter shows at once.
+- An update is never more bytes than the slices on the screen.
+
+Measured on the Mac (headless, 640 x 400, 216 colors): a clock of one text line that changes each second
+takes about 0.3 KB/s. An answer is about 200 bytes, and the headers.
+
+**The question and the answer.** The comment at the top of WRP's `live.go` has all of it.
+
+```
+GET /img/SEQ.gif?y=Y&h=H&since=V&d=D
+```
+
+- A slice's answer has the header `X-Wrp-Ver: V`: the version of the page's picture that its rows are of.
+  WRP counts the version up when it finds a change. An older WRP sends none: then Archaic asks nothing.
+- Y and H: the rows of the slices on the screen. V: the oldest of their versions.
+  D: a pixel of the slices is 1 bit (`1`) or a byte (`8`).
+- WRP answers when something changed, or after 50 s with `n`. Then Archaic asks again.
+- The answer (`application/x-wrp-live`): `ABU1`, a letter, the new version (4 bytes, the high byte first),
+  the number of rectangles (2 bytes), and the rectangles.
+
+| Letter | Means |
+|---|---|
+| `u` | rectangles follow. Each one: x (2 bytes), y on the page (4), width (2), height (2), type (`1`: ABM's rows, `8`: AB8's, in the slice's colors), length (3), the packed rows |
+| `n` | nothing changed |
+| `s` | too much changed: get the slices again |
+| `p` | another page, or another height: get WRP's picture again |
+| `x` | no live updates for this picture |
+
+- x is a multiple of 32: WRP compares tiles of 32 x 32 pixels. So a rectangle of 1-bit pixels is whole bytes.
+- A rectangle is at most 32768 bytes unpacked. Archaic unpacks it into one buffer of that size
+  (`LBUF`, `pic_rect()`), then copies its rows into the slices.
+- WRP's form has `<INPUT TYPE="HIDDEN" NAME="lv" VALUE="1">` after Re: this WRP answers such questions.
+  Archaic draws its button in that place. Other browsers send it back with the form: WRP does not use it.
+- WRP's sign of a change is a frame of Chrome's screencast. Then it takes a screenshot of only the rows asked for.
+
+**In the code:** all of it is in `#ifdef LIVE` (`archaic.h`). `livework()` in `main.c` asks and draws.
+With `-v`, each answer is a line on standard error.
+
+- Not on the DMD 5620: the terminal has the slices.
+- Not on QNX 2: the code of `main.c` is almost 64 KB there, the most that one file can have.
+- Not with WRP's `-vnc` and `-sixel`: WRP's form then has no `lv`.
+- Without `LIVE`, the code is the same as before the live updates (checked with `cc -E` for the DMD 5620 and QNX 2).
+
+Tested on macOS, 2026-12-23: Cocoa by hand. Headless: a picture with live updates is the same, pixel for pixel,
+as a new load of the page (window widths 786, 793 and 818, in 2 and 216 colors); the button off and on; `-l 0`;
+a page that fits the window. Not tested on the old systems, and `test/run.sh` has no test for them.
+
 ## The status line
 
 **The status line** at the bottom of the window says what Archaic does, as it does it.
@@ -669,6 +764,7 @@ It stops when the page is done (or stopped). It does not turn for the slices tha
 ahead, while you read.
 Archaic's version is at the right end of the status line, like `Archaic v0.10`. The progress bar is left of it.
 In a window less than 4 times as wide as the version, the version is not shown.
+With a WRP that has live updates, their part is left of the version, like `Live 0.3 KB/s` (see Live updates).
 
 | Status line | Means |
 |---|---|
@@ -972,6 +1068,7 @@ On a Retina screen, Cocoa and SDL show each pixel as 2x2.
 `archaic-headless` reads commands from standard input, one per line.
 It reads the next command only when Archaic has nothing else to do,
 so a command that loads a page ends before the next one starts.
+While Archaic only waits for a live update, it reads commands too, and a `sleep` then takes real time.
 At the end of the input, Archaic quits.
 
 | Command | Does |
@@ -1195,7 +1292,10 @@ QNX 2 (a 286 program) is done: `BIGTAB`, `PDIFF`, `SLICEMAX` and `LF` in `archai
 ## Known limits
 
 - One page at a time. No history of its own: use WRP's back button (← arrow).
-- Typing into the page: the picture shows the new text only after Return, a click, or a pause with no keys
+- Live updates: a page that changes all the time (a video, an animation of many pictures) gets one update
+  after the other, in half of Archaic's time. Turn them off with their button.
+- Live updates: not on the DMD 5620 and QNX 2, and not with WRP's `-vnc` or `-sixel`.
+- Typing into the page, without live updates: the picture shows the new text only after Return, a click, or a pause with no keys
   (`-r`; not on the 3B1, Idris and the DMD 5620). The status line shows it meanwhile, from the end of the box's text
   (the place of the caret is not known).
 - A page over 30 KB of HTML is cut (WRP's pages are about 3 KB).

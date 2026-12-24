@@ -30,6 +30,9 @@ char http_err[160];
 long http_len;
 long http_got;
 long http_fast;
+#ifdef LIVE
+long http_ver;
+#endif
 int http_status;
 
 static int conn = -1;
@@ -40,6 +43,9 @@ static unsigned char *wbase;	/* where http_p was at the last http_sync() */
 #define RING 16384		/* a power of 2 */
 static char BIGTAB ring[RING];
 static long rin, rout;		/* bytes put in, taken out */
+#ifdef LIVE
+static long wire;		/* http_wire(): the request's bytes on the line */
+#endif
 static char BIGTAB req[2 * MAXURL + 600];
 static char nline[240];		/* the request's X-Archaic-Note line, or "" */
 static char BIGTAB line[MAXURL + 40];
@@ -277,6 +283,9 @@ int wait;
 	n = n_read(conn, ring + at, room, wait);
 	if (n > 0) {
 		rin += n;
+#ifdef LIVE
+		wire += n;
+#endif
 		return 1;
 	}
 	if (n == -2)
@@ -284,6 +293,16 @@ int wait;
 	beof = 1;		/* 0: the end, -1: an error */
 	return -1;
 }
+
+#ifdef LIVE
+/* The bytes that the last http_open()'s request took on the line so far:
+ * what went and what came, with the headers (and its redirects'). It
+ * stays after http_close(), until the next http_open(). */
+long http_wire()
+{
+	return wire;
+}
+#endif
 
 /* Take what the network has now. Netd (Idris) wants its data read soon,
  * and an 8 MHz 68000 decodes a picture slower than SLIP brings it. */
@@ -364,6 +383,9 @@ char *url, *post;
 	char *p;
 
 	http_close();
+#ifdef LIVE
+	wire = 0;
+#endif
 	scopy(http_url, url, MAXURL);
 	for (redir = 0;; ++redir) {
 		http_err[0] = 0;
@@ -372,6 +394,9 @@ char *url, *post;
 		http_len = -1;
 		http_got = 0;
 		http_fast = 0;
+#ifdef LIVE
+		http_ver = 0;
+#endif
 		http_status = 0;
 		loc[0] = 0;
 		if (url_split(http_url) < 0) {
@@ -407,6 +432,9 @@ char *url, *post;
 			http_close();
 			return -1;
 		}
+#ifdef LIVE
+		wire += slen(req);
+#endif
 		ui_note(H_WAIT);
 		/* HTTP/1.0 200 OK */
 		if (hline() < 0) {
@@ -441,6 +469,12 @@ char *url, *post;
 				http_fast = 0;
 				for (p = hval(14); *p >= '0' && *p <= '9'; ++p)
 					http_fast = http_fast * 10 + *p - '0';
+#ifdef LIVE
+			} else if (strnieq(line, "x-wrp-ver:", 10)) {
+				http_ver = 0;
+				for (p = hval(10); *p >= '0' && *p <= '9'; ++p)
+					http_ver = http_ver * 10 + *p - '0';
+#endif
 			} else if (strnieq(line, "location:", 9))
 				url_join(http_url, hval(9), loc);
 		}
