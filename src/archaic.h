@@ -355,6 +355,19 @@ extern char sysid[];		/* update.c: SYSID, */
 #define LIVE 1
 #endif
 
+/* DRAG: a drag on WRP's picture goes to the page, as a hand's: a map
+ * moves with it (main.c's mousereq). It needs the live updates, which
+ * show what the page then does, and a display that tells when a button
+ * goes up (E_UP): unixpc.c does not. Not on QNX 2: main.c's code is
+ * almost 64 KB there, the most that one file can have. */
+#ifdef LIVE
+#ifndef unixpc
+#ifndef QNX2
+#define DRAG 1
+#endif
+#endif
+#endif
+
 /* limits: all memory is static or comes from malloc once per image */
 #define MAXITEM 600		/* words, fields, buttons, images on a page */
 #define MAXOPT 120		/* <OPTION>s on a page */

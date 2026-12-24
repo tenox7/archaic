@@ -58,6 +58,7 @@ static NSPoint spt;		/* the pointer, in the scroll bar */
 static NSPoint swin;		/* the pointer, in the window (for testPart:) */
 static double srep;		/* when a held part does it again */
 static int sheld;		/* the button went down on the scroll bar */
+static int lbtn = 1;		/* what the left button is: 1, or 3 with Control */
 static NSView *sgrip;		/* the clear view over it */
 
 int g_bar = 0;
@@ -302,13 +303,47 @@ static void resized()
 	put(E_DOWN, (int)p.x, (int)p.y, b);
 }
 
-- (void)mouseDown:(NSEvent *)ev
+/* button b is up */
+- (void)unclick:(NSEvent *)ev button:(int)b
 {
-	[self click:ev button:([ev modifierFlags] & NSEventModifierFlagControl) ? 3 : 1];
+	NSPoint p = [self convertPoint:[ev locationInWindow] fromView:nil];
+
+	put(E_UP, (int)p.x, (int)p.y, b);
 }
 
+/* the pointer moved with a button down: only the last place counts, so
+ * an E_MOVE not taken yet is moved there */
+- (void)moved:(NSEvent *)ev
+{
+	NSPoint p = [self convertPoint:[ev locationInWindow] fromView:nil];
+	Event *e;
+
+	if (qin != qout) {
+		e = &evq[(qin + NQ - 1) % NQ];
+		if (e->type == E_MOVE) {
+			e->x = (int)p.x;
+			e->y = (int)p.y;
+			return;
+		}
+	}
+	put(E_MOVE, (int)p.x, (int)p.y, 0);
+}
+
+/* the left button with Control is the right one (3), until it is up */
+- (void)mouseDown:(NSEvent *)ev
+{
+	lbtn = ([ev modifierFlags] & NSEventModifierFlagControl) ? 3 : 1;
+	[self click:ev button:lbtn];
+}
+
+- (void)mouseUp:(NSEvent *)ev { [self unclick:ev button:lbtn]; }
+- (void)mouseDragged:(NSEvent *)ev { [self moved:ev]; }
 - (void)rightMouseDown:(NSEvent *)ev { [self click:ev button:3]; }
+- (void)rightMouseUp:(NSEvent *)ev { [self unclick:ev button:3]; }
+- (void)rightMouseDragged:(NSEvent *)ev { [self moved:ev]; }
 - (void)otherMouseDown:(NSEvent *)ev { [self click:ev button:2]; }
+- (void)otherMouseUp:(NSEvent *)ev { [self unclick:ev button:2]; }
+- (void)otherMouseDragged:(NSEvent *)ev { [self moved:ev]; }
 
 /* a wheel: a quarter of the window a step; a trackpad: pixels */
 - (void)scrollWheel:(NSEvent *)ev

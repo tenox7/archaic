@@ -504,7 +504,7 @@ keeps up to 8 pixels for each code; it is C99, and Archaic's compilers are older
 
 **Mouse**
 
-- Left button: click links, buttons, fields, menus, and the picture.
+- Left button: click links, buttons, fields, menus, and the picture. A drag on the picture goes to the page (see Drag).
 - Right button: scroll a window. Top half of the window = up, bottom half = down.
 - The scroll bar at the right: see The scroll bar.
 
@@ -739,7 +739,8 @@ GET /img/SEQ.gif?y=Y&h=H&since=V&d=D
 - x is a multiple of 32: WRP compares tiles of 32 x 32 pixels. So a rectangle of 1-bit pixels is whole bytes.
 - A rectangle is at most 32768 bytes unpacked. Archaic unpacks it into one buffer of that size
   (`LBUF`, `pic_rect()`), then copies its rows into the slices.
-- WRP's form has `<INPUT TYPE="HIDDEN" NAME="lv" VALUE="1">` after Re: this WRP answers such questions.
+- WRP's form has `<INPUT TYPE="HIDDEN" NAME="lv" VALUE="2">` after Re: this WRP answers such questions
+  (`1`), and takes mouse events (`2`, see Drag).
   Archaic draws its button in that place. Other browsers send it back with the form: WRP does not use it.
 - WRP's sign of a change is a frame of Chrome's screencast. Then it takes a screenshot of only the rows asked for.
 
@@ -756,6 +757,47 @@ Tested on macOS, 2026-12-23: Cocoa by hand. Headless: a picture with live update
 as a new load of the page (window widths 786, 793 and 818, in 2 and 216 colors); the button off and on; `-l 0`;
 a page that fits the window. The same day on QNX 2 in LEMU: see `ports/qnx2.md`.
 Not tested on the other old systems, and `test/run.sh` has no test for them.
+
+## Drag
+
+A drag on WRP's picture goes to the page, as a hand's does: a map moves with it, a slider follows.
+It needs live updates (they show what the page then does), and a WRP that has `lv` 2 or more in its form
+(`mouse.go`, newer than WRP 4.15.0).
+
+- Press the left button on the picture and move: the page gets the press at its place, the moves and the release.
+- Press and release within 4 pixels: a click, as before. It goes at the release, not at the press.
+- The page gets the last place of the pointer, not each one: a move goes when WRP has answered the one before,
+  and the update for it has come or 150 ms are over.
+- Live updates off (the button, `-l 0`, off for this page), or an older WRP: no drag. The click goes at the press.
+- A display that tells of no moves (`x10.c`, `mac.c`, `mgr.c`): press at one place, release at another.
+  WRP moves the pointer there with the button down.
+- Not on the 3B1: its display does not tell when a button goes up.
+- Not on QNX 2: the code of `main.c` is almost 64 KB there, the most that one file can have.
+- WRP lets the button go by itself after 20 s with no event, and at a click or a new picture.
+
+Measured on the Mac with Google Maps (headless, 800 x 600, 216 colors): a move with its update took about 165 ms,
+6 a second. The update was about 89 KB (AB8).
+
+**The question and the answer.** The comment at the top of WRP's `mouse.go` has all of it.
+
+```
+GET /img/SEQ.gif?m=d100,200m150,220u150,220
+```
+
+- `d`: the left button goes down. `m`: the pointer moves with the button down. `u`: the button goes up.
+  Each one has x,y in the picture's pixels. At most 32 in a question.
+- The answer is that of `/keys`: `focus`, and `page new`.
+- After a question with moves, Archaic's question for the updates has `&w=150`: WRP answers `n` after 150 ms
+  with no change. So the next move does not wait for a page that does not change.
+
+**In the code:** all of it is in `#ifdef DRAG` (`archaic.h`: with `LIVE`, not on the 3B1 and QNX 2). `mousereq()` in `main.c` asks.
+The display tells of a button that goes up (`E_UP`) and of a move with a button down (`E_MOVE`).
+
+- Without `DRAG`, the code is the same as before (checked with `cc -E` for the DMD 5620, QNX 2 and the 3B1).
+
+Tested on macOS, 2026-12-23: Cocoa by hand (Google Maps). Headless: a drag moves a box on a test page to the
+exact place, also on a tall page; a click stays a click; no drag with live updates off or an older WRP.
+Not tested on the other displays and the old systems.
 
 ## The status line
 

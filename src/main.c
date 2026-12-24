@@ -320,6 +320,30 @@ static int lvagain;		/* slices that an answer made Archaic get
 static long ltick = -1;		/* the second of the last livetick() */
 static char lstat[24];		/* the status line's live part, as drawn */
 #endif
+#ifdef DRAG
+/* A drag on WRP's picture: see mousereq. DRAG (archaic.h): not on every
+ * system. */
+#define MSLOP 4			/* the pointer went this far with the button
+				 * down: a drag, not a click */
+#define MWAIT 150		/* ms that WRP waits for a change, when Archaic
+				 * asks what the mouse events changed */
+static int mcan;		/* this WRP takes mouse events (its lv is 2) */
+static int mst;			/* the left button is down on WRP's picture: 1 a
+				 * click, when it goes up there; 2 a drag */
+static int mx0, my0;		/* where it went down: in the window, */
+static int mpx;			/*  and in the picture */
+static long mpy;
+static int mlx;			/* the last event's place in the picture */
+static long mly;
+static char mq[160];		/* the events that wait for WRP: d100,200m150,220 */
+static int mqm = -1;		/* where the last of them starts, if it is a
+				 * move: the next move takes its place */
+static int mqnow;		/* a press or a release is in them: they go at once */
+static int mturn;		/* events went, and Archaic did not ask what
+				 * changed since */
+static int mshort;		/* the question that is out is that one: WRP
+				 * answers it after MWAIT at the latest */
+#endif
 static int wx;			/* its place on the status line */
 static char empty[] = "";
 
@@ -2210,6 +2234,10 @@ static void wrpforms()
 		}
 	}
 #endif
+#ifdef DRAG
+	/* lv is 2: this WRP also takes mouse events, for a drag */
+	mcan = livebtn >= 0 && atoin(items[livebtn].val) >= 2;
+#endif
 }
 
 /* The size of WRP's next picture: as wide as the window, and as high as
@@ -2285,6 +2313,11 @@ char *url, *post;
 	pclick = pwide = prefr = 0;
 #ifdef LIVE
 	plive = 0;
+#endif
+#ifdef DRAG
+	mst = mqnow = 0;	/* a drag ends: WRP lets the button go by itself */
+	mq[0] = 0;
+	mqm = -1;
 #endif
 	pendpost = post != 0;
 	if (post)
@@ -2839,6 +2872,173 @@ Item *it;
 	submit(it->form, stbutton(it->form));
 }
 
+#ifdef DRAG
+/* A drag on WRP's picture goes to the page: the left button goes down
+ * on the picture, the pointer moves, the button goes up. WRP does the
+ * same on the page as a hand's (its mouse.go): a map moves with it, a
+ * slider slides. WRP makes no new picture for that: what the page then
+ * shows comes with the live updates (livework). So a drag needs them,
+ * and a WRP that says it takes mouse events (lv is 2).
+ *
+ * A press on the picture is then no click yet. It is one when the
+ * button goes up near the same place (MSLOP): WRP's image map, as
+ * before. If the pointer goes farther first, it is a drag: "d" where
+ * the button went down, "m" where the pointer is now (only its last
+ * place waits), "u" where the button goes up. They go to WRP as
+ * GET picture?m=d100,200m150,220 (mousereq). A display that does not
+ * tell where the pointer moves (x10.c, mac.c) tells where the button
+ * went up: that is a drag from the one place to the other.
+ *
+ * While the pointer moves, Archaic does in turn: send its place, ask
+ * what that changed, draw the answer. Such a question says that WRP is
+ * to wait MWAIT at most (w=): then the pointer's next place goes, also on
+ * a page that does not change. So a move does not end that question. It
+ * ends one that has no such limit (the pointer was still), and a press
+ * and a release end any. */
+
+/* Event c for WRP at x, row y of its picture: d the button went down, m
+ * the pointer moved, u the button is up */
+static void mput(c, x, y)
+int c, x;
+long y;
+{
+	int n;
+
+	if (c != 'd' && mqm >= 0)
+		mq[mqm] = 0;		/* only the pointer's last place counts */
+	n = len(mq);
+	/* an event is 19 characters at most. A press and a move leave room
+	 * for the release after them. */
+	if (n > (int)sizeof mq - (c == 'u' ? 20 : 40))
+		return;
+	mqm = c == 'm' ? n : -1;
+	if (c != 'm')
+		mqnow = 1;
+	sprintf(mq + n, "%c%d,%ld", c, x, y);
+	mlx = x;
+	mly = y;
+	if (mqnow && inlive == 1)
+		stop = 1;		/* the question that waits at WRP ends */
+}
+
+/* the pointer is at x, y of the window, with the button down on WRP's
+ * picture */
+static void mmove(x, y)
+int x, y;
+{
+	int dx = x - mx0, dy = y - my0;
+
+	if (tall < 0) {
+		mst = 0;
+		return;
+	}
+	if (mst == 1) {
+		if (dx > -MSLOP && dx < MSLOP && dy > -MSLOP && dy < MSLOP)
+			return;
+		mst = 2;		/* a drag, from where the button went down */
+		mput('d', mpx, mpy);
+	}
+	mput('m', mpx + dx, mpy + dy);
+}
+
+/* the button is up at x, y of the window: the drag ends there. With no
+ * drag that was a click: WRP's image map, as click() does it. */
+static void mup(x, y)
+int x, y;
+{
+	Item *it;
+	int dx = x - mx0, dy = y - my0;
+
+	if (tall < 0)
+		mst = 0;
+	if (mst == 1 && (dx <= -MSLOP || dx >= MSLOP || dy <= -MSLOP ||
+		dy >= MSLOP)) {
+		mst = 2;		/* the display told no moves */
+		mput('d', mpx, mpy);
+	}
+	if (mst == 2)
+		mput('u', mpx + dx, mpy + dy);
+	else if (mst == 1 && !oldpic && (it = &items[tall])->href) {
+		scopy(u, it->href, 1501);
+		sprintf(u + len(u), "?%d,%ld", mpx, mpy);
+		go(u, (char *)0);
+		pclick = 1;
+	}
+	mst = 0;
+}
+
+/* The events that wait go to WRP: GET picture?m=EVENTS. Its answer is
+ * that of /keys (keysreq): what has the keyboard on the page now, and
+ * "page new" if the picture is not the page's now (WRP's picture comes
+ * again: St). Nothing shows on the status line. */
+static void mousereq()
+{
+	static char BIGTAB mu[MAXURL];
+	static char ans[200];
+	char *p, *e;
+	int c, f, i, m, r, newp = 0, nf = -1;
+
+	mturn = 1;
+	f = wrpform();
+	i = 0;
+	if (tall >= 0 && f >= 0) {
+		url_join(base, items[tall].text, mu);
+		for (i = 0; mu[i] && mu[i] != '?'; ++i)
+			;
+		c = mu[i] ? '&' : '?';
+		i = len(mu);
+	}
+	if (i <= 0 || i > MAXURL - (int)sizeof mq - 4) {	/* no picture to send them for */
+		mst = mqnow = 0;
+		mq[0] = 0;
+		mqm = -1;
+		return;
+	}
+	sprintf(mu + i, "%cm=%s", c, mq);
+	if (verbose)
+		fprintf(stderr, "archaic: mouse: %s\n", mq);
+	mqnow = 0;
+	mq[0] = 0;
+	mqm = -1;
+	ui_what("");
+	stop = 0;
+	r = http_open(mu, (char *)0);
+	if (r >= 0) {
+		for (m = 0; m < (int)sizeof ans - 1 && (c = http_getc()) >= 0;)
+			ans[m++] = c;
+		ans[m] = 0;
+		r = http_status;
+		http_close();
+	}
+	http_madd(http_wire());		/* for the status line: see http_rate */
+	if (stop)			/* something else goes first */
+		return;
+	if (r != 200 || !strnieq(http_type, "text/plain", 10)) {
+		mst = 0;		/* WRP did not take them: no drag */
+		return;
+	}
+	for (p = ans; *p; p = *e ? e + 1 : e) {
+		for (e = p; *e && *e != LF; ++e)
+			;
+		m = e - p;
+		if (m > 0 && p[m - 1] == '\r')
+			--m;
+		if (m >= 6 && strnieq(p, "focus ", 6)) {
+			c = p[m];
+			p[m] = 0;
+			nf = fkind(p + 6);
+			p[m] = c;
+		} else if (m == 8 && strnieq(p, "page new", 8))
+			newp = 1;
+	}
+	if (nf >= 0)
+		pfoc = nf;
+	livenew = 0;			/* the user did something */
+	if (newp)
+		submit(f, stbutton(f));
+}
+#endif
+
 static void click(x, y, b)
 int x, y, b;
 {
@@ -2905,6 +3105,17 @@ int x, y, b;
 		if (it->ismap) {	/* the tall picture: rows of the whole page */
 			if (oldpic)
 				break;	/* WRP's next page comes: this map goes */
+#ifdef DRAG
+			/* a click, or a drag: when the button goes up (mup) */
+			if (i == tall && b == 1 && mcan && livecan()) {
+				mst = 1;
+				mx0 = x;
+				my0 = y;
+				mpx = x - it->x;
+				mpy = y + top - it->y + oy;
+				break;
+			}
+#endif
 			/* no %.1500s: DEC C on VMS 5.5 prints nothing for
 			 * a precision of 1023 or more */
 			scopy(u, it->href, 1501);
@@ -2932,17 +3143,30 @@ Event *e;
 	case E_DOWN:
 		if (bpart)		/* its E_UP did not come */
 			barup(bpy);
+#ifdef DRAG
+		if (mst == 2)		/* the same: the drag ends where it was */
+			mput('u', mlx, mly);
+		mst = 0;
+#endif
 		click(e->x, e->y, e->key);
 		break;
 	case E_UP:
 		if (bpart)
 			barup(e->y);
+#ifdef DRAG
+		if (mst)
+			mup(e->x, e->y);
+#endif
 		break;
 	case E_MOVE:
 		bpx = e->x;
 		bpy = e->y;
 		if (bpart == B_DRAG)
 			drag(e->y);
+#ifdef DRAG
+		if (mst)
+			mmove(e->x, e->y);
+#endif
 		break;
 	case E_EXPOSE:
 		redraw(e->x, e->y, e->w, e->h);
@@ -3019,6 +3243,12 @@ int ui_poll()
 	if (!headless)
 		while (!stop && g_event(&e, 0))
 			event(&e);
+#ifdef DRAG
+	/* the pointer moved in a drag: its place goes. Not if WRP answers
+	 * the question that waits there soon anyway (mshort). */
+	if (inlive == 1 && mq[0] && !mshort)
+		stop = 1;
+#endif
 	return stop;
 }
 
@@ -4182,10 +4412,24 @@ static int livework()
 	if (!liveopt || liveoff || headless || tall < 0 || ssize <= 0 || sstop)
 		return 0;
 	/* what the user did meanwhile goes first: the main loop again */
+#ifdef DRAG
+	/* not the pointer's moves in a drag: they wait for this question's
+	 * answer */
+	for (i = 0; !stop && g_event(&e, 0);) {
+		if (e.type != E_MOVE || mst != 2 || bpart)
+			++i;
+		event(&e);
+	}
+#else
 	for (i = 0; !stop && g_event(&e, 0); ++i)
 		event(&e);
+#endif
 	if (i || stop || quit || pending || kn > 0 || bpart || resz)
 		return 1;
+#ifdef DRAG
+	if (mq[0] && (mqnow || !mturn))
+		return 1;		/* the mouse for the page goes first */
+#endif
 	k0 = sk(oy);
 	k1 = sk(oy + items[tall].h - 1);
 	for (k = k0; k <= k1; ++k) {
@@ -4226,6 +4470,14 @@ static int livework()
 		return 0;
 	}
 	sprintf(lu + i, "%cy=%ld&h=%ld&since=%ld&d=%d", c, a, b - a, since, dep);
+#ifdef DRAG
+	/* what did the mouse events change? WRP does not wait long. (The
+	 * 60 above has room for it: the rest is 50 characters at most.) */
+	mshort = mturn;
+	mturn = 0;
+	if (mshort)
+		sprintf(lu + len(lu), "&w=%d", MWAIT);
+#endif
 	ui_what("");			/* nothing on the status line */
 	lk0 = k0;
 	lk1 = k1;
@@ -5165,6 +5417,16 @@ char **argv;
 				event(&e);
 			continue;
 		}
+#ifdef DRAG
+		/* The mouse for the page (mousereq). A press and a release
+		 * go at once. The pointer's place goes when Archaic has asked
+		 * what the place before it changed: so the picture follows a
+		 * pointer that keeps moving. */
+		if (mq[0] && (mqnow || !mturn)) {
+			mousereq();
+			continue;
+		}
+#endif
 #ifdef REMOTE
 		/* on that slow line a slice takes 10 s and more: none while a
 		 * part of the scroll bar is held. It comes when the button is
@@ -5189,6 +5451,12 @@ char **argv;
 		if (!bpart && livework())
 			continue;
 		livetick();
+#endif
+#ifdef DRAG
+		if (mq[0]) {		/* no live updates now: the mouse goes */
+			mturn = 0;
+			continue;
+		}
 #endif
 		/* a part of the scroll bar held down, a new picture due, or
 		 * the status line shows what the live updates took of the
