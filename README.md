@@ -1,26 +1,25 @@
 # Archaic Web Browser
 
-Archaic provides ultra fast and smooth browsing experience for vintage computers.
+Archaic provides ultra fast and smooth web browsing experience for vintage computers.
 
 ![Archaic on Mac OS 7.5.3: typing in Gmail, dragging Google Maps, a live clock and a game of chess](screenshots/macos7.gif)
 
 Archaic is a dedicated client of **[WRP, the Web Rendering Proxy](https://github.com/tenox7/wrp)**.
 WRP is a proxy server that runs on a modern computer. It renders each web page as a picture
-with a click map, plus a small form. Archaic shows them, and sends your clicks and keys back.
-WRP does all the hard parts: HTTPS, JavaScript, Page Layout, CSS, fonts.
+with a click map (image map). WRP does all the hard parts: HTTPS, JavaScript, Page Layout, CSS, fonts. Archaic displays it locally on your vintage machine.
 
 ![Archaic on the old computer, WRP on a modern computer, the website on a server](screenshots/diagram.png)
 
-## Why is Archaic?
+## Why is Archaic better than Netscape/Mosaic/IE/etc?
 
-Unlike existing vintage browsers Netscape, Mosaic etc, Archaic has some unique abilities. 
-Is very tightly integrated with WRP. Because it has it's own window frame, it's able provide
-WRP with the window size, scrollbar position and number of colors. This allows smooth scroling
-by pre-fetching and caching pages as you scroll down the page. Other vintage browsers can't do
-that so you have to set these parameters manually.
+Vintage browsers from before CSS and JS era have several critical shortcomings. They lack precise, absolute element positioning, margin/padding control. This only came in with CSS. Browser window size reporting and scroll-bar position and on demand loading (AJAX) appeared only with JavaScript.
 
-Archaic runs a performance test to determine the download and decoding speeds. It automatically
+Archaic having it's own client window can provide WRP with window dimensions, scroll-bar position, number of colors, grab and send keystrokes. 
+
+It runs a quick performance test to determine the download and decoding speeds. It automatically
 negotiates the most optimal image encoding format and compression based on the machine and link speed.
+
+Most importantly however, Archaic can live stream sub-page updates, much like VNC.
 
 In addition, Archaic is very small and simple and can be built for platforms that never had any browser.
 
