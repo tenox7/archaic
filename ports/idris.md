@@ -180,7 +180,7 @@ Test on a copy of your Idris disk.
 - **Stuck keys.** Idris loses bytes from the keyboard chip (keys and mouse) while the network is busy.
   It can then read a mouse byte as a key that is never let go, and Archaic types it into the page.
   Seen on a page that changes all the time, with live updates on and the mouse moving.
-  `archaic -l 0` starts with live updates off.
+  So live updates are off at the start. The button in WRP's form, or `archaic -l 1`, turns them on. A drag needs them.
 - All four arrow keys come as the same key. Archaic does not use them.
 - No scroll bars: Archaic draws its own. Archaic asks for no motion events:
   the elevator moves when the button is let go, as in GEM.

@@ -63,8 +63,8 @@ Ultrix 4.5 with DECwindows on a DECstation 5000/200 (gxemul)
 ![Archaic in Snow: System 6.0.8 on a Macintosh IIcx, showing Wikipedia](screenshots/snow.png)<br>
 System 6.0.8 on a Macintosh IIcx (Snow)
 
-![Archaic in Snow: Mac OS 7.5.5 on a Macintosh IIcx, showing Wikipedia in 216 colors](screenshots/snow-macos7.png)<br>
-Mac OS 7.5.5 on a Macintosh IIcx (Snow)
+![Archaic in Snow: Mac OS 7.5.3 on a Macintosh IIcx, showing Wikipedia in 216 colors](screenshots/snow-macos7.png)<br>
+Mac OS 7.5.3 on a Macintosh IIcx (Snow)
 
 ![Archaic in ARAnyM: FreeMiNT 1.19 with XaAES on an Atari Falcon-class 68040, showing Wikipedia in color](screenshots/aranym.png)<br>
 FreeMiNT 1.19 with XaAES on an Atari Falcon-class 68040 (ARAnyM)

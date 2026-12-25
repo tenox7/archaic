@@ -123,7 +123,7 @@ archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] 
 | `-o file` | at the end, save the first picture: PBM, or PPM if it has colors |
 | `-s script` | play a script, then quit (see Scripts, in `ports/idris.md`) |
 | `-r n` | typing into the page: WRP's picture again after n seconds with no keys. Default 3, 0 never. Not on the 3B1, Idris and the DMD 5620 (no clock). A new picture that takes longer than n seconds turns it off for the run (see Typing into the page) |
-| `-l n` | live updates: 1 (default), or 0: none at the start. The button in WRP's form turns them on and off (see Live updates). The DMD 5620 has none, and no such option |
+| `-l n` | live updates: 1 (default; on Idris 0), or 0: none at the start. The button in WRP's form turns them on and off (see Live updates). The DMD 5620 has none, and no such option |
 | `-u` | update: ask WRP for a newer Archaic and install it, with no window, then quit (see Updates) |
 | `-n` | no updates. Without it, Archaic asks WRP once a run (not with `-t` or `-s`) |
 | `--version` | print the version, then quit: `Archaic v0.9`. A release build also names its system (see Updates): `Archaic v0.9 for aix3` |
@@ -689,7 +689,7 @@ as a VNC viewer does. WRP sends only the parts of the picture that changed. It n
 **The button** right of ↻ (a sender with its waves) turns them off and on. It is black while they are on.
 
 - Off: Archaic does not ask, so WRP does no work for it. WRP is not told. The next pages stay off.
-- `-l 0`: Archaic starts with them off. The button turns them on.
+- `-l 0`: Archaic starts with them off. The button turns them on. On Idris they are off at the start (it loses keys while the network is busy): `-l 1`, or the button.
 - Esc while nothing loads (and the address box does not have the keyboard): off for this page only.
   So is an update that took longer than 20 s, and an answer that is broken.
   The button is white then. A click on it, or a new page: on again.
@@ -774,8 +774,9 @@ It needs live updates (they show what the page then does), and a WRP that has `l
 - The page gets the last place of the pointer, not each one: a move goes when WRP has answered the one before,
   and the update for it has come or 150 ms are over.
 - Live updates off (the button, `-l 0`, off for this page), or an older WRP: no drag. The click goes at the press.
-- A display that tells of no moves (`x10.c`, `mac.c`, `mgr.c`): press at one place, release at another.
+- A display that tells of no moves (`x10.c`, `mgr.c`, `mac.c` on A/UX): press at one place, release at another.
   WRP moves the pointer there with the button down.
+- The classic Mac OS has no event for a move: `mac.c` asks where the pointer is while the button is down.
 - Not on the 3B1: its display does not tell when a button goes up.
 - Not on QNX 2: the code of `main.c` is almost 64 KB there, the most that one file can have.
 - WRP lets the button go by itself after 20 s with no event, and at a click or a new picture.

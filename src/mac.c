@@ -112,6 +112,10 @@ static int fasc, fhgt;		/* the font */
 static long smax, sk = 1;	/* g_sbar's max; the scroll bar's step */
 static int trk;			/* the part of the scroll bar held down */
 static long tnext;		/* ticks: its next step */
+#ifndef AUX
+static int btn;			/* the button is down on the page */
+static Point btp;		/* the pointer's place then */
+#endif
 static RgnHandle rgn, rgn2;
 static CTabHandle ctab;		/* g_pix's colors */
 static unsigned char cpal[768];	/* what ctab has */
@@ -656,6 +660,32 @@ static void hold()
 	tnext = (long)TickCount() + 6;
 }
 
+#ifndef AUX
+/* the button is down on the page: the pointer moved. The Mac has no event
+ * for that. Only the last place counts. */
+static void moved()
+{
+	Point p;
+	Event *f;
+
+	if (!StillDown()) {
+		btn = 0;
+		return;
+	}
+	SetPort(win);
+	GetMouse(&p);
+	if (p.h == btp.h && p.v == btp.v)
+		return;
+	btp = p;
+	f = &q[(qin + NQ - 1) % NQ];
+	if (qin != qout && f->type == E_MOVE) {
+		f->x = p.h;
+		f->y = p.v;
+	} else
+		put(E_MOVE, p.h, p.v, 0);
+}
+#endif
+
 static void about()
 {
 	static char *l[] = {
@@ -862,8 +892,13 @@ EventRecord *ev;
 				tnext = (long)TickCount() + 24;
 			}
 			aclip();
-		} else if (p.h < ww - MSB)
+		} else if (p.h < ww - MSB) {
 			put(E_DOWN, p.h, p.v, ev->modifiers & cmdKey ? 3 : 1);
+#ifndef AUX
+			btn = 1;
+			btp = p;
+#endif
+		}
 		break;
 	}
 }
@@ -891,6 +926,9 @@ EventRecord *ev;
 		click(ev);
 		break;
 	case mouseUp:
+#ifndef AUX
+		btn = 0;
+#endif
 		if (trk) {
 			fclip();
 			HiliteControl(sb, 0);
@@ -1048,6 +1086,10 @@ int wait;
 		}
 		if (trk)
 			hold();
+#ifndef AUX
+		if (btn)
+			moved();
+#endif
 		if (qout != qin)
 			continue;
 		/* sleep: the Mac and the other programs get the time */
@@ -1059,6 +1101,10 @@ int wait;
 			if (s < 1)
 				s = 1;
 		}
+#ifndef AUX
+		if (wait == 1 && btn)
+			s = 2;
+#endif
 		if (next(&ev, s)) {
 			handle(&ev);
 			continue;

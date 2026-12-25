@@ -301,7 +301,11 @@ static int kwait = -1;		/* the wait bar's blocks (drawwait), -1 none */
 #define LBUF 32768L		/* a rectangle's rows unpacked, at most (WRP's liveRectMax) */
 #define LMAGIC 0x41425531L	/* an answer starts with "ABU1" */
 #define LSLOW 20000L		/* an update that took more ms: no more of them */
-static int liveopt = 1;		/* -l: 0 none */
+#ifdef _WSLAS			/* Idris loses keys while the network is busy */
+static int liveopt = 0;		/* -l: 0 none */
+#else
+static int liveopt = 1;
+#endif
 static int liveoff;		/* none for this page: WRP has none, an answer
 				 * was bad, Esc, or the page changes again and
 				 * again */
@@ -2891,7 +2895,7 @@ Item *it;
  * the button went down, "m" where the pointer is now (only its last
  * place waits), "u" where the button goes up. They go to WRP as
  * GET picture?m=d100,200m150,220 (mousereq). A display that does not
- * tell where the pointer moves (x10.c, mac.c) tells where the button
+ * tell where the pointer moves (x10.c, mgr.c) tells where the button
  * went up: that is a drag from the one place to the other.
  *
  * While the pointer moves, Archaic does in turn: send its place, ask
