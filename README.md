@@ -2,6 +2,8 @@
 
 Archaic provides ultra fast and smooth browsing experience for vintage computers.
 
+![Archaic on Mac OS 7.5.3: typing in Gmail, dragging Google Maps, a live clock and a game of chess](screenshots/macos7.gif)
+
 Archaic is a dedicated client of **[WRP, the Web Rendering Proxy](https://github.com/tenox7/wrp)**.
 WRP is a proxy server that runs on a modern computer. It renders each web page as a picture
 with a click map, plus a small form. Archaic shows them, and sends your clicks and keys back.
