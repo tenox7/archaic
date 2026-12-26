@@ -1057,6 +1057,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | NetBSD on a 68k machine (Atari TT ...) | `__NetBSD__`, `__m68k__` | `netbsdm68k` |
 | Dell UNIX System V Release 4.0 (Intel) | `DELLUNIX` (mkdellunix) | `dellunix` |
 | UnixWare 1.0 (System V Release 4.2, Intel) | `UNIXWARE1` (mkunixware1) | `unixware1` |
+| Sequent DYNIX/ptx 4 (Intel) | `PTX4` (mkptx) | `ptx4` |
 | Atari System V (ASV) on the Atari TT | `ASV` (mkasv) | `asv` |
 | SCO XENIX 386 2.3.4 with MGR | `M_XENIX` | `xenix386` |
 | SCO XENIX 386 2.3.4 with X11 | `M_XENIX`, `XENIX11` (mkxenix11) | `xenix386x11` |
@@ -1272,6 +1273,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | NetBSD/m68k on the Atari TT (X11) | [ports/netbsd.md](ports/netbsd.md) | Hatari |
 | Dell UNIX System V Release 4.0 (X11) | [ports/dellunix.md](ports/dellunix.md) | QEMU (LEMU) |
 | UnixWare 1.0 (X11) | [ports/unixware1.md](ports/unixware1.md) | QEMU (LEMU) |
+| Sequent DYNIX/ptx 4.1 (X11) | [ports/ptx.md](ports/ptx.md) | QEMU (LEMU) |
 | Atari System V (ASV) on the Atari TT (X11) | [ports/asv.md](ports/asv.md) | Hatari |
 | SCO XENIX 386 2.3.4 (MGR, X11, SCO CGI) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
 | INTERACTIVE UNIX 2.2 (X11) | [ports/isc.md](ports/isc.md) | QEMU (LEMU) |

@@ -50,6 +50,9 @@ struct timeval *t;
 #ifdef _AIX
 #include <sys/select.h>	/* AIX 3: fd_set is here */
 #endif
+#ifdef PTX4
+#include <sys/select.h>	/* DYNIX/ptx: fd_set is here */
+#endif
 #ifdef PLAN9
 #include <select.h>		/* Plan 9's APE: select() is here */
 #endif

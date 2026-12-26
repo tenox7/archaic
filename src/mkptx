@@ -1,0 +1,10 @@
+# mkptx - build Archaic on Sequent DYNIX/ptx 4 (UNIX System V Release 4,
+# Intel) for X11: sh mkptx
+# cc is Sequent's C compiler. -Xa: ANSI C (its default, -Xt, keeps K&R's
+# unsigned promotions). -DPTX4 names the system (archaic.h).
+# X11R5 (ptx/WINDOWS) is on the default paths. The network is BSD sockets
+# (nsock.c): in libsocket and libnsl, as on System V Release 4.
+CC=${CC:-cc}
+$CC -Xa -O -DPTX4 -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 -lsocket -lnsl &&
+ls -l archaic

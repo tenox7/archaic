@@ -66,7 +66,9 @@ extern char ident[];
  * and on UnixWare 1.0 (UNIXWARE1, mkunixware1's build), and for SCO
  * XENIX (M_XENIX, MGR: mgr.c, or X11: XENIX11) on the LAN, as in its VM,
  * INTERACTIVE UNIX (ISC, mkisc's build) and Plan 9 (PLAN9, mkfile's
- * build). VWS (mkvws.com's build) is VMS with VWS in SIMH: SIMH's NAT
+ * build). PTX4 (mkptx's build) is Sequent DYNIX/ptx, in its kit: QEMU's
+ * NAT, 10.0.2.2.
+ * VWS (mkvws.com's build) is VMS with VWS in SIMH: SIMH's NAT
  * (UCX on VMS 5, CMUIP: CMU-OpenVMS/IP on VMS 4). */
 #ifndef DEFURL
 #ifdef VWS
@@ -120,6 +122,9 @@ extern char ident[];
 #endif
 #ifdef UNIXWARE1
 #define DEFURL "http://192.168.1.10:8080/"
+#endif
+#ifdef PTX4
+#define DEFURL "http://10.0.2.2:8080/"
 #endif
 #ifdef M_XENIX
 #define DEFURL "http://192.168.1.10:8080/"
@@ -234,6 +239,9 @@ extern char ident[];
 #endif
 #ifdef UNIXWARE1
 #define SYSID "@(#)Archaic for unixware1"
+#endif
+#ifdef PTX4
+#define SYSID "@(#)Archaic for ptx4"
 #endif
 #ifdef ASV
 #define SYSID "@(#)Archaic for asv"
