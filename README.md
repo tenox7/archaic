@@ -109,6 +109,9 @@ SCO XENIX 386 2.3.4 on the console with SCO CGI (LEMU)
 ![Archaic in LEMU (QEMU): QNX 2.21 with QNX Windows on a 486 PC, showing Wikipedia's QNX article in 216 colors](screenshots/lemu-qnx2.png)<br>
 QNX 2.21 with QNX Windows on a 486 PC (LEMU)
 
+![Archaic in LEMU (QEMU): QNX 4.25 with Photon 1.14 on a Pentium III PC, 1280 x 1024, showing Wikipedia's QNX article](screenshots/lemu-qnx4.png)<br>
+QNX 4.25 with Photon 1.14 on a Pentium III PC (LEMU)
+
 ![Archaic in LEMU (QEMU): INTERACTIVE UNIX 2.2 with X11 on a 486 PC and a LaserView Plus screen, showing Wikipedia at 1664 x 1200](screenshots/lemu-isc.png)<br>
 INTERACTIVE UNIX 2.2 with X11 on a LaserView Plus screen (LEMU)
 
@@ -159,6 +162,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | SCO XENIX 386 2.3.4 on a PC (386, 486) | MGR, X11, SCO CGI (the console) | BSD sockets (SCO TCP/IP) | release: `archaic-xenix386` (MGR), `archaic-xenix386x11` (X11), `archaic-xenix386cgi` (SCO CGI), or build it on XENIX: `make`, `make xenix11`, `make xenixcgi` |
 | INTERACTIVE UNIX 2.2 (System V Release 3.2) on a PC (386, 486) | X11, in color | BSD sockets (ISC TCP/IP) | release: `archaic-isc` |
 | QNX 2.21 on a PC (486) | QNX Windows, in color | SpiderTCP | build it on QNX: `sh mkqnx2` |
+| QNX 4.25 on a PC (Pentium) | Photon 1.14, in color | TCP/IP 5 (BSD sockets) | build it on QNX: `sh mkqnx4` |
 | Atari System V 1.1-06 (UNIX System V Release 4.0) on an Atari TT030 | X11 | BSD sockets (Riebl card) | release: `archaic-asv`, or in the ASV disk `asv-ultimate` |
 | 9front (Plan 9) on a PC (386) or arm64 | rio (libdraw), in color | APE's BSD sockets | release: `archaic-plan9386`, `archaic-plan9arm64`, or build it on 9front: `cd src; mk` |
 | Windows NT 3.1 and newer on x86, MIPS and Alpha, NT 3.51 and newer on PowerPC, NT 3.5 and 4.0 on ARM (PINT, the Raspberry Pi) | Win32 (GDI), in color | Winsock | `make nt`: `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`, `archaic-ntarm.exe` |

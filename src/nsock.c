@@ -53,6 +53,9 @@ struct timeval *t;
 #ifdef PTX4
 #include <sys/select.h>	/* DYNIX/ptx: fd_set is here */
 #endif
+#ifdef QNX4
+#include <sys/select.h>	/* QNX 4 (TCP/IP 5): fd_set is here */
+#endif
 #ifdef PLAN9
 #include <select.h>		/* Plan 9's APE: select() is here */
 #endif
@@ -171,8 +174,8 @@ char *err;
 	struct timeval tv;
 	long t0 = now();
 	int d, e;
-#ifdef PLAN9
-	int n;			/* APE's getsockopt() takes an int * */
+#if defined(PLAN9) || defined(QNX4)
+	int n;			/* APE's and QNX 4's getsockopt() take an int * */
 #else
 	unsigned int n;
 #endif

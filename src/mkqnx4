@@ -1,0 +1,12 @@
+# mkqnx4 - build Archaic on QNX 4.25 for Photon 1.14: sh mkqnx4
+# cc is Watcom C 10.6 (32-bit, flat). -DQNX4 names the system
+# (archaic.h). The display is photon.c with fb.c's screen in memory,
+# linked with Photon's library (photon3r.lib). The network is TCP/IP 5:
+# BSD sockets in socket3r.lib. -N: a stack of 64 KB.
+CC=${CC:-cc}
+for f in main html http gif pic update fb photon nsock
+do
+	$CC -c -Otax -DQNX4 $f.c || exit 1
+done
+$CC -N 64k -o archaic main.o html.o http.o gif.o pic.o update.o fb.o photon.o nsock.o -l photon3r -l socket &&
+ls -l archaic

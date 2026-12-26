@@ -147,6 +147,9 @@ extern char ident[];
 #ifdef QNX2			/* QNX 2.21 in LEMU (mkqnx2) */
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
+#ifdef QNX4			/* QNX 4.25 in LEMU (mkqnx4) */
+#define DEFURL "http://10.0.2.2:8080/"
+#endif
 #ifndef DEFURL
 #define DEFURL "http://127.0.0.1:8080/"
 #endif
@@ -249,6 +252,9 @@ extern char ident[];
 #endif
 #ifdef MPRAS
 #define SYSID "@(#)Archaic for mpras"
+#endif
+#ifdef QNX4
+#define SYSID "@(#)Archaic for qnx4"
 #endif
 #ifdef ASV
 #define SYSID "@(#)Archaic for asv"
