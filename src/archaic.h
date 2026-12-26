@@ -67,7 +67,8 @@ extern char ident[];
  * XENIX (M_XENIX, MGR: mgr.c, or X11: XENIX11) on the LAN, as in its VM,
  * INTERACTIVE UNIX (ISC, mkisc's build) and Plan 9 (PLAN9, mkfile's
  * build). PTX4 (mkptx's build) is Sequent DYNIX/ptx, in its kit: QEMU's
- * NAT, 10.0.2.2.
+ * NAT, 10.0.2.2. MPRAS (mkmpras's build) is NCR MP-RAS: 192.168.1.10, in
+ * its kit and on the LAN.
  * VWS (mkvws.com's build) is VMS with VWS in SIMH: SIMH's NAT
  * (UCX on VMS 5, CMUIP: CMU-OpenVMS/IP on VMS 4). */
 #ifndef DEFURL
@@ -125,6 +126,9 @@ extern char ident[];
 #endif
 #ifdef PTX4
 #define DEFURL "http://10.0.2.2:8080/"
+#endif
+#ifdef MPRAS
+#define DEFURL "http://192.168.1.10:8080/"
 #endif
 #ifdef M_XENIX
 #define DEFURL "http://192.168.1.10:8080/"
@@ -242,6 +246,9 @@ extern char ident[];
 #endif
 #ifdef PTX4
 #define SYSID "@(#)Archaic for ptx4"
+#endif
+#ifdef MPRAS
+#define SYSID "@(#)Archaic for mpras"
 #endif
 #ifdef ASV
 #define SYSID "@(#)Archaic for asv"

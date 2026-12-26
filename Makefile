@@ -16,10 +16,10 @@
 # The old systems have a build script of their own, in src. The Idris
 # (Atari ST) build is src/mk, run inside Idris; the AT&T UNIX PC (3B1)
 # build is src/mkunixpc. On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX,
-# Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1, DYNIX/ptx, Atari System V, SCO XENIX
+# Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1, DYNIX/ptx, NCR MP-RAS, Atari System V, SCO XENIX
 # and INTERACTIVE UNIX, make runs the system's script (mkaix, mkaixps2,
 # mkaixia64, mkhpux, mkhpux7, mkdgux, mkultrix, mksunview, mkaux, mkdellunix,
-# mkunixware1, mkptx, mkasv, mkxenix: XENIX's is for MGR; make xenix11 runs
+# mkunixware1, mkptx, mkmpras, mkasv, mkxenix: XENIX's is for MGR; make xenix11 runs
 # mkxenix11, for X11, make xenixcgi mkxenixcgi, for SCO CGI; mkisc: INTERACTIVE UNIX's uname -s is the node
 # name, so 3.2 on i386 with ISC's /usr/lib/libinet.a) and moves its archaic
 # here (on A/UX also %archaic, its resources): their compilers do not know
@@ -54,6 +54,7 @@ archaic: $(CORE) src/x11.c src/nsock.c $(HDR)
 	*" 4.0 i386") m=mkdellunix ;; \
 	UNIX_SV" 4.2 i386") m=mkunixware1 ;; \
 	*" 4.0 mc68"*) m=mkasv ;; \
+	UNIX_SV" 4.0 "*) if [ -f /etc/.relid ]; then m=mkmpras; fi ;; \
 	XENIX*) m=mkxenix ;; \
 	*" 3.2 i386") if [ -f /usr/lib/libinet.a ]; then m=mkisc; fi ;; \
 	NetBSD*) x="-I/usr/X11R7/include -L/usr/X11R7/lib -Wl,-R/usr/X11R7/lib" ;; \

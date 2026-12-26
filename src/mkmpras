@@ -1,0 +1,11 @@
+# mkmpras - build Archaic on NCR UNIX SVR4 MP-RAS 3 (Intel) for X11:
+# sh mkmpras
+# cc is NCR's High Performance C (MetaWare). -Xa: ANSI C. It defines only
+# i386 and unix, so -DMPRAS names the system (archaic.h). -Hnocopyr: no
+# copyright lines for each file.
+# X11R6 is in /usr/X11R6. The network is BSD sockets (nsock.c): in
+# libsocket and libnsl, as on System V Release 4.
+CC=${CC:-cc}
+$CC -Hnocopyr -Xa -O -DMPRAS -I/usr/X11R6/include -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -Hnocopyr -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -L/usr/X11R6/lib -lX11 -lsocket -lnsl &&
+ls -l archaic

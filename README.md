@@ -97,6 +97,9 @@ UnixWare 1.0 on a Pentium PC (LEMU)
 ![Archaic on Sequent DYNIX/ptx 4.1.3 with Motif, showing Wikipedia's Sequent article in 216 colors](screenshots/lemu-ptx.png)<br>
 DYNIX/ptx 4.1.3 on a Sequent EISA 486 (LEMU)
 
+![Archaic in LEMU (QEMU): NCR MP-RAS 3.02 with Motif on a Pentium III PC, showing Wikipedia's NCR article in 216 colors](screenshots/lemu-mpras.png)<br>
+NCR MP-RAS 3.02 with Motif on a Pentium III PC (LEMU)
+
 ![Archaic in LEMU (QEMU): SCO XENIX 386 2.3.4 with MGR on a 486 PC, showing Wikipedia's MGR article](screenshots/lemu-xenix.png)<br>
 SCO XENIX 386 2.3.4 with MGR (LEMU)
 
@@ -152,6 +155,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | Dell UNIX System V Release 4.0 (Issue 2.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-dellunix`, or in the Dell UNIX kit |
 | UnixWare 1.0 (UNIX System V Release 4.2) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-unixware1` |
 | Sequent DYNIX/ptx 4.1 on an EISA 486 | X11, in color, on an X server on the network | BSD sockets | release: `archaic-ptx4` |
+| NCR MP-RAS 3.02 (System V Release 4) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-mpras` |
 | SCO XENIX 386 2.3.4 on a PC (386, 486) | MGR, X11, SCO CGI (the console) | BSD sockets (SCO TCP/IP) | release: `archaic-xenix386` (MGR), `archaic-xenix386x11` (X11), `archaic-xenix386cgi` (SCO CGI), or build it on XENIX: `make`, `make xenix11`, `make xenixcgi` |
 | INTERACTIVE UNIX 2.2 (System V Release 3.2) on a PC (386, 486) | X11, in color | BSD sockets (ISC TCP/IP) | release: `archaic-isc` |
 | QNX 2.21 on a PC (486) | QNX Windows, in color | SpiderTCP | build it on QNX: `sh mkqnx2` |
@@ -270,6 +274,7 @@ On the old systems, copy the sources in, then:
 | Dell UNIX | `sh mkdellunix` | Dell's cc (`-Xa`) |
 | UnixWare 1.0 | `sh mkunixware1` | USL's cc (`-Xa`) |
 | DYNIX/ptx 4 | `sh mkptx` | Sequent's cc (`-Xa`) |
+| NCR MP-RAS 3 | `sh mkmpras` | NCR's cc (`-Xa`) |
 | INTERACTIVE UNIX | `sh mkisc` | ISC's cc |
 | QNX 2 | `sh mkqnx2` | C86 Plus (`cq`), and nasm for `qnx0.asm` |
 
