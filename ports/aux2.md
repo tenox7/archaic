@@ -37,7 +37,7 @@ Needs the same as on A/UX 3: A/UX's `cc`, the headers in `/usr/include/mac`, `/u
 `/usr/lib/maccrt0.o`, `low.o` and `low.ld`, and `/mac/bin/rez` and `fcnvt`. The full A/UX 2.0 install has them.
 
 1. Copy these 12 files into a folder on A/UX:
-   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `mac.c`, `mkaux` and `auxrsrc.r`.
+   `src/archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `mac.c`, `mkaux` and `auxrsrc.r`.
    A/UX 2.0 has no NFS in its kernel (`mount -t nfs` says `unsupported file system type`). Without ftp or rcp,
    send a uuencoded tar through telnet: on your computer `nc -l 32190 < src.uu`
    (`tar --format v7 -cf src.tar FILES`, `uuencode src.tar src.tar > src.uu`), on A/UX

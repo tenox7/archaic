@@ -37,7 +37,7 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 It needs DEC C (5.6 tested on the VAX, HP C 7.3 on Itanium), the DECwindows headers (`DECW$INCLUDE`)
 and UCX or TCP/IP Services (DEC C's library has the sockets). `mkvms.com` is the same for both.
 
-1. Copy `src/mkvms.com` and these files of `src` to a folder on VMS: `archaic.h`, `candle.h`, `main.c`,
+1. Copy `src/mkvms.com` and these files of `src` to a folder on VMS: `archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`,
    `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `x11.c`.
    Use FTP, or an NFS share.
 2. Build:

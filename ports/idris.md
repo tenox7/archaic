@@ -50,13 +50,13 @@ hget 10.0.2.2 8077 /src/fetch fetch
 sh fetch
 ```
 
-All 13 files (197 KB) take about 2 minutes.
+All 16 files (286 KB) take about 3 minutes.
 
 ### 2. Build
 
 ```
 sh mkinc     # once per folder: the X10 headers
-sh mk        # compile and link: archaic, about 185 KB
+sh mk        # compile and link: archaic, about 188 KB
 ```
 
 With Hatari's fast-forward on, `sh mk` takes about 4 minutes.
@@ -135,10 +135,10 @@ Test on a copy of your Idris disk.
 - `putc()` on stderr crashes. `fprintf(stderr, ...)` is fine.
 - `c file.c` compiles, then tries to link and prints `undefined: ...`. That is normal.
 - `as.68k` reaches a function in the same file with a 16-bit offset: 32 KB at most.
-  `main.c` has more code than that, so `mk` runs the passes of `c` by hand for it, with `as.68k -z`:
-  then every call gets a 32-bit address. `c` has no flag for `-z`. `as.68k -z` then says
-  `16-bit value exceeded` and `word pc range` for about 40 branches in `main()` back to a label
-  past 32 KB. These messages are false: the code is right, and Archaic works.
+  `main.c` has more code than that, and `page.c` is not far from it, so `mk` runs the passes of `c` by hand for
+  the two, with `as.68k -z`: then every call gets a 32-bit address. `c` has no flag for `-z`.
+  (Before `page.c`, `as.68k -z` also gave false messages, `16-bit value exceeded` and `word pc range`,
+  for branches in `main()` past 32 KB. The code was right.)
 - `<X/Xlib.h>` is not on the include path, and `Xlib.h` wants a
   `<sys/param.h>` that Idris does not have. `sh mkinc` fixes both,
   in the build folder.

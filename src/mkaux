@@ -26,16 +26,16 @@ case "`uname -r`" in
 2.*) CFLAGS="$CFLAGS -DAUX2"; MACI=-I/usr/include/mac ;;
 esac
 $CC $CFLAGS -Dmain=archaic_main -c main.c &&
-$CC $CFLAGS -c html.c http.c gif.c pic.c update.c nsock.c &&
+$CC $CFLAGS -c page.c html.c http.c gif.c pic.c update.c nsock.c &&
 $CC $CFLAGS $MACI -c mac.c || exit 1
 case "`uname -r`" in
 1.*)
-	ld /usr/lib/maccrt0.o -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o mac.o \
+	ld /usr/lib/maccrt0.o -o archaic main.o page.o html.o http.o gif.o pic.o update.o nsock.o mac.o \
 		/usr/lib/low.o -lmac -lat -lc /usr/lib/low.ld &&
 	ls -l archaic
 	exit ;;
 esac
-ld /usr/lib/maccrt0.o /lib/crt2.o -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o mac.o \
+ld /usr/lib/maccrt0.o /lib/crt2.o -o archaic main.o page.o html.o http.o gif.o pic.o update.o nsock.o mac.o \
 	/usr/lib/low.o -lmac_s -lat -lld -lmr -lc_s /lib/crtn.o /usr/lib/low.ld &&
 /mac/bin/rez -i /:mac:lib:rincludes auxrsrc.r &&
 /mac/bin/fcnvt -f -d Rez.out archaic.rsrc &&

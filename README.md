@@ -180,7 +180,8 @@ The code is plain old C, written to port to DOS, OS/2, Win16 and others.
 ## Quick start
 
 1. Run [WRP](https://github.com/tenox7/wrp) on another computer: `wrp`. It listens on port 8080.
-2. On the old computer, point Archaic to it: `archaic HOST:8080`.
+2. On the old computer, start `archaic` and type WRP's address in its window: `HOST:8080`. It remembers it.
+   Or give it at the start: `archaic HOST:8080`.
 
 ## Using it
 

@@ -146,7 +146,7 @@ void clear()
 	spon = 0;
 }
 
-/* the spinner: 8 dots in a circle, as main.c has them, and a larger
+/* the spinner: 8 dots in a circle, as page.c has them, and a larger
  * one that goes around */
 int sdx[8] = { 6, 9, 10, 9, 6, 3, 2, 3 };
 int sdy[8] = { 2, 3, 6, 9, 10, 9, 6, 3 };

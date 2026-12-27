@@ -1,10 +1,12 @@
-/* main.c - Archaic: the page on the screen, the mouse and the keys.
+/* main.c - Archaic: the loads, the mouse and the keys. page.c has the
+ * page on the screen.
  *
  *	archaic [=WxH+X+Y] [-a] [-c n] [-f fmt] [-t] [-v] [-o file]
  *		[-s script] [-r n] [-l n] [-u] [-n] [--version] [--help] [url]
  *
  * url		WRP's address: host:port or http://host:port/
- *		(default $WRP, else DEFURL)
+ *		(default $WRP, else the one typed in the window before
+ *		(wrpfile), else DEFURL)
  * =WxH+X+Y	window size and place (or -g WxH+X+Y)
  * -a		show WRP's M, T and C menus (mode, picture type, colors)
  * -c n		start with pictures of n colors (2 to 256), not as many
@@ -39,7 +41,7 @@
  * has the keyboard, so does the right mouse button. The displays send
  * E_SCROLL for the wheel, the arrows, Page Up and Page Down, and for the
  * system's scroll bar (g_sbar). Where the system has none, Archaic draws
- * its own (drawbar). Ctrl-Q quits.
+ * its own (pg_drawbar). Ctrl-Q quits.
  *
  * Keys straight to the web page: a WRP with kb in its form (what has
  * the keyboard on the page) takes keys at /keys, as they are typed, with
@@ -59,6 +61,10 @@
  * url field has a clear button (x) at its right end. While Archaic loads
  * what the user asked for, a spinner turns at the left end of the status
  * line.
+ *
+ * No WRP: the box in the middle of the empty window has WRP's address in
+ * a field, and the user can type another one (boxkey). When WRP answers
+ * there, Archaic keeps the address in a file for its next start (keepwrp).
  *
  * WRP's errors: WRP answers with a page that has its form. An answer
  * from it with no form is an error, like "Unable to find map" (WRP made
@@ -88,7 +94,7 @@
  * Dn, Bs, Rt) are drawn as pictures: see icons[].
  */
 #include "archaic.h"
-#include "candle.h"
+#include "page.h"
 
 #ifdef NOPROTO
 char *getenv();
@@ -100,128 +106,28 @@ void free();
 #include <stdlib.h>
 #endif
 
-#define M 4		/* margin */
-#define PAD 2		/* inside fields, buttons and menus */
-#define BPAD 5		/* left and right inside buttons */
-
 int stop;		/* end the load that is running */
 char ident[] = IDENT;	/* "@(#)Archaic 0.10": VERSION is in it */
 
-static Image imgs[MAXIMG];
 static int nimgs;
 static char BIGTAB base[MAXURL];	/* this page's URL */
-static int winw, winh;		/* the window */
-static int vieww, viewh;	/* its page part: less the scroll bar, the status line */
-static int lgx = -1, lgy;	/* Archaic's logo, right of WRP's form (-1: none) */
-static int fh, fb, cw;		/* font height, baseline, width of "0" */
-static int doch, top;		/* page height, how far scrolled */
-
-/* The tall picture: WRP's picture of a whole page (sl=1), higher than
- * the window. Its item is a frame under WRP's form, tallh high, that
- * shows the page from row oy down; only the frame scrolls. The picture
- * comes in slices as high as the frame (lower ones with SLICEMAX): page
- * rows sbase + k * ssize up to the next slice. Archaic keeps NSLICE of
- * them: the ones in the frame, and the next ones below and above, which
- * it gets while the user reads (slicework). */
-#ifndef NSLICE
-#define NSLICE 4
-#endif
-typedef struct slice {
-	Image im;
-	long y0;		/* the page row of its first row */
-	int state;		/* 0 empty, 1 loading, 2 here */
-#ifdef LIVE
-	long ver;		/* the version of WRP's picture that its rows
-				 * are of (live updates), 0 if WRP names none */
-#endif
-} Slice;
-static Slice BIGTAB slices[NSLICE];
-static int tall = -1;		/* its item, or -1 */
-static int tallh;		/* the frame's height */
-static long oy;			/* the page row at the top of the frame */
 static long sbase, ssize;	/* where the slices start, how high */
 static int sdir = 1;		/* the last scroll: 1 down, -1 up */
 static int sstop;		/* Esc or an error: no slices until a scroll */
 static int quiet;		/* getting a slice the user did not ask for */
-static int rbar;		/* REMOTE: the display draws the progress bar */
 static char BIGTAB surl[MAXURL];	/* a slice's address */
 static char BIGTAB spage[MAXURL];	/* the address WRP showed before */
 static char ssave[200];		/* the status line before a slice */
-static int pinfo;		/* the status line is a page's last line, a
-				 * slice's line or the test's result: the
-				 * next slice's line takes its place */
 
-/* Archaic's own scroll bar, for systems that have none (g_bar), in the
- * style of the Atari ST's GEM: at the right of the page part, an arrow
- * box at each end, between them a dotted shaft with a white elevator.
- * The elevator's length shows how much of the page is in the window,
- * its place where. An arrow scrolls a quarter of the window, a click in
- * the shaft a window; held down, they repeat. The elevator is dragged. */
-#define SBW 17			/* the bar's width: a line and 16 pixels */
-#define SBH 16			/* an arrow box's height, less its line */
-#define B_UP 1			/* the parts of the bar */
-#define B_DN 2
-#define B_PGUP 3
-#define B_PGDN 4
-#define B_DRAG 5
-#define AW 11			/* the arrow */
-#define AH 11
-static char *arrow[] = {
-	".....#.....",
-	"....#.#....",
-	"...#...#...",
-	"..#.....#..",
-	".#.......#.",
-	"####...####",
-	"...#...#...",
-	"...#...#...",
-	"...#...#...",
-	"...#...#...",
-	"...#####..."
-};
-static int bar;			/* Archaic draws the scroll bar */
-static int bpart;		/* the part held down, or 0 */
 static int bticks;		/* waits of 1/10 s since it was pressed */
 static int bpx, bpy;		/* the pointer while it is held */
 static int by0, bgrab;		/* B_DRAG: the row pressed, its row in the elevator */
 static long bpos0;		/* B_DRAG: the page's place then */
-static long lpos = -1, lmax, lvis;	/* what g_sbar showed last */
-static int focus = -1;		/* field with the keyboard */
-static int popup = -1;		/* menu with its list open */
-static int pressed = -1;	/* button shown pressed */
-static int px, py, pw, ph, prow;	/* the open list */
-static char sline[200];		/* status line */
-static long pgot, plen;		/* its progress bar: pgot of plen bytes, 0 none */
-static int pdone;		/* the bar's black part, as drawn */
-#define SPW 13			/* the spinner: SPW x SPW, left of the status */
-#ifndef REMOTE			/* (REMOTE: the display has it and turns it) */
-static int spx[] = { 6, 9, 10, 9, 6, 3, 2, 3 };	/* its 8 dots, clockwise */
-static int spy[] = { 2, 3, 6, 9, 10, 9, 6, 3 };
-static int spinf;		/* its step, 0 to 7: the dot that leads */
-#endif
-static int spinon;		/* it turns: a load the user asked for runs */
-static char what[60];		/* what is coming: "Page", "Picture 1 of 2" ... */
-static int phase;		/* what http_open() does with it (H_), 0 none */
-static long tphase, tshown;	/* when the phase began; the second shown */
 static long lbytes;		/* the bytes of this page so far */
-static char nb[24];
-static char msg[200];
 static char emsg[200];		/* openerr()'s */
-/* the box in the middle of an empty window: Archaic has no page yet, and
- * says what it does with WRP, or why it has no page */
-#define NB_CONNECT 1		/* connecting to WRP */
-#define NB_WAIT 2		/* WRP makes the page */
-#define NB_FAIL 3		/* no page: nbwhy says why */
-static int nbox;
-static char nbat[80];		/* WRP's address, host:port */
-static char nbwhy[100];
-static int loading, quit, pending, pendpost, headless, verbose, allset;
+static int loading, quit, pending, pendpost;
 static long dcolors;		/* the colors the display shows (g_colors) */
-static int ncol;		/* the colors asked of WRP, 2 to 256 */
-static int wrpcol;		/* millions of colors, no -c: WRP's own (its -g) */
 static int copt;		/* -c's colors, or 0 */
-static int cmenu;		/* the display has colors: WRP's C menu is shown */
-static char cval[8];		/* the line chosen in C, as 128n, or "" */
 static int idepth = 1;		/* the pictures' pixels: 1 or 8 bits */
 /* The pictures' types (see pic.c). WRP can send a picture in a type that
  * is fast to decode (ABM; in colors AB8), or in one that is small and
@@ -257,7 +163,6 @@ static int intest, tstop;	/* it runs; a scroll stopped it */
 static int wrptest;		/* this WRP has the test: it takes a note alone */
 static char pnote[220];		/* the note that waits */
 static int notenow;		/* send it after this picture */
-static int wrpf[MAXFORM];	/* the form is WRP's */
 static int oldpic;		/* WRP's next page comes: the picture shown is old */
 static int pclick;		/* the pending load is a click on WRP's picture */
 static char *note;		/* the next load's last status line, or 0 */
@@ -269,46 +174,27 @@ static char BIGTAB pendurl[MAXURL], BIGTAB pendbody[MAXURL];
 static char BIGTAB lurl[MAXURL], BIGTAB lbody[MAXURL];
 static char *script, *pbm;
 static int updon = 3;		/* the update: tries left (-n: 0); see autoupd */
-static char BIGTAB wrpu[MAXURL];	/* WRP's address, as Archaic started */
+static char BIGTAB wrpu[MAXURL];	/* WRP's address: http://host:port/ */
+static char BIGTAB boxval[MAXVAL];	/* and as the box's field has it */
+static int newwrp;		/* the user typed it: to be kept (keepwrp) */
 static char *prog;		/* the program, as it was started (argv[0]) */
 static long t0;
 static char BIGTAB u[MAXURL], BIGTAB q[MAXURL];
 static char BIGTAB page[MAXPAGE + 1];
-static char BIGTAB stars[MAXVAL];
 /* Keys straight to the web page, as they are typed: WRP's form has kb
  * (what has the keyboard on the page), and WRP takes keys at /keys with
  * no new picture. See pagekey. */
 #define KMAX 120		/* keys that wait for WRP, at most */
-#define F_NONE 0		/* what has the keyboard on the page: nothing */
-#define F_TEXT 1		/* a box for text */
-#define F_PASS 2		/* a password */
-#define F_ANY 3			/* after Tab: WRP says which (as stars meanwhile) */
-static int direct;		/* this WRP takes keys as they are typed */
-static int pfoc;		/* what has the keyboard on the page: F_ */
 static char kbuf[KMAX + 1];	/* keys for the page, not sent yet */
 static int kn;
 static int kbusy;		/* keys on their way to WRP */
-static char kecho[61];		/* the end of the box's text, for the status line */
-#define RDEF 3			/* -r: its default */
-static int rsec = RDEF;		/* -r: the picture again after rsec s with no keys */
-static long klast;		/* g_ms() when the last key went to the page */
-static int rdue;		/* keys went to the page since its last picture */
 static int prefr;		/* the pending load is that new picture */
-static int kwait = -1;		/* the wait bar's blocks (drawwait), -1 none */
 #ifdef LIVE
 /* Live updates: the parts of WRP's picture that changed since Archaic got
  * them. See livework. LIVE (archaic.h): not on every system. */
 #define LBUF 32768L		/* a rectangle's rows unpacked, at most (WRP's liveRectMax) */
 #define LMAGIC 0x41425531L	/* an answer starts with "ABU1" */
 #define LSLOW 20000L		/* an update that took more ms: no more of them */
-#ifdef _WSLAS			/* Idris loses keys while the network is busy */
-static int liveopt = 0;		/* -l: 0 none */
-#else
-static int liveopt = 1;
-#endif
-static int liveoff;		/* none for this page: WRP has none, an answer
-				 * was bad, Esc, or the page changes again and
-				 * again */
 static int inlive;		/* a question about changes is out: 1 it waits
 				 * at WRP, 2 its answer comes */
 static long lk0, lk1;		/* the slices it asks about */
@@ -316,13 +202,8 @@ static int livenew;		/* new pictures that WRP's "page new" got,
 				 * since the user did something */
 static int plive;		/* the pending load is such a picture */
 static unsigned char *lbuf;	/* a rectangle's rows */
-static char lvtext[] = "Lv";	/* their button's text (it has a picture) */
-static int livebtn = -1;	/* the button for them, in WRP's form (its lv:
-				 * this WRP has them), or -1 */
 static int lvagain;		/* slices that an answer made Archaic get
 				 * again, and that are still to come */
-static long ltick = -1;		/* the second of the last livetick() */
-static char lstat[24];		/* the status line's live part, as drawn */
 #endif
 #ifdef DRAG
 /* A drag on WRP's picture: see mousereq. DRAG (archaic.h): not on every
@@ -331,7 +212,6 @@ static char lstat[24];		/* the status line's live part, as drawn */
 				 * down: a drag, not a click */
 #define MWAIT 150		/* ms that WRP waits for a change, when Archaic
 				 * asks what the mouse events changed */
-static int mcan;		/* this WRP takes mouse events (its lv is 2) */
 static int mst;			/* the left button is down on WRP's picture: 1 a
 				 * click, when it goes up there; 2 a drag */
 static int mx0, my0;		/* where it went down: in the window, */
@@ -348,1926 +228,27 @@ static int mturn;		/* events went, and Archaic did not ask what
 static int mshort;		/* the question that is out is that one: WRP
 				 * answers it after MWAIT at the latest */
 #endif
-static int wx;			/* its place on the status line */
-static char empty[] = "";
-
-static int len(s)
-char *s;
-{
-	int n = 0;
-
-	while (s[n])
-		++n;
-	return n;
-}
-
-/* the number at the start of s */
-static int atoin(s)
-char *s;
-{
-	int n = 0;
-
-	while (s && *s >= '0' && *s <= '9' && n < 10000)
-		n = n * 10 + *s++ - '0';
-	return n;
-}
-
-static int tw(s, n)
-char *s;
-int n;
-{
-	return headless ? n * 6 : g_textw(s, n);
-}
-
-/* drawing on the page part of the window: clipped to it */
-static void fill(x, y, w, h, c)
-int x, y, w, h, c;
-{
-	if (y < 0) {
-		h += y;
-		y = 0;
-	}
-	if (y + h > viewh)
-		h = viewh - y;
-	if (x + w > vieww)
-		w = vieww - x;
-	if (w > 0 && h > 0)
-		g_fill(x, y, w, h, c);
-}
-
-static void inv(x, y, w, h)
-int x, y, w, h;
-{
-	if (y < 0) {
-		h += y;
-		y = 0;
-	}
-	if (y + h > viewh)
-		h = viewh - y;
-	if (x + w > vieww)
-		w = vieww - x;
-	if (w > 0 && h > 0)
-		g_invert(x, y, w, h);
-}
-
-/* text: whole lines only, and only the letters left of the scroll bar */
-static void text(x, y, s, n)
-int x, y, n;
-char *s;
-{
-	if (y < 0 || y + fh > viewh)
-		return;
-	while (n > 0 && x + tw(s, n) > vieww)
-		--n;
-	if (n > 0)
-		g_text(x, y, s, n, 0);
-}
-
-static void box(x, y, w, h)
-int x, y, w, h;
-{
-	fill(x, y, w, 1, 1);
-	fill(x, y + h - 1, w, 1, 1);
-	fill(x, y, 1, h, 1);
-	fill(x + w - 1, y, 1, h, 1);
-}
-
-/* Archaic's version, at the right end of the status line */
-static char *vers()
-{
-	static char v[24];
-
-	if (!v[0])
-		sprintf(v, "Archaic v%.12s", VERSION);
-	return v;
-}
 
 #ifdef LIVE
-/* The status line's live part, left of the version: the live updates are
- * on or off, and what they take of the line (livetext). Its room: as
- * wide as its longest text, or 0: WRP's form has no button for them
- * (this WRP has none), or the window is less than 4 times as wide. */
-static int livew()
-{
-	static char *a = "Live 000 KB/s", *b = "Live 000 MB/s";
-	static int w;		/* measured once: the font stays */
-	int k;
-
-	if (livebtn < 0 || headless)
-		return 0;
-	if (w <= 0) {
-		w = tw(a, len(a));
-		k = tw(b, len(b));
-		if (k > w)
-			w = k;
-	}
-	return w * 4 <= winw ? w : 0;
-}
-#endif
-
-/* its width, or 0 where the window is less than 4 times as wide (with
- * the live part: less than 3 times as wide as both. That part stays) */
-static int versw()
-{
-	char *v = vers();
-	int w = tw(v, len(v));
-
-#ifdef LIVE
-	if (livew() > 0 && (w + livew()) * 3 > winw)
-		return 0;
-#endif
-	return w * 4 <= winw ? w : 0;
-}
-
-/* the right end of the status line's text and bars: left of the version
- * (and of the live part) */
-static int sright()
-{
-	int w = versw();
-
-#ifdef LIVE
-	if (livew() > 0)
-		return (w > 0 ? winw - 3 * M - w : winw - M) - livew() - 2 * M;
-#endif
-	return w > 0 ? winw - 3 * M - w : winw - M;
-}
-
-/* the progress bar at the right of the status line: its width */
-static int pbarw()
-{
-	return winw / 5 < 100 ? winw / 5 : 100;
-}
-
-/* its black part, for an inside w wide */
-static int pblack(w)
-int w;
-{
-	long a = pgot, b = plen;
-
-	if (b <= 0 || a <= 0)
-		return 0;
-	if (a > b)
-		a = b;
-	while (b > 100000L) {	/* a * w must fit in a long */
-		a >>= 4;
-		b >>= 4;
-	}
-	return (int)(a * w / b);
-}
-
-/* the bar: all of it, or (all 0) only the black part that changed */
-static void drawprog(all)
-int all;
-{
-	int w = pbarw(), x = sright() - w, y = viewh + 3, h = fh - 2, b;
-
-	if (all) {
-		g_fill(x, y, w, h, 1);
-		g_fill(x + 1, y + 1, w - 2, h - 2, 0);
-		pdone = 0;
-	}
-	b = pblack(w - 4);
-	if (b > pdone)
-		g_fill(x + 2 + pdone, y + 2, b - pdone, h - 4, 1);
-	else if (b < pdone)
-		g_fill(x + 2 + b, y + 2, pdone - b, h - 4, 0);
-	pdone = b;
-}
-
-/* Archaic's logo, in the top right corner: a candle (candle.h, made by
- * tools/candle.c). It is at the right end of the line of WRP's form,
- * which the address box fills up to it (stretch). While the spinner
- * turns, the candle is lit, and its flame moves a frame for each step of
- * the spinner. (REMOTE: lit, and still: each frame would go down the
- * slow line.) */
-#define LGW CANW
-#define LGH CANH
-
-static void drawlogo()
-{
-	int y = lgy - top, f = 0;
-
-	if (lgx < 0 || y < 0 || y + LGH > viewh || lgx + LGW > vieww)
-		return;
-	if (spinon)
-#ifdef REMOTE
-		f = 1;
-#else
-		f = 1 + spinf;
-#endif
-	g_bits(lgx, y, LGW, LGH, candle[f], (LGW + 7) / 8);
-}
-
-/* the logo again, as the spinner turns: not over an open list */
-static void relogo()
-{
-	int y = lgy - top;
-
-	if (headless || lgx < 0 || (popup >= 0 && px < lgx + LGW &&
-		px + pw > lgx && py < y + LGH && py + ph > y))
-		return;
-	drawlogo();
-}
-
-#ifdef REMOTE
-/* the spinner at the left end of the status line: the display draws it
- * and turns it */
-static void drawspin()
-{
-	if (!headless)
-		g_spin(spinon, M, viewh + 2 + (fh - SPW) / 2);
-}
-
-static void spin()
-{
-}
-#else
-static void dot(b, x, y)
-unsigned char *b;
-int x, y;
-{
-	b[y * 2 + x / 8] |= 0x80 >> (x & 7);
-}
-
-/* the spinner at the left end of the status line: 8 dots in a circle,
- * the one that leads big, the 2 behind it smaller */
-static void drawspin()
-{
-	static unsigned char b[SPW * 2];
-	int j, a, x, y;
-
-	if (headless)
-		return;
-	for (j = 0; j < SPW * 2; ++j)
-		b[j] = 0;
-	for (j = 0; spinon && j < 8; ++j) {
-		a = (spinf - j + 8) & 7;	/* 0 leads */
-		x = spx[j];
-		y = spy[j];
-		dot(b, x, y);
-		if (a <= 2) {
-			dot(b, x - 1, y);
-			dot(b, x + 1, y);
-			dot(b, x, y - 1);
-			dot(b, x, y + 1);
-		}
-		if (a == 0) {
-			dot(b, x - 1, y - 1);
-			dot(b, x + 1, y - 1);
-			dot(b, x - 1, y + 1);
-			dot(b, x + 1, y + 1);
-		}
-	}
-	g_bits(M, viewh + 2 + (fh - SPW) / 2, SPW, SPW, b, 2);
-}
-
-/* the spinner a step on: 8 steps a second by the display's clock, or,
- * if it has none, a step each time the network waits */
-static void spin()
-{
-	long t;
-	int f;
-
-	if (!spinon || headless)
-		return;
-	t = g_ms();
-	f = t < 0 ? (spinf + 1) & 7 : (int)((t / 125) & 7);
-	if (f == spinf)
-		return;
-	spinf = f;
-	drawspin();
-	relogo();
-	g_flush();
-}
-#endif
-
-#ifdef LIVE
-/* 1 if WRP tells Archaic what changes on this page (livework): a slice
- * came with its version */
-static int livecan()
-{
-	int i;
-
-	if (!liveopt || liveoff || tall < 0)
-		return 0;
-	for (i = 0; i < NSLICE; ++i)
-		if (slices[i].state == 2 && slices[i].ver > 0)
-			return 1;
-	return 0;
-}
-
-/* The status line's live part: "Live off" (the button, -l 0, or none for
- * this page), "Live on" (no picture that has them is here, or no clock),
- * else what they take of the line: "Live 0.3 KB/s", "Live 12 KB/s",
- * "Live 1.2 MB/s". */
-static char *livetext()
-{
-	static char t[24];
-	long r;
-
-	if (!liveopt || liveoff)
-		return "Live off";
-	if (!livecan() || (r = http_rate()) < 0)
-		return "Live on";
-	http_rtext(t, r);
-	return t;
-}
-
-/* the live part of the status line */
-static void drawlive()
-{
-	int l = livew(), w = versw(), x;
-
-	if (l <= 0)
-		return;
-	x = winw - M - (w > 0 ? w + 2 * M : 0) - l;
-	scopy(lstat, livetext(), (int)sizeof lstat);
-	g_fill(x, viewh + 1, l, winh - viewh - 1, 0);
-	g_text(x, viewh + 2, lstat, len(lstat), 0);
-}
-#endif
-
-/* 1 if WRP's picture comes again after rsec seconds with no keys (-r):
- * keys went to the page since its last picture, it is not a password
- * box, and the display has a clock (t: g_ms()). Not with live updates:
- * the typed text shows by itself. */
-static int refreshon(t)
-long t;
-{
-#ifdef LIVE
-	if (livecan())
-		return 0;
-#endif
-	return direct && rdue && rsec > 0 && t >= 0 && pfoc != F_PASS;
-}
-
-/* The wait bar, beside the box's text while that picture is due: a block
- * for each second left (10 at most), in a box. They go out one at a time,
- * and at 0 the picture comes. */
-static int waitn()
-{
-	return rsec < 10 ? rsec : 10;
-}
-
-/* the blocks left at t (0: the picture is due) */
-static int waitleft(t)
-long t;
-{
-	long all = rsec * 1000L, left = all - (t - klast);
-
-	if (t < klast || left <= 0)	/* t < klast: the clock went round */
-		return 0;
-	return (int)((left * waitn() + all - 1) / all);
-}
-
-/* the bar: all of it, or (all 0) only the blocks */
-static void drawwait(all)
-int all;
-{
-	int n = waitn(), y = viewh + 3, h = fh - 2, j;
-
-	if (headless)
-		return;
-	if (all) {
-		g_fill(wx, y, n * 6 + 2, h, 1);
-		g_fill(wx + 1, y + 1, n * 6, h - 2, 0);
-	}
-	for (j = 0; j < n; ++j)	/* as far apart as the letters */
-		g_fill(wx + 2 + j * 6, y + 2, 4, h - 4, j < kwait);
-}
-
-static void drawstatus()
-{
-	char *v = vers();
-	int n, x = M, w = sright() - M, vw = versw();
-
-	if (headless)
-		return;
-#ifdef REMOTE
-	if (!spinon)		/* the display takes its own dot away */
-		g_spin(0, 0, 0);
-#endif
-	g_fill(0, viewh, winw, winh - viewh, 0);
-	g_fill(0, viewh, winw, 1, 1);
-	if (spinon) {		/* the text goes right of it */
-		drawspin();
-		x += SPW + M;
-		w -= SPW + M;
-	}
-	if (plen > 0) {
-		drawprog(1);
-		w -= pbarw() + M;
-	} else if (rbar)	/* REMOTE: the display's own bar is there */
-		w -= pbarw() + M;
-	if (kwait >= 0)		/* the wait bar goes right of the text */
-		w -= waitn() * 6 + 2 + 2 * M;
-	n = len(sline);
-	while (n > 0 && tw(sline, n) > w)
-		--n;
-	if (n > 0)
-		g_text(x, viewh + 2, sline, n, 0);
-	if (kwait >= 0) {
-		wx = x + (n > 0 ? tw(sline, n) : 0) + 2 * M;
-		drawwait(1);
-	}
-	if (vw > 0)		/* Archaic's version at the right end */
-		g_text(winw - M - vw, viewh + 2, v, len(v), 0);
-#ifdef LIVE
-	drawlive();		/* left of it: the live updates */
-#endif
-}
-
-/* the spinner starts (on 1) or stops */
-static void spinto(on)
-int on;
-{
-	if (on == spinon)
-		return;
-	spinon = on;
-	if (!headless) {
-		drawstatus();
-		relogo();
-		g_flush();
-	}
-}
-
-/* the status line to the screen, and with -v to the log */
-static void showstatus()
-{
-	if (headless) {
-		if (verbose)
-			printf("status: %s\n", sline);
-		return;
-	}
-	if (verbose) {
-		fprintf(stderr, "archaic: %s\n", sline);
-		fflush(stderr);		/* SunOS 3 buffers it in a file */
-	}
-	drawstatus();
-	g_flush();
-}
-
-void say(s)
-char *s;
-{
-	plen = 0;
-	kwait = -1;
-	pinfo = 0;
-	scopy(sline, s, (int)sizeof sline);
-	showstatus();
-}
-
-static int same(a, b)
-char *a, *b;
-{
-	while (*a && *a == *b) {
-		++a;
-		++b;
-	}
-	return *a == *b;
-}
-
-/* status s with the progress bar at got of n bytes (n <= 0: no bar).
- * Only what changed is drawn again. */
-static void sayp(s, got, n)
-char *s;
-long got, n;
-{
-	if (n < 0)
-		n = 0;
-	if (same(s, sline) && (n > 0) == (plen > 0)) {
-		pgot = got;
-		plen = n;
-		if (n > 0 && !headless && pblack(pbarw() - 4) != pdone) {
-			drawprog(0);
-			g_flush();
-		}
-		return;
-	}
-	pgot = got;
-	plen = n;
-	kwait = -1;
-	scopy(sline, s, (int)sizeof sline);
-	showstatus();
-}
-
-/* n bytes, for the status line */
-static char *bytes(n)
-long n;
-{
-	if (n < 1024)
-		sprintf(nb, "%ld bytes", n);
-	else
-		sprintf(nb, "%ld KB", (n + 512) / 1024);
-	return nb;
-}
-
-/* The type of the picture that comes, for the status line: GIF, ABM,
- * ABM3, AB8 ... It is the answer's type (image/x-abm3) with no image/
- * and no x-, in capitals. "" if no picture comes. */
-static char *ptype()
-{
-	static char t[12];
-	char *p = http_type;
-	int i;
-
-	t[0] = 0;
-	if (!strnieq(p, "image/", 6))
-		return t;
-	p += 6;
-	if (p[0] == 'x' && p[1] == '-')
-		p += 2;
-	for (i = 0; p[i] && i < (int)sizeof t - 1; ++i)
-		t[i] = p[i] >= 'a' && p[i] <= 'z' ? p[i] + 'A' - 'a' : p[i];
-	t[i] = 0;
-	return t;
-}
-
-/* what is coming, and how much of it has come */
-static void progress()
-{
-	static char lab[80];
-	long g = http_got, n = http_len;
-	char *t = ptype();
-	int k;
-
-	if (!what[0])
-		return;
-	/* what comes, and for a picture its type: "Picture part 3 of 9
-	 * (ABM3)", "Picture part 4 of 9 (ahead, ABM3)" */
-	scopy(lab, what, 60);
-	k = len(lab);
-	if (!strnieq(lab, "Picture", 7))
-		;			/* a page: no type */
-	else if (t[0] && k > 0 && lab[k - 1] == ')')
-		sprintf(lab + k - 1, ", %s)", t);
-	else if (t[0])
-		sprintf(lab + k, " (%s)", t);
-#ifdef REMOTE
-	/* a picture goes on to the terminal, which shows its rows as they
-	 * come: the line is too slow for a count of its bytes */
-	if (!headless && strnieq(lab, "Picture", 7)) {
-		sprintf(msg, "%s: %s", lab, bytes(n > 0 ? n : g));
-		sayp(msg, 0L, 0L);
-		return;
-	}
-#endif
-	if (n > 0 && n < 1024)
-		sprintf(msg, "%s: %ld of %ld bytes", lab, g, n);
-	else if (n > 0)
-		sprintf(msg, "%s: %ld of %ld KB", lab, (g + 512) / 1024,
-			(n + 512) / 1024);
-	else
-		sprintf(msg, "%s: %s", lab, bytes(g));
-	sayp(msg, g, n);
-}
-
-/* update.c: what is coming, for the status line ("": nothing shows) */
-void ui_what(s)
-char *s;
-{
-	scopy(what, s, (int)sizeof what);
-}
-
-/* update.c: how much of it has come */
-void ui_prog()
-{
-	progress();
-}
-
-/* WRP's url field gets a clear button at its right end, while it has
- * text: a white x in a black circle. A click on it empties the field. */
-#define XW 11
-static char *xicon[] = {
-	"....###....",
-	"..#######..",
-	".#.#####.#.",
-	".##.###.##.",
-	"####.#.####",
-	"#####.#####",
-	"####.#.####",
-	".##.###.##.",
-	".#.#####.#.",
-	"..#######..",
-	"....###...."
-};
-
-/* picture p, w x h (24 x 24 at most), at x, y; upside down if flip */
-static void pict(x, y, p, w, h, flip)
-int x, y, w, h, flip;
-char **p;
-{
-	static unsigned char b[24 * 3];
-	int bpl = (w + 7) / 8, r, c;
-	char *s;
-
-	for (r = 0; r < h * bpl; ++r)
-		b[r] = 0;
-	for (r = 0; r < h; ++r) {
-		s = p[flip ? h - 1 - r : r];
-		for (c = 0; c < w && s[c]; ++c)
-			if (s[c] == '#')
-				b[r * bpl + c / 8] |= 0x80 >> (c & 7);
-	}
-	g_bits(x, y, w, h, b, bpl);
-}
-
-/* Is it WRP's url field? */
-static int isurl(it)
-Item *it;
-{
-	return it->type == I_FIELD && it->name && strieq(it->name, "url") &&
-		it->form >= 0 && it->form < MAXFORM && wrpf[it->form];
-}
-
-static void drawfield(i)
-int i;
-{
-	Item *it = &items[i];
-	int x = it->x, y = it->y - top, room = it->w - 2 * PAD - 4, n, k;
-	char *s = it->val;
-
-	fill(x + 1, y + 1, it->w - 2, it->h - 2, 0);
-	box(x, y, it->w, it->h);
-	n = len(s);
-	if (isurl(it)) {
-		room -= XW + PAD;
-		k = y + (it->h - XW) / 2;
-		if (n > 0 && k >= 0 && k + XW <= viewh &&
-			x + it->w - 1 - PAD <= vieww)
-			pict(x + it->w - 1 - PAD - XW, k, xicon, XW, XW, 0);
-	}
-	if (it->pass) {
-		for (k = 0; k < n; ++k)
-			stars[k] = '*';
-		s = stars;
-	}
-	for (k = n; k > 0 && tw(s + n - k, k) > room; --k)
-		;
-#ifdef REMOTE
-	/* a slow line: a text that is too long moves 8 letters at a time,
-	 * so that most keys change one letter on the screen, not all */
-	if (k < n)
-		k = n - (n - k + 7) / 8 * 8;
-	if (k < 0)
-		k = 0;
-#endif
-	text(x + 1 + PAD, y + 1 + PAD, s + n - k, k);
-	if (i == focus)
-		fill(x + 1 + PAD + tw(s + n - k, k), y + 1 + PAD, 1, fh, 1);
-}
-
-/* WRP's buttons get pictures, like the buttons of a real browser. (WRP
- * names them with 2 letters because old browsers can only show text on
- * a button.) Bk back, St stop, Re reload, Up and Dn scroll the page;
- * Bs and Rt are Backspace and Return for the K field. # is black. */
-#define IW 13
-#define IH 11
-static char *icons[] = {
-	"Bk",
-	".....#.......",
-	"....##.......",
-	"...###.......",
-	"..####.......",
-	".############",
-	"#############",
-	".############",
-	"..####.......",
-	"...###.......",
-	"....##.......",
-	".....#.......",
-	"St",
-	"....#####....",
-	"...#.....#...",
-	"..#.#####.#..",
-	".#.#######.#.",
-	".#.#######.#.",
-	".#.#######.#.",
-	".#.#######.#.",
-	".#.#######.#.",
-	"..#.#####.#..",
-	"...#.....#...",
-	"....#####....",
-	"Re",
-	"....#####..#.",
-	"..#######.##.",
-	"..###...####.",
-	".##.....####.",
-	".##....#####.",
-	".##..........",
-	".##..........",
-	".##.......##.",
-	"..###...###..",
-	"..#########..",
-	"....#####....",
-	"Up",
-	"......#......",
-	".....###.....",
-	"....#####....",
-	"...#######...",
-	"..#########..",
-	".###########.",
-	".....###.....",
-	".....###.....",
-	".....###.....",
-	".....###.....",
-	".....###.....",
-	"Dn",
-	".....###.....",
-	".....###.....",
-	".....###.....",
-	".....###.....",
-	".....###.....",
-	".###########.",
-	"..#########..",
-	"...#######...",
-	"....#####....",
-	".....###.....",
-	"......#......",
-	"Bs",
-	".....########",
-	"....#########",
-	"...##########",
-	"..####.###.##",
-	".######.#.###",
-	"########.####",
-	".######.#.###",
-	"..####.###.##",
-	"...##########",
-	"....#########",
-	".....########",
-	"Rt",
-	"...........##",
-	"...........##",
-	"...#.......##",
-	"..##.......##",
-	".###.......##",
-	"#############",
-	"#############",
-	".###.........",
-	"..##.........",
-	"...#.........",
-	".............",
-	0
-};
-
-#ifdef LIVE
-/* The button for the live updates (WRP's lv, see wrpforms): a sender and
- * its waves. The button is black while they are on. */
-static char *lvicon[] = {
-	".............",
-	"..#.......#..",
-	".#..#...#..#.",
-	"#..#.....#..#",
-	"#..#.###.#..#",
-	"#..#.###.#..#",
-	"#..#.###.#..#",
-	"#..#.....#..#",
-	".#..#...#..#.",
-	"..#.......#..",
-	"............."
-};
-#endif
-
-/* the picture of button it, or 0: only WRP's buttons (NAME=Fn) have one,
- * and the button for the live updates */
-static char **icon(it)
-Item *it;
-{
-	int i;
-
-#ifdef LIVE
-	if (livebtn >= 0 && it == &items[livebtn] && it->type == I_BUTTON)
-		return lvicon;
-#endif
-	if (it->type != I_BUTTON || it->form < 0 || it->form >= MAXFORM ||
-		!wrpf[it->form] || !it->name || !strieq(it->name, "Fn") ||
-		!it->text)
-		return (char **)0;
-	for (i = 0; icons[i]; i += IH + 1)
-		if (strieq(icons[i], it->text))
-			return &icons[i + 1];
-	return (char **)0;
-}
-
-/* a picture p at x, y: only when all of it is on the page part. It is IH
- * rows high, and as wide as its rows. */
-static void drawicon(x, y, p)
-int x, y;
-char **p;
-{
-	int w;
-
-	w = len(p[0]);
-	if (y >= 0 && y + IH <= viewh && x + w <= vieww)
-		pict(x, y, p, w, IH, 0);
-}
-
-/* WRP's one-letter labels get pictures too: Z a magnifying glass for the
- * zoom, C a palette for the colors, D a dither pattern, K a keyboard for
- * the keys to send. On a black and white display, C (WRP's one menu) has
- * only the dither: it gets D's picture. Z and D are narrower than the
- * others: with the 3B1's 9-pixel font, WRP's form then still fits on one
- * line (680 of 682). */
-static char *kicon[] = {
-	".............",
-	".###########.",
-	"#############",
-	"##.#.#.#.#.##",
-	"#############",
-	"###.#.#.#.###",
-	"#############",
-	"##.#.....#.##",
-	"#############",
-	".###########.",
-	"............."
-};
-
-static char *cicon[] = {
-	"...#######...",
-	".###########.",
-	"##..##..#####",
-	"##..##..#####",
-	"#############",
-	"#..##########",
-	"#..######....",
-	"########.....",
-	"########.....",
-	".#########...",
-	"...#######..."
-};
-
-static char *zicon[] = {
-	"..####.....",
-	".##..##....",
-	"##....##...",
-	"#......#...",
-	"#......#...",
-	"##....##...",
-	".##..###...",
-	"..#######..",
-	".......###.",
-	"........###",
-	".........##"
-};
-
-static char *dicon[] = {
-	".........",
-	"#.#.#.#.#",
-	".#.#.#.#.",
-	"#.#.#.#.#",
-	".#.#.#.#.",
-	"#.#.#.#.#",
-	".#.#.#.#.",
-	"#.#.#.#.#",
-	".#.#.#.#.",
-	"#.#.#.#.#",
-	"........."
-};
-
-/* the picture of word it, or 0: only the label of WRP's K field and of
- * its C, Z and D menus has one. A label is the word just before them,
- * their NAME. */
-static char **lpict(it)
-Item *it;
-{
-	Item *f = it + 1;
-
-	if (it->type != I_TEXT || it->href || it->form < 0 ||
-		it->form >= MAXFORM || !wrpf[it->form] ||
-		it - items + 1 >= nitems || f->form != it->form || !f->name ||
-		!strieq(it->text, f->name))
-		return (char **)0;
-	if (f->type == I_FIELD && strieq(f->name, "k"))
-		return kicon;
-	if (f->type != I_SELECT)
-		return (char **)0;
-	if (strieq(f->name, "c"))	/* black and white: WRP's one menu */
-		return cmenu ? cicon : dicon;
-	if (strieq(f->name, "z"))
-		return zicon;
-	if (strieq(f->name, "d"))
-		return dicon;
-	return (char **)0;
-}
-
-static void drawbutton(i)
-int i;
-{
-	Item *it = &items[i];
-	int x = it->x, y = it->y - top, w = it->w, h = it->h, n;
-	char **p = icon(it);
-
-	fill(x, y, w, h, 0);
-	box(x, y, w - 1, h - 1);
-	fill(x + 1, y + h - 1, w - 1, 1, 1);	/* shadow */
-	fill(x + w - 1, y + 1, 1, h - 1, 1);
-	if (p)
-		drawicon(x + (w - 1 - IW) / 2, y + 1 + (h - 3 - IH) / 2, p);
-	else {
-		n = len(it->text);
-		text(x + (w - 1 - tw(it->text, n)) / 2, y + 1 + PAD, it->text,
-			n);
-	}
-	if (i == pressed)
-		inv(x + 1, y + 1, w - 3, h - 3);
-#ifdef LIVE
-	else if (i == livebtn && liveopt && !liveoff)	/* they are on: black */
-		inv(x + 1, y + 1, w - 3, h - 3);
-#endif
-}
-
-static void drawselect(i)
-int i;
-{
-	Item *it = &items[i];
-	int x = it->x, y = it->y - top, w = it->w, h = it->h, a = h - 2, n, j;
-	char *s = it->sel >= 0 ? opts[it->opt + it->sel].text : empty;
-
-	fill(x + 1, y + 1, w - 2, h - 2, 0);
-	box(x, y, w, h);
-	n = len(s);
-	while (n > 0 && tw(s, n) > w - a - 2 * PAD - 3)
-		--n;
-	text(x + 1 + PAD, y + 1 + PAD, s, n);
-	fill(x + w - 1 - a, y + 1, 1, h - 2, 1);	/* the arrow */
-	for (j = 0; j < 4; ++j)
-		fill(x + w - 1 - a / 2 - 3 + j, y + h / 2 - 2 + j, 7 - 2 * j, 1, 1);
-}
-
-/* rows r up to r + h of picture im, at x, y */
-static void drawpic(x, y, w, h, im, r)
-int x, y, w, h;
-Image *im;
-long r;
-{
-	unsigned char *p = im->bits + r * im->bpl;
-
-	if (im->depth != 8)
-		g_bits(x, y, w, h, p, im->bpl);
-	else if (im->pal)
-		g_pix(x, y, w, h, p, im->bpl, im->pal);
-}
-
-/* screen rows r0 up to r1 of the tall picture's frame: the slices that
- * are here, white where none is (rows still on their way). Each pixel
- * is drawn once, so a scroll shows no white first (redraw, blank). */
-static void drawtall(r0, r1)
-int r0, r1;
-{
-	Item *it = &items[tall];
-	Slice *s = slices;
-	int y = it->y - top, a, b, i, sb, w, fw;
-	long p = 0, q;
-
-	a = y > r0 ? y : r0;
-	if (a < 0)
-		a = 0;
-	b = y + it->h;
-	if (b > r1)
-		b = r1;
-	if (b > viewh)
-		b = viewh;
-	fw = it->x + it->w > vieww ? vieww - it->x : it->w;
-	if (fw <= 0)
-		return;
-#ifdef REMOTE
-	if (!headless) {	/* the display has the slices: it draws them */
-		if (a < b)
-			g_view(it->x, y, fw, it->h, oy, a, b);
-		return;
-	}
-#endif
-	while (a < b) {
-		/* the slice at row a; or else, where the next one starts */
-		q = b;
-		for (i = 0; i < NSLICE; ++i) {
-			s = &slices[i];
-			if (!s->state || !s->im.bits)
-				continue;
-			p = y + s->y0 - oy;	/* the screen row of its first row */
-			if (p <= a && p + s->im.h > a)
-				break;
-			if (p > a && p < q)
-				q = p;
-		}
-		if (i == NSLICE) {
-			fill(it->x, a, fw, (int)q - a, 0);
-			a = (int)q;
-			continue;
-		}
-		sb = p + s->im.h < b ? (int)(p + s->im.h) : b;
-		w = it->x + s->im.w > vieww ? vieww - it->x : s->im.w;
-		if (w > 0)
-			drawpic(it->x, a, w, sb - a, &s->im, a - p);
-		if (w < fw)
-			fill(it->x + w, a, fw - w, sb - a, 0);
-		a = sb;
-	}
-}
-
-/* screen rows r0 up to r1 of image item i */
-static void drawimage(i, r0, r1)
-int i, r0, r1;
-{
-	Item *it = &items[i];
-	Image *im = it->img >= 0 ? &imgs[it->img] : 0;
-	int y = it->y - top, a, b, w;
-
-	if (i == tall) {
-		drawtall(r0, r1);
-		return;
-	}
-	if (!im || !im->bits) {
-		box(it->x, y, it->w, it->h);
-		return;
-	}
-	a = y > r0 ? y : r0;
-	if (a < 0)
-		a = 0;
-	b = y + im->h;
-	if (b > r1)
-		b = r1;
-	if (b > viewh)
-		b = viewh;
-	w = it->x + im->w > vieww ? vieww - it->x : im->w;
-	if (b > a && w > 0)
-		drawpic(it->x, a, w, b - a, im, (long)(a - y));
-}
-
-static void drawpop()
-{
-	Item *it = &items[popup];
-	Opt *o;
-	int j, n, ty;
-
-#ifdef REMOTE
-	g_hole(px, py, pw, ph);	/* no rows of a slice that comes show here */
-#endif
-	fill(px, py, pw, ph, 0);
-	box(px, py, pw, ph);
-	for (j = 0; j < it->nopt && 1 + (j + 1) * prow < ph; ++j) {
-		o = &opts[it->opt + j];
-		ty = py + 1 + j * prow;
-		n = len(o->text);
-		while (n > 0 && tw(o->text, n) > pw - 2 * PAD - 2)
-			--n;
-		text(px + 1 + PAD, ty + 1, o->text, n);
-		if (o->dis)		/* can't be chosen: a dotted line */
-			for (n = 0; n < pw - 2 * PAD - 2; n += 2)
-				fill(px + 1 + PAD + n, ty + prow / 2, 1, 1, 1);
-		if (j == it->sel)
-			inv(px + 1, ty, pw - 2, prow);
-	}
-}
-
-/* how far the page scrolls: to its end. With a tall picture, only to the
- * end of the frame, if the window is too small for all of it: the form
- * stays at the top, and WRP's last line below the window. */
-static int maxtop()
-{
-	int m;
-
-	if (tall >= 0)
-		m = items[tall].y + items[tall].h + M - viewh;
-	else
-		m = doch - viewh;
-	return m > 0 ? m : 0;
-}
-
-/* The page's place, for the scroll bar: top and the frame's oy as one
- * number, 0 up to maxpos(). Down, the picture moves first in its frame,
- * then the page (if the frame does not fit); up, first the page. */
-static long curpos()
-{
-	return top + (tall >= 0 ? oy : 0L);
-}
-
-static long maxpos()
-{
-	return maxtop() + (tall >= 0 ? items[tall].ih - items[tall].h : 0L);
-}
-
-/* how much of it shows: the frame, or the page part */
-static long vispos()
-{
-	return tall >= 0 ? (long)items[tall].h : (long)viewh;
-}
-
-/* Archaic's scroll bar: the shaft is rows *a up to *b (with the lines
- * of the arrow boxes), the elevator rows *ey up to *ey + *eh. 0 if the
- * page part is too low for an elevator. */
-static int barpos(a, b, ey, eh)
-int *a, *b, *ey, *eh;
-{
-	long m = maxpos(), v = vispos(), t;
-
-	*a = SBH;
-	*b = viewh - SBH;
-	t = *b - *a;
-	*ey = *a;
-	*eh = (int)t;
-	if (t < SBH + 2)
-		return 0;
-	if (m > 0) {
-		*eh = (int)(t * v / (v + m));
-		if (*eh < SBH)
-			*eh = SBH;
-		*ey = *a + (int)((t - *eh) * curpos() / m);
-	}
-	return 1;
-}
-
-/* the dots of the shaft: 1 in 8, as GEM's */
-static unsigned char pat[68 * 2];
-
-/* the shaft at x, w wide, rows y0 up to y1 */
-static void shaft(x, w, y0, y1)
-int x, w, y0, y1;
-{
-	int y, n;
-
-	for (y = y0; y < y1; y += n) {
-		n = y1 - y < 64 ? y1 - y : 64;
-		g_bits(x, y, w, n, pat + 2 * (y & 3), 2);
-	}
-}
-
-/* an arrow box of the bar at x, y (w is 16): the arrow up, or down if
- * flip; black while it is held down. One g_bits, so it does not
- * flicker when it repeats. */
-static void arrowbox(x, y, w, flip, held)
-int x, y, w, flip, held;
-{
-	static unsigned char b[SBH * 2];
-	int r, c, k, ax = (w - AW) / 2, ay = flip ? (SBH - AH + 1) / 2 :
-		(SBH - AH) / 2;
-	char *s;
-
-	for (r = 0; r < SBH; ++r) {
-		b[2 * r] = b[2 * r + 1] = held ? 0377 : 0;
-		if (r < ay || r >= ay + AH)
-			continue;
-		s = arrow[flip ? AH - 1 - (r - ay) : r - ay];
-		for (c = 0; c < AW && s[c]; ++c)
-			if (s[c] == '#') {
-				k = ax + c;
-				b[2 * r + k / 8] ^= 0200 >> (k & 7);
-			}
-	}
-	g_bits(x, y, w, SBH, b, 2);
-}
-
-/* Archaic's scroll bar. Each pixel is drawn once: no white first. */
-static void drawbar()
-{
-	static int made;
-	int x = vieww + 1, w = SBW - 1, a, b, ey, eh, y;
-
-	if (!made) {
-		for (y = 0; y < 68; ++y)
-			pat[2 * y] = pat[2 * y + 1] = (y & 1) ? ((y & 2) ? 0x11 : 0x44) : 0;
-		made = 1;
-	}
-	g_fill(vieww, 0, 1, viewh, 1);		/* the line left of it */
-	if (viewh < 2 * SBH + 2) {
-		g_fill(x, 0, w, viewh, 0);
-		return;
-	}
-	arrowbox(x, 0, w, 0, bpart == B_UP);
-	g_fill(x, SBH, w, 1, 1);
-	arrowbox(x, viewh - SBH, w, 1, bpart == B_DN);
-	g_fill(x, viewh - SBH - 1, w, 1, 1);
-	if (!barpos(&a, &b, &ey, &eh)) {
-		g_fill(x, SBH + 1, w, viewh - 2 * SBH - 2, 0);
-		return;
-	}
-	shaft(x, w, a + 1, ey);			/* above the elevator, */
-	shaft(x, w, ey + eh, b - 1);		/* and below it */
-	g_fill(x, ey + 1, w, eh - 2, 0);	/* the elevator */
-	g_fill(x, ey, w, 1, 1);
-	g_fill(x, ey + eh - 1, w, 1, 1);
-}
-
-/* the scroll bar shows the page's place: Archaic's own, or the system's */
-static void showbar()
-{
-	long p, m, v;
-
-	if (headless)
-		return;
-	if (bar) {
-		drawbar();
-		return;
-	}
-	p = curpos();
-	m = maxpos();
-	v = vispos();
-	if (p != lpos || m != lmax || v != lvis) {
-		lpos = p;
-		lmax = m;
-		lvis = v;
-		g_sbar(p, m, v);
-	}
-}
-
-/* white for x0 up to x1, y0 up to y1 of the page part, but not under the
- * tall picture's frame: drawtall() draws all of that */
-static void blank(x0, y0, x1, y1)
-int x0, y0, x1, y1;
-{
-	Item *it;
-	int fx0, fx1, fy0, fy1, a, b;
-
-	if (tall < 0) {
-		fill(x0, y0, x1 - x0, y1 - y0, 0);
-		return;
-	}
-	it = &items[tall];
-	fx0 = it->x;
-	fx1 = it->x + it->w;
-	fy0 = it->y - top;
-	fy1 = fy0 + it->h;
-	if (fx0 >= x1 || fx1 <= x0 || fy0 >= y1 || fy1 <= y0) {
-		fill(x0, y0, x1 - x0, y1 - y0, 0);
-		return;
-	}
-	if (y0 < fy0)		/* above the frame, */
-		fill(x0, y0, x1 - x0, fy0 - y0, 0);
-	if (y1 > fy1)		/* below it, */
-		fill(x0, fy1, x1 - x0, y1 - fy1, 0);
-	a = y0 > fy0 ? y0 : fy0;
-	b = y1 < fy1 ? y1 : fy1;
-	if (x0 < fx0)		/* left of it, */
-		fill(x0, a, fx0 - x0, b - a, 0);
-	if (x1 > fx1)		/* right of it */
-		fill(fx1, a, x1 - fx1, b - a, 0);
-}
-
-/* the box in the middle of an empty window (nbox): its title in white
- * on black, then its lines */
-static void drawnbox()
-{
-	static char a[100], b[120];
-	char *ln[7];
-	int n, i, k, w, h, x, y, lh = fh + 2, tb = fh + 6;
-
-	if (headless || nitems > 0 || !nbox)
-		return;
-	sprintf(a, "Address: %.60s", nbat);
-	ln[1] = a;
-	if (nbox == NB_FAIL) {
-		sprintf(b, "Error: %.100s", nbwhy);
-		ln[0] = "Unable to connect to WRP";
-		ln[2] = b;
-		ln[3] = "";
-		ln[4] = "Ensure WRP is up and running.";
-		ln[5] = "To use another address: archaic HOST:PORT";
-		ln[6] = "Return: try again";
-		n = 7;
-	} else {
-		ln[0] = nbox == NB_CONNECT ? "Connecting to WRP" :
-			"Waiting for WRP";
-		ln[2] = "Esc: stop";
-		n = 3;
-	}
-	w = 0;
-	for (i = 0; i < n; ++i)
-		if ((k = tw(ln[i], len(ln[i]))) > w)
-			w = k;
-	w += 4 * cw + 4;		/* 2 letters each side, the border */
-	h = tb + (n - 1) * lh + 2 * (lh / 2) + 2;
-	x = (vieww - w) / 2;
-	y = (viewh - h) / 2;
-	if (x < 0)
-		x = 0;
-	if (y < 0)
-		y = 0;
-	fill(x, y, w, tb, 1);			/* the title bar, */
-	fill(x, y + tb, 2, h - tb, 1);		/* the border, */
-	fill(x + w - 2, y + tb, 2, h - tb, 1);
-	fill(x + 2, y + h - 2, w - 4, 2, 1);
-	fill(x + 2, y + tb, w - 4, h - tb - 2, 0);	/* the inside */
-	k = len(ln[0]);
-	i = x + (w - tw(ln[0], k)) / 2;
-	while (k > 0 && i + tw(ln[0], k) > vieww)
-		--k;
-	if (k > 0 && y + 3 + fh <= viewh)
-		g_text(i, y + 3, ln[0], k, 1);
-	for (i = 1; i < n; ++i)
-		text(x + 2 + 2 * cw, y + tb + lh / 2 + (i - 1) * lh + 1, ln[i],
-			len(ln[i]));
-}
-
-/* draw the part x, y, w, h of the window again */
-static void redraw(rx, ry, rw, rh)
-int rx, ry, rw, rh;
-{
-	Item *it;
-	int i, y, r1 = ry + rh, r = rx + rw;
-	char **p;
-
-	if (headless)
-		return;
-#ifdef REMOTE
-	if (popup < 0)		/* the list is gone: see drawpop */
-		g_hole(0, 0, 0, 0);
-#endif
-	if (r > vieww)
-		r = vieww;
-	if (ry < viewh && rx < r) {
-		blank(rx, ry, r, r1);
-		for (i = 0; i < nitems; ++i) {
-			it = &items[i];
-			y = it->y - top;
-			if (it->w <= 0 || it->h <= 0 || y >= r1 || y + it->h <= ry ||
-				it->x >= r || it->x + it->w <= rx)
-				continue;
-			switch (it->type) {
-			case I_TEXT:
-				if ((p = lpict(it)) != 0) {
-					drawicon(it->x, y, p);
-					break;
-				}
-				text(it->x, y, it->text, len(it->text));
-				if (it->href)
-					fill(it->x, y + fb + 1, it->w, 1, 1);
-				break;
-			case I_FIELD:
-				drawfield(i);
-				break;
-			case I_BUTTON:
-				drawbutton(i);
-				break;
-			case I_SELECT:
-				drawselect(i);
-				break;
-			case I_IMAGE:
-				drawimage(i, ry, r1);
-				break;
-			}
-		}
-		if (lgx >= 0 && lgx < r && lgx + LGW > rx && lgy - top < r1 &&
-			lgy - top + LGH > ry)
-			drawlogo();
-		drawnbox();
-		if (popup >= 0 && ry < py + ph && r1 > py && rx < px + pw &&
-			r > px)
-			drawpop();
-	}
-	if (ry < viewh && (!bar || rx + rw > vieww))
-		showbar();
-	if (r1 > viewh)
-		drawstatus();
-	g_flush();
-}
-
-static void drawone(i)
-int i;
-{
-	if (i >= 0 && i < nitems)
-		redraw(items[i].x, items[i].y - top, items[i].w, items[i].h);
-}
-
-#ifdef LIVE
-/* The status line's live part again, if its text is another one now:
- * what the updates take is of the last seconds, so it changes with no
- * update too. Once a second at most: ui_poll() calls it all the time. */
-static void livetick()
-{
-	long t;
-
-	if (headless || livew() <= 0 || (t = g_ms()) < 0 || t / 1000 == ltick)
-		return;
-	ltick = t / 1000;
-	if (same(livetext(), lstat))
-		return;
-	drawlive();
-	g_flush();
-}
-
-/* 1 while the status line says that the live updates took bytes a moment
- * ago: the number is to go down to 0, with no update */
-static int livebusy()
-{
-	return lstat[5] >= '0' && lstat[5] <= '9' &&
-		!same(lstat, "Live 0.0 KB/s");
-}
-
-/* the live updates are on or off now: their button and the status line's
- * live part again */
-static void liveshow()
-{
-	if (headless)
-		return;
-	drawone(livebtn);
-	drawlive();
-	g_flush();
-}
-
 /* The button for the live updates: off, or on. On also for a page that
  * had none (Esc, or an update that was bad or too slow): they start
  * again. Off: Archaic does not ask WRP what changed, and WRP then does
  * no work for it. WRP is not told. */
 static void livetoggle()
 {
-	if (liveopt && !liveoff) {
-		liveopt = 0;
+	if (pg_lopt && !pg_loff) {
+		pg_lopt = 0;
 		if (inlive)		/* the question that waits at WRP ends */
 			stop = 1;
 		say("Live updates are off");
 	} else {
-		liveopt = 1;
-		liveoff = livenew = 0;
+		pg_lopt = 1;
+		pg_loff = livenew = 0;
 		say("Live updates are on");
 	}
-	liveshow();
+	pg_liveshow();
 }
 #endif
-
-/* http.c: what http_open() does now (H_CONNECT, H_WAIT, H_BODY; 0 at
- * the end). ui_poll() counts the seconds of the wait. With no page,
- * the box in the middle says it too. */
-void ui_note(p)
-int p;
-{
-	int k;
-
-	phase = p;
-	tphase = now();
-	tshown = 0;
-	if (p == H_CONNECT)
-		sprintf(nbat, "%.60s:%d", http_host, http_port);
-	if (nitems == 0 && (p == H_CONNECT || p == H_WAIT)) {
-		k = p == H_CONNECT ? NB_CONNECT : NB_WAIT;
-		if (nbox != k) {
-			nbox = k;
-			redraw(0, 0, winw, viewh);
-		}
-	}
-	if (!p || !what[0])
-		return;
-	if (p == H_CONNECT)
-		sprintf(msg, "%.50s: connecting to %.60s port %d", what,
-			http_host, http_port);
-	else if (p == H_WAIT)
-		sprintf(msg, "%.50s: waiting for %.60s", what, http_host);
-	else {
-		progress();
-		return;
-	}
-	say(msg);
-}
-
-static void openpop(i)
-int i;
-{
-	Item *it = &items[i];
-	int j, k, w;
-
-	prow = fh + 2;
-	w = it->w;
-	for (j = 0; j < it->nopt; ++j) {
-		k = tw(opts[it->opt + j].text, len(opts[it->opt + j].text)) + 2 * PAD + 2;
-		if (k > w)
-			w = k;
-	}
-	if (w > vieww)
-		w = vieww;
-	k = it->nopt;
-	if (k * prow + 2 > viewh)
-		k = (viewh - 2) / prow;
-	pw = w;
-	ph = k * prow + 2;
-	px = it->x;
-	if (px + pw > vieww)
-		px = vieww - pw;
-	if (px < 0)
-		px = 0;
-	py = it->y - top + it->h;
-	if (py + ph > viewh)
-		py = it->y - top - ph;
-	if (py < 0)
-		py = viewh - ph;
-	if (py < 0)
-		py = 0;
-	popup = i;
-	if (!headless) {
-		drawpop();
-		g_flush();
-	}
-}
-
-static void closepop()
-{
-	if (popup < 0)
-		return;
-	popup = -1;
-	redraw(px, py, pw, ph);
-}
-
-static void size(it)
-Item *it;
-{
-	Image *im;
-	int j, k, w;
-	char **p;
-
-	it->w = it->h = 0;
-	switch (it->type) {
-	case I_TEXT:
-		if ((p = lpict(it)) != 0) {
-			it->w = len(p[0]);
-			it->h = IH;
-			break;
-		}
-		it->w = tw(it->text, len(it->text));
-		it->h = fh;
-		break;
-	case I_FIELD:
-		it->w = it->size * cw + 2 * PAD + 4;
-		if (isurl(it))		/* and its clear button */
-			it->w += XW + PAD;
-#ifdef LIVE
-		/* the button for the live updates takes its room from the
-		 * address box: WRP's form is as long as with no such
-		 * button, and stays on one line where it was (the 3B1:
-		 * 680 of 682) */
-		if (isurl(it) && livebtn >= 0 && it->size > 8)
-			it->w -= IW + 2 * BPAD + 3 + cw;
-#endif
-		it->h = fh + 2 * PAD + 2;
-		break;
-	case I_BUTTON:
-		it->w = (icon(it) ? IW : tw(it->text, len(it->text))) +
-			2 * BPAD + 3;
-		it->h = fh + 2 * PAD + 2;
-		break;
-	case I_SELECT:
-		w = 2 * cw;
-		for (j = 0; j < it->nopt; ++j) {
-			k = tw(opts[it->opt + j].text, len(opts[it->opt + j].text));
-			if (k > w)
-				w = k;
-		}
-		it->h = fh + 2 * PAD + 2;
-		it->w = w + 2 * PAD + 3 + it->h - 2;
-		break;
-	case I_IMAGE:
-		im = it->img >= 0 ? &imgs[it->img] : 0;
-		if (tall >= 0 && it == &items[tall]) {	/* the tall picture's frame */
-			it->w = it->iw;
-			it->h = tallh;
-		} else if (im && im->w > 0) {
-			it->w = im->w;
-			it->h = im->h;
-		} else {
-			it->w = it->iw > 0 ? it->iw : 24;
-			it->h = it->ih > 0 ? (int)it->ih : 24;
-		}
-		break;
-	}
-}
-
-/* The line of items l0 up to i, at y, ends at x. If WRP's url field is
- * in it, the field gets the room left in the line: the items right of it
- * go to the right end. Right of them goes Archaic's logo, if it fits.
- * Returns the line's height (the logo's, if that is more). */
-static int stretch(l0, i, x, y, lh)
-int l0, i, x, y, lh;
-{
-	int j, u, d = vieww - M - x;
-
-	for (u = l0; u < i && !(isurl(&items[u]) && items[u].w > 0); ++u)
-		;
-	if (u >= i || d < 0)
-		return lh;
-	if (d >= LGW + 2 * M) {		/* the logo fits */
-		if (LGH > lh)
-			lh = LGH;
-		lgx = vieww - M - LGW;
-		lgy = y + (lh - LGH) / 2;
-		d -= LGW + 2 * M;
-	}
-	items[u].w += d;
-	for (j = u + 1; j < i; ++j)
-		items[j].x += d;
-	return lh;
-}
-
-/* place the items in lines, left to right, as wide as the window */
-static void place()
-{
-	Item *it;
-	int i, j, x, y, lh, l0, sp, gap;
-
-	lgx = -1;
-	x = y = M;
-	lh = l0 = 0;
-	gap = 1;		/* no gap needed: nothing since the last one */
-	for (i = 0; i <= nitems; ++i) {
-		it = i < nitems ? &items[i] : 0;
-		if (it)
-			size(it);
-		if (!it || it->type == I_BR || it->type == I_PARA) {
-			if (lh > 0) {
-				lh = stretch(l0, i, x, y, lh);
-				for (j = l0; j < i; ++j)
-					items[j].y = y + (lh - items[j].h) / 2;
-				y += lh + 2;
-				gap = 0;
-			} else if (it && it->type == I_BR && y > M)
-				y += fh / 2;
-			if (it && it->type == I_PARA && !gap && y > M) {
-				y += fh / 2;
-				gap = 1;
-			}
-			if (it)
-				it->x = x, it->y = y;
-			x = M;
-			lh = 0;
-			l0 = i + 1;
-			continue;
-		}
-		if (it->w <= 0) {
-			it->x = x;
-			continue;
-		}
-		sp = it->sp && x > M ? cw : 0;
-		if (x + sp + it->w > vieww - M && x > M) {
-			lh = stretch(l0, i, x, y, lh);
-			for (j = l0; j < i; ++j)
-				items[j].y = y + (lh - items[j].h) / 2;
-			y += lh + 2;
-			gap = 0;
-			x = M;
-			sp = lh = 0;
-			l0 = i;
-		}
-		it->x = x + sp;
-		x = it->x + it->w;
-		if (it->h > lh)
-			lh = it->h;
-	}
-	doch = y + M;
-}
-
-/* place the items; the tall picture's frame goes down to the bottom of
- * the window, but not past the end of the picture */
-static void layout()
-{
-	Item *it;
-	int h;
-
-	tallh = viewh;
-	place();
-	if (tall < 0)
-		return;
-	it = &items[tall];
-	h = viewh - it->y - M;
-	if (h < 50)
-		h = 50;
-	if (h > it->ih)
-		h = (int)it->ih;
-	tallh = h;
-	place();
-}
-
-/* Is it WRP's one menu for the colors and the dither? Its lines are a
- * number and a letter, as 256d, 128n and 2p. An older WRP's C has only
- * numbers, and its D menu has the dither of 2 colors. */
-static int onemenu(it)
-Item *it;
-{
-	char *v;
-	int j, n;
-
-	if (it->type != I_SELECT || !it->name || !strieq(it->name, "c"))
-		return 0;
-	for (j = 0; j < it->nopt; ++j) {
-		v = opts[it->opt + j].val;
-		n = v ? len(v) : 0;
-		if (n > 1 && v[0] >= '0' && v[0] <= '9' &&
-			v[n - 1] >= 'a' && v[n - 1] <= 'z')
-			return 1;
-	}
-	return 0;
-}
-
-/* Is it one of WRP's settings that Archaic sets itself? w and h always;
- * m, t and c unless -a, and c not if its menu is shown: on a display with
- * colors, and WRP's one menu on a black and white one (not with -c n:
- * then Archaic asks for n colors). */
-static int ours(it)
-Item *it;
-{
-	static char *set[] = { "w", "h", "m", "t", "c" };
-	int i;
-
-	if (it->form < 0 || it->form >= MAXFORM || !wrpf[it->form] || !it->name)
-		return 0;
-	for (i = 0; i < (allset ? 2 : 5); ++i)
-		if (strieq(it->name, set[i]))
-			return i < 4 || !(cmenu || (ncol == 2 && onemenu(it)));
-	return 0;
-}
-
-/* Is it WRP's C menu, shown? */
-static int iscmenu(it)
-Item *it;
-{
-	return it->type == I_SELECT && it->name && strieq(it->name, "c") &&
-		it->form >= 0 && it->form < MAXFORM && wrpf[it->form];
-}
-
-/* Is it WRP's D menu: what WRP dithers in a black and white picture?
- * (An older WRP: a newer one has it in C.) */
-static int isdmenu(it)
-Item *it;
-{
-	return it->type == I_SELECT && it->name && strieq(it->name, "d") &&
-		it->form >= 0 && it->form < MAXFORM && wrpf[it->form];
-}
-
-/* WRP's C menu: the line chosen last (cval), else (wrpcol) WRP's line,
- * else the first line of the number nearest ncol, and not above it if it
- * can. In WRP's one menu, the first line of a number is WRP's default for
- * it, as 256d and 216n. */
-static void setcol(it)
-Item *it;
-{
-	Opt *o;
-	int j, v, best = -1, bv = 0;
-
-	for (j = 0; cval[0] && j < it->nopt; ++j) {
-		o = &opts[it->opt + j];
-		if (!o->dis && o->val && strieq(o->val, cval)) {
-			it->sel = j;
-			return;
-		}
-	}
-	if (wrpcol && it->sel >= 0 && it->sel < it->nopt) {
-		/* WRP's SELECTED line: its -g, 216n by default */
-		v = atoin(opts[it->opt + it->sel].val);
-		if (v >= 2 && v <= 256)
-			ncol = v;
-		return;
-	}
-	for (j = 0; j < it->nopt; ++j) {
-		o = &opts[it->opt + j];
-		v = atoin(o->val);
-		if (o->dis || v < 2)
-			continue;
-		if (best < 0 || (v <= ncol ? bv > ncol || v > bv :
-			bv > ncol && v < bv)) {
-			best = j;
-			bv = v;
-		}
-	}
-	if (best >= 0)
-		it->sel = best;
-}
-
-/* A black and white display: WRP's one menu keeps only its lines of 2
- * colors (2p, 2d, 2n). They say what WRP dithers. */
-static void only2(it)
-Item *it;
-{
-	Opt *o = &opts[it->opt];
-	int j, n = 0;
-
-	for (j = 0; j < it->nopt; ++j)
-		if (o[j].dis || atoin(o[j].val) == 2) {
-			o[n].val = o[j].val;
-			o[n].text = o[j].text;
-			o[n].dis = o[j].dis;
-			++n;
-		}
-	it->nopt = n;
-}
-
-/* Is it in WRP's form, with a name? */
-static int wrpitem(it)
-Item *it;
-{
-	return it->form >= 0 && it->form < MAXFORM && wrpf[it->form] &&
-		it->name != 0;
-}
-
-/* WRP's word for what has the keyboard on the page (kb, /keys) */
-static int fkind(s)
-char *s;
-{
-	if (s && strieq(s, "text"))
-		return F_TEXT;
-	if (s && strieq(s, "password"))
-		return F_PASS;
-	return F_NONE;
-}
-
-/* A new page: find WRP's form (it has a url and a w field), and hide
- * the settings Archaic sets, each with its one-letter label. With a WRP
- * that takes keys as they are typed (kb), also K, Bs and Rt. */
-static void wrpforms()
-{
-	Item *it;
-	int f, i, n;
-
-	for (f = 0; f < nforms && f < MAXFORM; ++f) {
-		for (n = i = 0; i < nitems; ++i) {
-			it = &items[i];
-			if (it->form == f && it->name &&
-				(strieq(it->name, "url") || strieq(it->name, "w")))
-				++n;
-		}
-		wrpf[f] = n >= 2;
-	}
-	for (i = 0; i < nitems; ++i) {
-		it = &items[i];
-		if (!ours(it))
-			continue;
-		it->type = I_HIDDEN;
-		if (i > 0 && it[-1].type == I_TEXT && it[-1].form == it->form &&
-			strieq(it[-1].text, it->name))
-			it[-1].type = I_HIDDEN;	/* no name: not sent */
-	}
-	for (i = 0; !allset && i < nitems; ++i)
-		if (iscmenu(&items[i])) {
-			if (!cmenu)
-				only2(&items[i]);
-			setcol(&items[i]);
-		}
-	/* kb: keys go to the page as they are typed. K, Bs and Rt go. */
-	direct = 0;
-	pfoc = F_NONE;
-	kecho[0] = 0;
-	for (i = 0; i < nitems; ++i) {
-		it = &items[i];
-		if (it->type == I_HIDDEN && wrpitem(it) && strieq(it->name, "kb")) {
-			direct = 1;
-			pfoc = fkind(it->val);
-		}
-	}
-	for (i = 0; direct && i < nitems; ++i) {
-		it = &items[i];
-		if (!wrpitem(it))
-			continue;
-		if (it->type == I_FIELD && strieq(it->name, "k")) {
-			it->type = I_HIDDEN;	/* still sent: the keys with Return */
-			if (i > 0 && it[-1].type == I_TEXT &&
-				it[-1].form == it->form && strieq(it[-1].text, "k"))
-				it[-1].type = I_HIDDEN;
-		} else if (it->type == I_BUTTON && strieq(it->name, "Fn") &&
-			it->text && (strieq(it->text, "Bs") || strieq(it->text, "Rt"))) {
-			it->type = I_HIDDEN;
-			it->name = 0;		/* not sent */
-		}
-	}
-#ifdef LIVE
-	/* lv: this WRP tells what changes on the page (livework). The field
-	 * is after WRP's Re: in its place goes a button, live updates on
-	 * or off. It is not sent: WRP only answers, and needs no word. */
-	livebtn = -1;
-	for (i = 0; i < nitems; ++i) {
-		it = &items[i];
-		if (it->type == I_HIDDEN && wrpitem(it) && strieq(it->name, "lv")) {
-			it->type = I_BUTTON;
-			it->text = lvtext;
-			livebtn = i;
-			break;
-		}
-	}
-#endif
-#ifdef DRAG
-	/* lv is 2: this WRP also takes mouse events, for a drag */
-	mcan = livebtn >= 0 && atoin(items[livebtn].val) >= 2;
-#endif
-}
-
-/* The size of WRP's next picture: as wide as the window, and as high as
- * the part of it under the form. The picture comes after the form, where
- * the first thing after the form is now. */
-static void picsize(w, h)
-int *w, *h;
-{
-	int i, last = -1, y = doch;
-
-	for (i = 0; i < nitems; ++i)
-		if (items[i].form >= 0)
-			last = i;
-	for (i = last + 1; i < nitems; ++i)
-		if (items[i].w > 0 && items[i].h > 0) {
-			y = items[i].y;
-			break;
-		}
-	*w = vieww - 2 * M;
-#ifdef REMOTE
-	*w &= ~31;		/* whole 32-bit words: the terminal's bitmap */
-#endif
-	*h = viewh - y - M;
-	if (*h < 50)
-		*h = 50;
-}
 
 /* the item at page position x, y, or -1 */
 static int hit(x, y)
@@ -2289,11 +270,11 @@ int x, y;
 static void setfocus(i)
 int i;
 {
-	int old = focus;
+	int old = pg_focus;
 
-	focus = i;
-	drawone(old);
-	drawone(i);
+	pg_focus = i;
+	pg_drawone(old);
+	pg_drawone(i);
 }
 
 static void nextfield()
@@ -2301,7 +282,7 @@ static void nextfield()
 	int i, j;
 
 	for (j = 1; j <= nitems; ++j) {
-		i = (focus + j) % nitems;
+		i = (pg_focus + j) % nitems;
 		if (i >= 0 && items[i].type == I_FIELD) {
 			setfocus(i);
 			return;
@@ -2333,19 +314,19 @@ char *url, *post;
 static void addq(name, val)
 char *name, *val;
 {
-	int n = len(q);
+	int n = pg_len(q);
 
 	if (n > 0 && n < MAXURL - 1) {
 		q[n++] = '&';
 		q[n] = 0;
 	}
 	url_enc(q, name);
-	n = len(q);
+	n = pg_len(q);
 	if (n < MAXURL - 1) {
 		q[n++] = '=';
 		q[n] = 0;
 	}
-	url_enc(q, val ? val : empty);
+	url_enc(q, val ? val : pg_empty);
 }
 
 /* the key that WRP's button b sends to the page (Bs, Rt), else 0 */
@@ -2354,7 +335,7 @@ int f, b;
 {
 	Item *it;
 
-	if (b < 0 || f < 0 || f >= MAXFORM || !wrpf[f])
+	if (b < 0 || f < 0 || f >= MAXFORM || !pg_wrpf[f])
 		return 0;
 	it = &items[b];
 	if (it->type != I_BUTTON || !it->name || !strieq(it->name, "Fn") ||
@@ -2392,11 +373,11 @@ int f, b;
 	q[0] = 0;
 	for (i = 0; i < nitems; ++i) {
 		it = &items[i];
-		if (it->form != f || !it->name || !it->name[0] || ours(it))
+		if (it->form != f || !it->name || !it->name[0] || pg_ours(it))
 			continue;
 		if (kb && iskeys(it, f)) {
 			scopy(kv, it->val, MAXVAL);
-			n = len(kv);
+			n = pg_len(kv);
 			kv[n] = kb;
 			kv[n + 1] = 0;
 			addq(it->name, kv);
@@ -2407,28 +388,28 @@ int f, b;
 		else if (it->type == I_BUTTON && i == b && !kb)
 			addq(it->name, it->text);
 	}
-	if (f < MAXFORM && wrpf[f]) {
-		picsize(&w, &h);
+	if (f < MAXFORM && pg_wrpf[f]) {
+		pg_picsize(&w, &h);
 		sprintf(num, "%d", w);
 		addq("w", num);
 		sprintf(num, "%d", h);
 		addq("h", num);
 		addq("sl", "1");	/* the whole page, in slices */
-		if (!allset) {
+		if (!pg_allset) {
 			addq("m", "ismap");
 			addq("t", "gif");
 			for (i = 0; i < nitems; ++i)
-				if (items[i].form == f && iscmenu(&items[i]))
+				if (items[i].form == f && pg_iscmenu(&items[i]))
 					break;
-			if (i == nitems && !wrpcol) {	/* no C menu: Archaic's colors */
-				sprintf(num, "%d", ncol);
+			if (i == nitems && !pg_wrpcol) {	/* no C menu: Archaic's colors */
+				sprintf(num, "%d", pg_ncol);
 				addq("c", num);
 			}
 		}
 	}
 	if (b >= 0) {
-		pressed = b;
-		drawone(b);
+		pg_pressed = b;
+		pg_drawone(b);
 	}
 	url_join(base, forms[f].action, u);
 	if (forms[f].post)
@@ -2445,7 +426,7 @@ int f, b;
 	}
 }
 
-/* scroll to place v of the page (see curpos) */
+/* scroll to place v of the page (see pg_curpos) */
 /* rows y0 up to y1 of the page part, x up to x + w: the pixels move d
  * rows up (down if d < 0), and only the rows that come in are drawn. So
  * a scroll does not flicker, and needs less. 0 if the display did not
@@ -2455,20 +436,20 @@ int x, w, y0, y1, d;
 {
 	int n = d < 0 ? -d : d;
 
-	if (headless)
+	if (pg_headless)
 		return 1;
 	if (n == 0 || n >= y1 - y0 || w <= 0)
 		return 0;
 	if (d > 0) {
 		if (!g_copy(x, y0 + n, w, y1 - y0 - n, -n))
 			return 0;
-		redraw(x, y1 - n, w, n);
+		pg_redraw(x, y1 - n, w, n);
 	} else {
 		if (!g_copy(x, y0, w, y1 - y0 - n, n))
 			return 0;
-		redraw(x, y0, w, n);
+		pg_redraw(x, y0, w, n);
 	}
-	showbar();
+	pg_showbar();
 	g_flush();
 	return 1;
 }
@@ -2482,52 +463,52 @@ static void scrollto(v)
 long v;
 {
 	Item *it;
-	long r, ooy = oy, m = maxpos();
-	int otop = top, opop = popup, a, b, w;
+	long r, ooy = pg_oy, m = pg_maxpos();
+	int otop = pg_top, opop = pg_popup, a, b, w;
 
 	if (v > m)
 		v = m;
 	if (v < 0)
 		v = 0;
-	if (v != curpos()) {
-		sdir = v > curpos() ? 1 : -1;
+	if (v != pg_curpos()) {
+		sdir = v > pg_curpos() ? 1 : -1;
 		sstop = 0;
 	}
-	if (tall >= 0) {
-		r = items[tall].ih - items[tall].h;
-		oy = v < r ? v : r;
-		v -= oy;
+	if (pg_tall >= 0) {
+		r = items[pg_tall].ih - items[pg_tall].h;
+		pg_oy = v < r ? v : r;
+		v -= pg_oy;
 	}
-	top = (int)v;
-	if (top == otop && oy == ooy)
+	pg_top = (int)v;
+	if (pg_top == otop && pg_oy == ooy)
 		return;
 	if (intest && sneed())		/* the frame waits for a slice: */
 		stop = tstop = 1;	/*  the picture test comes later */
 #ifdef LIVE
 	/* other slices in the frame: the question about changes is for them */
-	if (inlive && tall >= 0 && (sk(oy) != lk0 ||
-		sk(oy + items[tall].h - 1) != lk1))
+	if (inlive && pg_tall >= 0 && (sk(pg_oy) != lk0 ||
+		sk(pg_oy + items[pg_tall].h - 1) != lk1))
 		stop = 1;
 #endif
-	popup = -1;
-	if (top == otop && opop < 0) {	/* only the frame changed */
-		it = &items[tall];
-		a = it->y - top;
+	pg_popup = -1;
+	if (pg_top == otop && opop < 0) {	/* only the frame changed */
+		it = &items[pg_tall];
+		a = it->y - pg_top;
 		b = a + it->h;
 		if (a < 0)
 			a = 0;
-		if (b > viewh)
-			b = viewh;
-		w = it->x + it->w > vieww ? vieww - it->x : it->w;
-		r = oy - ooy;		/* a long jump may not fit an int */
+		if (b > pg_viewh)
+			b = pg_viewh;
+		w = it->x + it->w > pg_vieww ? pg_vieww - it->x : it->w;
+		r = pg_oy - ooy;		/* a long jump may not fit an int */
 		r = r > 32000L ? 32000L : r < -32000L ? -32000L : r;
 		if (!shift(it->x, w, a, b, (int)r))
-			redraw(0, a, winw, b - a);
-	} else if (oy == ooy && opop < 0) {	/* only the page moved */
-		if (!shift(0, vieww, 0, viewh, top - otop))
-			redraw(0, 0, winw, viewh);
+			pg_redraw(0, a, pg_winw, b - a);
+	} else if (pg_oy == ooy && opop < 0) {	/* only the page moved */
+		if (!shift(0, pg_vieww, 0, pg_viewh, pg_top - otop))
+			pg_redraw(0, 0, pg_winw, pg_viewh);
 	} else
-		redraw(0, 0, winw, viewh);
+		pg_redraw(0, 0, pg_winw, pg_viewh);
 }
 
 /* scroll d pixels, down if d > 0 */
@@ -2538,21 +519,21 @@ int d;
 		return;
 	sdir = d > 0 ? 1 : -1;
 	sstop = 0;
-	scrollto(curpos() + d);
+	scrollto(pg_curpos() + d);
 }
 
 /* a window's worth of scrolling: the frame (or the window) less 2 lines */
 static int pagestep()
 {
-	int n = (tall >= 0 ? items[tall].h : viewh) - 2 * fh;
+	int n = (pg_tall >= 0 ? items[pg_tall].h : pg_viewh) - 2 * pg_fh;
 
-	return n > fh ? n : fh;
+	return n > pg_fh ? n : pg_fh;
 }
 
 /* a quarter of the frame (or the page part): a step of the wheel, an arrow */
 static int stepsize()
 {
-	return (tall >= 0 ? items[tall].h : viewh) / 4;
+	return (pg_tall >= 0 ? items[pg_tall].h : pg_viewh) / 4;
 }
 
 /* the part of Archaic's scroll bar at row y */
@@ -2563,9 +544,9 @@ int y;
 
 	if (y < SBH)
 		return B_UP;
-	if (y >= viewh - SBH)
+	if (y >= pg_viewh - SBH)
 		return B_DN;
-	if (!barpos(&a, &b, &ey, &eh))
+	if (!pg_barpos(&a, &b, &ey, &eh))
 		return 0;
 	if (y < ey)
 		return B_PGUP;
@@ -2594,12 +575,12 @@ int y;
 {
 	int a, b, ey, eh;
 
-	if (!barpos(&a, &b, &ey, &eh) || b - a - eh <= 0)
+	if (!pg_barpos(&a, &b, &ey, &eh) || b - a - eh <= 0)
 		return;
 	if (y == by0)
 		scrollto(bpos0);
 	else
-		scrollto((long)(y - bgrab - a) * maxpos() / (b - a - eh));
+		scrollto((long)(y - bgrab - a) * pg_maxpos() / (b - a - eh));
 }
 
 /* a button pressed on the bar at x, y */
@@ -2608,7 +589,7 @@ int x, y;
 {
 	int a, b, ey, eh;
 
-	bpart = barpart(y);
+	pg_bpart = barpart(y);
 	bticks = 0;
 #ifdef LIVE
 	if (inlive)		/* the main loop repeats a part held down */
@@ -2616,13 +597,13 @@ int x, y;
 #endif
 	bpx = x;
 	bpy = by0 = y;
-	if (bpart == B_DRAG) {
-		barpos(&a, &b, &ey, &eh);
+	if (pg_bpart == B_DRAG) {
+		pg_barpos(&a, &b, &ey, &eh);
 		bgrab = y - ey;
-		bpos0 = curpos();
+		bpos0 = pg_curpos();
 	} else
-		baract(bpart);
-	drawbar();
+		baract(pg_bpart);
+	pg_drawbar();
 	g_flush();
 }
 
@@ -2631,10 +612,10 @@ int x, y;
 static void barup(y)
 int y;
 {
-	if (bpart == B_DRAG)
+	if (pg_bpart == B_DRAG)
 		drag(y);
-	bpart = 0;
-	drawbar();
+	pg_bpart = 0;
+	pg_drawbar();
 	g_flush();
 }
 
@@ -2642,10 +623,10 @@ int y;
  * the shaft do it again, while the pointer stays on them */
 static void bartick()
 {
-	if (bpart == B_DRAG || ++bticks < 4)
+	if (pg_bpart == B_DRAG || ++bticks < 4)
 		return;
-	if (bpx >= vieww && bpx < winw && barpart(bpy) == bpart)
-		baract(bpart);
+	if (bpx >= pg_vieww && bpx < pg_winw && barpart(bpy) == pg_bpart)
+		baract(pg_bpart);
 }
 
 /* h rows of w pixels, or as many as one block of memory holds */
@@ -2662,24 +643,24 @@ long h;
 	return h;
 }
 
-/* after a layout: keep oy inside the picture; when the frame's height
+/* after a layout: keep pg_oy inside the picture; when the frame's height
  * changed, slices of the new height, one starting at the top of the frame */
 static void tallfix()
 {
 	Item *it;
 	long h;
 
-	if (tall < 0)
+	if (pg_tall < 0)
 		return;
-	it = &items[tall];
-	if (oy > it->ih - it->h)
-		oy = it->ih - it->h;
-	if (oy < 0)
-		oy = 0;
+	it = &items[pg_tall];
+	if (pg_oy > it->ih - it->h)
+		pg_oy = it->ih - it->h;
+	if (pg_oy < 0)
+		pg_oy = 0;
 	h = maxrows(it->iw, (long)it->h);
 	if (ssize != h) {
 		ssize = h;
-		sbase = oy % ssize;
+		sbase = pg_oy % ssize;
 	}
 }
 
@@ -2691,42 +672,42 @@ static void showkeys()
 	long t = g_ms();
 
 #ifdef LIVE
-	if (livecan())
+	if (pg_livecan())
 		return;
 #endif
-	sprintf(msg, "%s: %s_", pfoc == F_TEXT ? "Keys" : pfoc == F_PASS ?
-		"Password" : "Keys to the page", kecho);
-	plen = 0;
-	kwait = refreshon(t) ? waitleft(t) : -1;
-	pinfo = 0;
-	scopy(sline, msg, (int)sizeof sline);
-	showstatus();
+	sprintf(pg_msg, "%s: %s_", pg_pfoc == F_TEXT ? "Keys" : pg_pfoc == F_PASS ?
+		"Password" : "Keys to the page", pg_kecho);
+	pg_plen = 0;
+	pg_kwait = pg_refreshon(t) ? pg_waitleft(t) : -1;
+	pg_pinfo = 0;
+	scopy(pg_sline, pg_msg, (int)sizeof pg_sline);
+	pg_showstatus();
 }
 
 /* key k is on its way to the page: the status line shows it */
 static void echo(k)
 int k;
 {
-	int i, n = len(kecho);
+	int i, n = pg_len(pg_kecho);
 
 	if (k == '\r') {		/* the form goes: a new page comes */
-		kecho[0] = 0;
+		pg_kecho[0] = 0;
 		return;
 	}
 	if (k == '\t') {		/* the next box: WRP says which */
-		kecho[0] = 0;
-		pfoc = F_ANY;
+		pg_kecho[0] = 0;
+		pg_pfoc = F_ANY;
 	} else if (k == '\b') {
 		if (n > 0)
-			kecho[n - 1] = 0;
+			pg_kecho[n - 1] = 0;
 	} else {
-		if (n >= (int)sizeof kecho - 1) {
+		if (n >= (int)sizeof pg_kecho - 1) {
 			for (i = 1; i < n; ++i)
-				kecho[i - 1] = kecho[i];
+				pg_kecho[i - 1] = pg_kecho[i];
 			--n;
 		}
-		kecho[n] = pfoc == F_TEXT || pfoc == F_NONE ? k : '*';
-		kecho[n + 1] = 0;
+		pg_kecho[n] = pg_pfoc == F_TEXT || pg_pfoc == F_NONE ? k : '*';
+		pg_kecho[n + 1] = 0;
 	}
 	showkeys();
 }
@@ -2744,7 +725,7 @@ int k;
 		k = '\r';
 	else if (k == 0177)
 		k = '\b';
-	if ((k == ' ' || k == 'b') && pfoc == F_NONE && kn == 0 && !kbusy)
+	if ((k == ' ' || k == 'b') && pg_pfoc == F_NONE && kn == 0 && !kbusy)
 		return 0;
 	if (k != '\r' && k != '\b' && k != '\t' && (k < ' ' || k > 0377))
 		return 0;
@@ -2758,33 +739,168 @@ int k;
 		stop = 1;
 #endif
 	if (k != '\r') {	/* Return: a new picture comes anyway */
-		rdue = 1;
-		klast = g_ms();
+		pg_rdue = 1;
+		pg_klast = g_ms();
 	}
 	echo(k);
 	return 1;
+}
+
+/* key k goes into field it: 1 if its text is another one now */
+static int edit(it, k)
+Item *it;
+int k;
+{
+	int n = pg_len(it->val);
+
+	if (k == '\b' || k == 0177) {
+		if (n == 0)
+			return 0;
+		it->val[n - 1] = 0;
+	} else if (k == 'U' - 64)
+		it->val[0] = 0;
+	else if (k >= ' ' && k < 0400 && n < MAXVAL - 1) {
+		it->val[n] = k;
+		it->val[n + 1] = 0;
+	} else
+		return 0;
+	return 1;
+}
+
+/* 1 if x, y of the window is on the clear button of field it */
+static int onclear(it, x, y)
+Item *it;
+int x, y;
+{
+	y += pg_top;
+	return pg_isurl(it) && it->val[0] && x >= it->x + it->w - 2 - PAD - XW &&
+		x < it->x + it->w && y >= it->y && y < it->y + it->h;
+}
+
+/* WRP is at s: host:port or http://host:port/. The box's field shows it
+ * with no http://, and always with its port. */
+static void setwrp(s)
+char *s;
+{
+	int i, n;
+
+	wrpu[0] = 0;
+	for (i = 0; s[i] && s[i] != '/' && !(s[i] == ':' && s[i + 1] == '/'); ++i)
+		;
+	if (s[i] != ':')		/* no scheme */
+		scopy(wrpu, "http://", MAXURL);
+	n = pg_len(wrpu);
+	scopy(wrpu + n, s, MAXURL - n);
+	for (i = 7; wrpu[i] && wrpu[i] != '/'; ++i)
+		;
+	if (!wrpu[i])
+		scopy(wrpu + i, "/", MAXURL - i);
+	scopy(base, wrpu, MAXURL);
+
+	pg_nbit.val = boxval;
+	if (!strnieq(wrpu, "http://", 7)) {
+		scopy(boxval, wrpu, MAXVAL);
+		return;
+	}
+	for (n = 0, i = 7; wrpu[i] && wrpu[i] != '/' && n < MAXVAL - 10; ++i)
+		boxval[n++] = wrpu[i];
+	boxval[n] = 0;
+	for (i = 0; i < n && boxval[i] != ':'; ++i)
+		;
+	if (i == n)
+		scopy(boxval + n, ":80", MAXVAL - n);
+	for (i = 7; wrpu[i] && wrpu[i] != '/'; ++i)
+		;
+	if (wrpu[i] && wrpu[i + 1])	/* more than the / after the host */
+		scopy(boxval + pg_len(boxval), wrpu + i, MAXVAL - pg_len(boxval));
+}
+
+/* WRP's start page, asked for as the next ones: its C menu (WRP shows it
+ * for GIF), and no Up and Dn (slices) */
+static void gowrp()
+{
+	int i;
+
+	scopy(u, wrpu, MAXURL);
+	for (i = 7; u[i] && u[i] != '/'; ++i)
+		;
+	if (!pg_allset && u[i] == '/' && !u[i + 1] && i < MAXURL - 50) {
+		if (pg_wrpcol)
+			sprintf(u + i + 1, "?m=ismap&t=gif&sl=1");
+		else
+			sprintf(u + i + 1, "?m=ismap&t=gif&c=%d&sl=1", pg_ncol);
+	}
+	go(u, (char *)0);
+}
+
+/* Return in the box: WRP is at the address in its field. With no port,
+ * it is WRP's default one. */
+static void boxgo()
+{
+	int i, n;
+
+	for (i = 0; boxval[i] == ' '; ++i)
+		;
+	for (n = 0; boxval[i] > ' ' && n < MAXVAL - 1; ++i)
+		q[n++] = boxval[i];
+	q[n] = 0;
+	if (n == 0)
+		return;
+	for (i = strnieq(q, "http://", 7) ? 7 : 0; q[i] && q[i] != ':' &&
+		q[i] != '/'; ++i)
+		;
+	if (q[i] != ':') {		/* host, or host/... */
+		scopy(u, q + i, MAXURL);
+		scopy(q + i, WRPPORT, 10);
+		scopy(q + pg_len(q), u, MAXURL - pg_len(q));
+	}
+	scopy(u, wrpu, MAXURL);
+	setwrp(q);
+	if (!pg_same(u, wrpu))
+		newwrp = 1;
+	gowrp();
+}
+
+/* The box's field has another text. An address that Archaic still tries
+ * is not the one the user wants: the load ends. */
+static void boxnew()
+{
+	pg_boxfield();
+	if (loading) {
+		stop = 1;
+		say("Stopping");
+	}
+}
+
+/* a key while the window has no page: it is for the box */
+static void boxkey(k)
+int k;
+{
+	if (k == '\r' || k == '\n')
+		boxgo();
+	else if (edit(&pg_nbit, k))
+		boxnew();
 }
 
 static void key(k)
 int k;
 {
 	Item *it;
-	int n;
 
 	if (k == 'Q' - 64) {			/* Ctrl-Q */
 		quit = stop = 1;
 		return;
 	}
-	if (popup >= 0) {
-		closepop();
+	if (pg_popup >= 0) {
+		pg_closepop();
 		return;
 	}
 	if (k == 033) {
 #ifdef LIVE
-		if (inlive && (inlive == 2 || focus < 0)) {
-			liveoff = stop = 1;	/* until the next page, or the button */
+		if (inlive && (inlive == 2 || pg_focus < 0)) {
+			pg_loff = stop = 1;	/* until the next page, or the button */
 			say("Live updates are off for this page");
-			liveshow();
+			pg_liveshow();
 		} else
 #endif
 		if (loading) {
@@ -2794,18 +910,20 @@ int k;
 			setfocus(-1);
 		return;
 	}
-	if (k == '\t' && direct && focus >= 0) {
+	if (nitems == 0) {
+		boxkey(k);
+		return;
+	}
+	if (k == '\t' && pg_direct && pg_focus >= 0) {
 		setfocus(-1);		/* out of the address box: to the page */
 		return;
 	}
-	if (k == '\t' && !direct) {
+	if (k == '\t' && !pg_direct) {
 		nextfield();
 		return;
 	}
-	if (focus < 0) {
-		if ((k == '\r' || k == '\n') && nitems == 0)
-			go(lurl, (char *)0);	/* no page yet: try again */
-		else if (direct && pagekey(k))
+	if (pg_focus < 0) {
+		if (pg_direct && pagekey(k))
 			;
 		else if (k == ' ' || k == 'F' - 64)
 			scroll(pagestep());
@@ -2813,23 +931,11 @@ int k;
 			scroll(-pagestep());
 		return;
 	}
-	it = &items[focus];
-	n = len(it->val);
-	if (k == '\b' || k == 0177) {
-		if (n == 0)
-			return;
-		it->val[n - 1] = 0;
-	} else if (k == 'U' - 64)
-		it->val[0] = 0;
-	else if (k == '\r' || k == '\n') {
+	it = &items[pg_focus];
+	if (k == '\r' || k == '\n')
 		submit(it->form, -1);
-		return;
-	} else if (k >= ' ' && k < 0400 && n < MAXVAL - 1) {
-		it->val[n] = k;
-		it->val[n + 1] = 0;
-	} else
-		return;
-	drawone(focus);
+	else if (edit(it, k))
+		pg_drawone(pg_focus);
 }
 
 /* WRP's form on this page, or -1 */
@@ -2838,7 +944,7 @@ static int wrpform()
 	int f;
 
 	for (f = 0; f < nforms && f < MAXFORM; ++f)
-		if (wrpf[f])
+		if (pg_wrpf[f])
 			return f;
 	return -1;
 }
@@ -2871,12 +977,12 @@ Item *it;
 	char *v = opts[it->opt + it->sel].val;
 	int i;
 
-	ncol = atoin(v);
-	if (ncol < 2 || ncol > 256)
-		ncol = ncol < 2 ? 2 : 256;
-	for (i = 0; v && v[i] && i < (int)sizeof(cval) - 1; ++i)
-		cval[i] = v[i];
-	cval[i] = 0;
+	pg_ncol = pg_atoin(v);
+	if (pg_ncol < 2 || pg_ncol > 256)
+		pg_ncol = pg_ncol < 2 ? 2 : 256;
+	for (i = 0; v && v[i] && i < (int)sizeof(pg_cval) - 1; ++i)
+		pg_cval[i] = v[i];
+	pg_cval[i] = 0;
 	newsums();
 	submit(it->form, stbutton(it->form));
 }
@@ -2915,7 +1021,7 @@ long y;
 
 	if (c != 'd' && mqm >= 0)
 		mq[mqm] = 0;		/* only the pointer's last place counts */
-	n = len(mq);
+	n = pg_len(mq);
 	/* an event is 19 characters at most. A press and a move leave room
 	 * for the release after them. */
 	if (n > (int)sizeof mq - (c == 'u' ? 20 : 40))
@@ -2937,7 +1043,7 @@ int x, y;
 {
 	int dx = x - mx0, dy = y - my0;
 
-	if (tall < 0) {
+	if (pg_tall < 0) {
 		mst = 0;
 		return;
 	}
@@ -2958,7 +1064,7 @@ int x, y;
 	Item *it;
 	int dx = x - mx0, dy = y - my0;
 
-	if (tall < 0)
+	if (pg_tall < 0)
 		mst = 0;
 	if (mst == 1 && (dx <= -MSLOP || dx >= MSLOP || dy <= -MSLOP ||
 		dy >= MSLOP)) {
@@ -2967,9 +1073,9 @@ int x, y;
 	}
 	if (mst == 2)
 		mput('u', mpx + dx, mpy + dy);
-	else if (mst == 1 && !oldpic && (it = &items[tall])->href) {
+	else if (mst == 1 && !oldpic && (it = &items[pg_tall])->href) {
 		scopy(u, it->href, 1501);
-		sprintf(u + len(u), "?%d,%ld", mpx, mpy);
+		sprintf(u + pg_len(u), "?%d,%ld", mpx, mpy);
 		go(u, (char *)0);
 		pclick = 1;
 	}
@@ -2990,12 +1096,12 @@ static void mousereq()
 	mturn = 1;
 	f = wrpform();
 	i = 0;
-	if (tall >= 0 && f >= 0) {
-		url_join(base, items[tall].text, mu);
+	if (pg_tall >= 0 && f >= 0) {
+		url_join(base, items[pg_tall].text, mu);
 		for (i = 0; mu[i] && mu[i] != '?'; ++i)
 			;
 		c = mu[i] ? '&' : '?';
-		i = len(mu);
+		i = pg_len(mu);
 	}
 	if (i <= 0 || i > MAXURL - (int)sizeof mq - 4) {	/* no picture to send them for */
 		mst = mqnow = 0;
@@ -3004,7 +1110,7 @@ static void mousereq()
 		return;
 	}
 	sprintf(mu + i, "%cm=%s", c, mq);
-	if (verbose)
+	if (pg_verbose)
 		fprintf(stderr, "archaic: mouse: %s\n", mq);
 	mqnow = 0;
 	mq[0] = 0;
@@ -3035,13 +1141,13 @@ static void mousereq()
 		if (m >= 6 && strnieq(p, "focus ", 6)) {
 			c = p[m];
 			p[m] = 0;
-			nf = fkind(p + 6);
+			nf = pg_fkind(p + 6);
 			p[m] = c;
 		} else if (m == 8 && strnieq(p, "page new", 8))
 			newp = 1;
 	}
 	if (nf >= 0)
-		pfoc = nf;
+		pg_pfoc = nf;
 	livenew = 0;			/* the user did something */
 	if (newp)
 		submit(f, stbutton(f));
@@ -3054,49 +1160,56 @@ int x, y, b;
 	Item *it;
 	int i, j, old;
 
-	if (popup >= 0) {
-		i = popup;
+	if (pg_popup >= 0) {
+		i = pg_popup;
 		it = &items[i];
 		old = it->sel;
-		if (x >= px && x < px + pw && y > py && y < py + ph - 1) {
-			j = (y - py - 1) / prow;
+		if (x >= pg_px && x < pg_px + pg_pw && y > pg_py && y < pg_py + pg_ph - 1) {
+			j = (y - pg_py - 1) / pg_prow;
 			if (j >= 0 && j < it->nopt && !opts[it->opt + j].dis)
 				it->sel = j;
 		}
-		closepop();
-		drawone(i);
-		if (it->sel != old && !allset && iscmenu(it))
+		pg_closepop();
+		pg_drawone(i);
+		if (it->sel != old && !pg_allset && pg_iscmenu(it))
 			newcol(it);
-		else if (it->sel != old && !allset && isdmenu(it))
+		else if (it->sel != old && !pg_allset && pg_isdmenu(it))
 			submit(it->form, stbutton(it->form));
 		return;
 	}
-	if (y >= viewh)
+	if (y >= pg_viewh)
 		return;
-	if (bar && x >= vieww) {
+	if (nitems == 0) {
+		if (pg_nbox && onclear(&pg_nbit, x, y)) {
+			boxval[0] = 0;
+			boxnew();
+		}
+		return;
+	}
+	if (pg_bar && x >= pg_vieww) {
 		barpress(x, y);
 		return;
 	}
 	if (b == 3) {
-		scroll(y < viewh / 2 ? -pagestep() : pagestep());
+		scroll(y < pg_viewh / 2 ? -pagestep() : pagestep());
 		return;
 	}
-	i = hit(x, y + top);
+	i = hit(x, y + pg_top);
 	if (i < 0) {
-		if (focus >= 0)
+		if (pg_focus >= 0)
 			setfocus(-1);
 		return;
 	}
 	it = &items[i];
 	switch (it->type) {
 	case I_FIELD:
-		if (isurl(it) && it->val[0] && x >= it->x + it->w - 2 - PAD - XW)
-			it->val[0] = 0;		/* its clear button */
+		if (onclear(it, x, y))
+			it->val[0] = 0;
 		setfocus(i);
 		break;
 	case I_BUTTON:
 #ifdef LIVE
-		if (i == livebtn) {
+		if (i == pg_lbtn) {
 			livetoggle();
 			break;
 		}
@@ -3106,7 +1219,7 @@ int x, y, b;
 		break;
 	case I_SELECT:
 		if (it->nopt > 0)
-			openpop(i);
+			pg_openpop(i);
 		break;
 	case I_IMAGE:
 		if (!it->href)
@@ -3116,20 +1229,20 @@ int x, y, b;
 				break;	/* WRP's next page comes: this map goes */
 #ifdef DRAG
 			/* a click, or a drag: when the button goes up (mup) */
-			if (i == tall && b == 1 && mcan && livecan()) {
+			if (i == pg_tall && b == 1 && pg_mcan && pg_livecan()) {
 				mst = 1;
 				mx0 = x;
 				my0 = y;
 				mpx = x - it->x;
-				mpy = y + top - it->y + oy;
+				mpy = y + pg_top - it->y + pg_oy;
 				break;
 			}
 #endif
 			/* no %.1500s: DEC C on VMS 5.5 prints nothing for
 			 * a precision of 1023 or more */
 			scopy(u, it->href, 1501);
-			sprintf(u + len(u), "?%d,%ld", x - it->x,
-				y + top - it->y + (i == tall ? oy : 0L));
+			sprintf(u + pg_len(u), "?%d,%ld", x - it->x,
+				y + pg_top - it->y + (i == pg_tall ? pg_oy : 0L));
 			go(u, (char *)0);
 			pclick = 1;
 		} else
@@ -3150,7 +1263,7 @@ Event *e;
 		key(e->key);
 		break;
 	case E_DOWN:
-		if (bpart)		/* its E_UP did not come */
+		if (pg_bpart)		/* its E_UP did not come */
 			barup(bpy);
 #ifdef DRAG
 		if (mst == 2)		/* the same: the drag ends where it was */
@@ -3160,7 +1273,7 @@ Event *e;
 		click(e->x, e->y, e->key);
 		break;
 	case E_UP:
-		if (bpart)
+		if (pg_bpart)
 			barup(e->y);
 #ifdef DRAG
 		if (mst)
@@ -3170,7 +1283,7 @@ Event *e;
 	case E_MOVE:
 		bpx = e->x;
 		bpy = e->y;
-		if (bpart == B_DRAG)
+		if (pg_bpart == B_DRAG)
 			drag(e->y);
 #ifdef DRAG
 		if (mst)
@@ -3178,31 +1291,31 @@ Event *e;
 #endif
 		break;
 	case E_EXPOSE:
-		redraw(e->x, e->y, e->w, e->h);
+		pg_redraw(e->x, e->y, e->w, e->h);
 		break;
 	case E_SIZE:
-		if (e->w == winw && e->h == winh)
+		if (e->w == pg_winw && e->h == pg_winh)
 			break;
 #ifdef LIVE
 		if (inlive)		/* the slices may be others now */
 			stop = 1;
 #endif
-		if (e->w != winw) {	/* WRP's picture again: see rewide */
+		if (e->w != pg_winw) {	/* WRP's picture again: see rewide */
 			resz = 1;
 			rest = g_ms();
 		}
-		winw = e->w;
-		winh = e->h;
-		vieww = bar ? winw - SBW : winw;
-		viewh = winh - fh - 3;
-		popup = -1;
-		layout();
+		pg_winw = e->w;
+		pg_winh = e->h;
+		pg_vieww = pg_bar ? pg_winw - SBW : pg_winw;
+		pg_viewh = pg_winh - pg_fh - 3;
+		pg_popup = -1;
+		pg_layout();
 		tallfix();
-		if (top > maxtop())
-			top = maxtop();
-		if (top < 0)
-			top = 0;
-		redraw(0, 0, winw, winh);
+		if (pg_top > pg_maxtop())
+			pg_top = pg_maxtop();
+		if (pg_top < 0)
+			pg_top = 0;
+		pg_redraw(0, 0, pg_winw, pg_winh);
 		break;
 	case E_SCROLL:
 		if (e->key == S_PAGE)
@@ -3210,7 +1323,7 @@ Event *e;
 		else if (e->key == S_STEP)
 			scroll(e->y * stepsize());
 		else if (e->key == S_TO)
-			scrollto(e->y == (int)(~(unsigned)0 >> 1) ? maxpos() :
+			scrollto(e->y == (int)(~(unsigned)0 >> 1) ? pg_maxpos() :
 				(long)e->y);	/* the largest: the end */
 		else
 			scroll(e->y);
@@ -3236,20 +1349,20 @@ int ui_poll()
 	static Event e;
 	long t;
 
-	spin();
-	if (phase == H_WAIT && what[0]) {	/* WRP makes the page */
-		t = now() - tphase;
-		if (t != tshown) {
-			tshown = t;
-			sprintf(msg, "%.50s: waiting for %.60s, %ld s", what,
+	pg_spin();
+	if (pg_phase == H_WAIT && pg_what[0]) {	/* WRP makes the page */
+		t = now() - pg_tphase;
+		if (t != pg_tshown) {
+			pg_tshown = t;
+			sprintf(pg_msg, "%.50s: waiting for %.60s, %ld s", pg_what,
 				http_host, t);
-			say(msg);
+			say(pg_msg);
 		}
 	}
 #ifdef LIVE
-	livetick();
+	pg_livetick();
 #endif
-	if (!headless)
+	if (!pg_headless)
 		while (!stop && g_event(&e, 0))
 			event(&e);
 #ifdef DRAG
@@ -3282,33 +1395,33 @@ static void rowsdraw()
 	long p;
 
 	rim = 0;
-	if (!im || headless)
+	if (!im || pg_headless)
 		return;
 	for (i = 0; i < nitems; ++i) {
 		it = &items[i];
-		if (it->type != I_IMAGE || it->img < 0 || &imgs[it->img] != im ||
-			i == tall)
+		if (it->type != I_IMAGE || it->img < 0 || &pg_imgs[it->img] != im ||
+			i == pg_tall)
 			continue;
-		a = it->y - top + y;
-		drawimage(i, a, a + n);
+		a = it->y - pg_top + y;
+		pg_drawimage(i, a, a + n);
 		rdrawn = 1;
-		if (popup >= 0 && a < py + ph && a + n > py)
-			drawpop();
+		if (pg_popup >= 0 && a < pg_py + pg_ph && a + n > pg_py)
+			pg_drawpop();
 	}
-	for (i = 0; tall >= 0 && i < NSLICE; ++i) {
-		if (im != &slices[i].im)
+	for (i = 0; pg_tall >= 0 && i < NSLICE; ++i) {
+		if (im != &pg_slices[i].im)
 			continue;
-		p = items[tall].y - top + slices[i].y0 - oy + y;
-		f = items[tall].y - top;	/* the frame's first row */
-		/* only rows in the frame go to the screen (drawtall), and
+		p = items[pg_tall].y - pg_top + pg_slices[i].y0 - pg_oy + y;
+		f = items[pg_tall].y - pg_top;	/* the frame's first row */
+		/* only rows in the frame go to the screen (pg_drawtall), and
 		 * count as drawn: the slice ahead below the frame is not
 		 * drawn (the frame ends M rows above the window's end) */
-		if (p < viewh && p + n > 0 && p < f + items[tall].h && p + n > f) {
+		if (p < pg_viewh && p + n > 0 && p < f + items[pg_tall].h && p + n > f) {
 			a = p < 0 ? 0 : (int)p;
-			drawtall(a, p + n < viewh ? (int)(p + n) : viewh);
+			pg_drawtall(a, p + n < pg_viewh ? (int)(p + n) : pg_viewh);
 			rdrawn = 1;
-			if (popup >= 0 && a < py + ph && p + n > py)
-				drawpop();
+			if (pg_popup >= 0 && a < pg_py + pg_ph && p + n > pg_py)
+				pg_drawpop();
 		}
 	}
 	g_flush();
@@ -3323,8 +1436,8 @@ int y, n;
 
 	http_pump();
 	YIELD;			/* the Mac: the other programs run too */
-	if (headless) {
-		progress();
+	if (pg_headless) {
+		pg_progress();
 		return;
 	}
 	if (rim && rim != im)
@@ -3345,7 +1458,7 @@ int y, n;
 	if (rlast >= 0 && t >= rlast && t - rlast < ROWMS)
 		return;
 	rlast = t;
-	progress();
+	pg_progress();
 	rowsdraw();
 }
 
@@ -3359,8 +1472,8 @@ Image *im;
 	if (rim == im)
 		rim = 0;
 #ifdef REMOTE
-	if (!headless && im >= &slices[0].im && im <= &slices[NSLICE - 1].im && im->w)
-		g_drop((int)((Slice *)im - slices));	/* im is its first member */
+	if (!pg_headless && im >= &pg_slices[0].im && im <= &pg_slices[NSLICE - 1].im && im->w)
+		g_drop((int)((Slice *)im - pg_slices));	/* im is its first member */
 #endif
 	im->bits = im->pal = 0;
 	im->w = im->h = 0;
@@ -3372,7 +1485,7 @@ static void freeimgs()
 	int i;
 
 	for (i = 0; i < nimgs; ++i)
-		imfree(&imgs[i]);
+		imfree(&pg_imgs[i]);
 	nimgs = 0;
 }
 
@@ -3380,7 +1493,7 @@ static void freeslices()
 {
 	Slice *s;
 
-	for (s = slices; s < slices + NSLICE; ++s) {
+	for (s = pg_slices; s < pg_slices + NSLICE; ++s) {
 		imfree(&s->im);
 		s->state = 0;
 #ifdef LIVE
@@ -3506,23 +1619,23 @@ int n;
 		if (m >= 6 && strnieq(p, "focus ", 6)) {
 			c = p[m];
 			p[m] = 0;
-			nf = fkind(p + 6);
+			nf = pg_fkind(p + 6);
 			p[m] = c;
 		} else if (m >= 6 && strnieq(p, "value ", 6) && kn == 0) {
 			p += 6;		/* the box's text: its end */
 			m -= 6;
-			if (m > (int)sizeof kecho - 1) {
-				p += m - ((int)sizeof kecho - 1);
-				m = (int)sizeof kecho - 1;
+			if (m > (int)sizeof pg_kecho - 1) {
+				p += m - ((int)sizeof pg_kecho - 1);
+				m = (int)sizeof pg_kecho - 1;
 			}
 			for (c = 0; c < m; ++c)
-				kecho[c] = p[c];
-			kecho[m] = 0;
+				pg_kecho[c] = p[c];
+			pg_kecho[m] = 0;
 		} else if (m == 8 && strnieq(p, "page new", 8))
 			newp = 1;
 	}
 	if (nf >= 0)
-		pfoc = nf;
+		pg_pfoc = nf;
 #ifdef LIVE
 	livenew = 0;			/* the user did something */
 #endif
@@ -3543,7 +1656,7 @@ static void sendkeys()
 	Item *it;
 	int f = wrpform(), i, n;
 
-	if (!direct || f < 0) {		/* not WRP's page now */
+	if (!pg_direct || f < 0) {		/* not WRP's page now */
 		kn = 0;
 		return;
 	}
@@ -3568,19 +1681,22 @@ static void sendkeys()
 
 static void nopage()
 {
-	scopy(nbwhy, stop ? "stopped" : http_err[0] ? http_err :
-		"can't connect", (int)sizeof nbwhy);
-	nbox = NB_FAIL;
-	sprintf(msg, "Unable to connect to WRP at %.60s: %.80s. Return: try again",
-		nbat, nbwhy);
-	say(msg);
+	scopy(pg_nbwhy, http_err[0] ? http_err : "can't connect",
+		(int)sizeof pg_nbwhy);
+	pg_nbox = stop ? NB_STOP : NB_FAIL;
+	if (stop)
+		sprintf(pg_msg, "Stopped. Return: connect to WRP");
+	else
+		sprintf(pg_msg, "Unable to connect to WRP at %.60s: %.80s. Return: try again",
+			pg_nbat, pg_nbwhy);
+	say(pg_msg);
 	if (!stop) {
 		fprintf(stderr, "archaic: unable to connect to WRP at %s: %s\n",
-			nbat, nbwhy);
+			pg_nbat, pg_nbwhy);
 		fprintf(stderr, "archaic: ensure WRP is up and running. To use another address: archaic HOST:PORT\n");
 		fflush(stderr);
 	}
-	redraw(0, 0, winw, viewh);
+	pg_redraw(0, 0, pg_winw, pg_viewh);
 }
 
 /* the kind to ask for in black and white (k 0) or colors (1): 1 the small
@@ -3593,7 +1709,7 @@ int k;
 {
 	Choice *c = &chs[k];
 
-	return c->trial && !headless && !ahead ? !c->small : c->small;
+	return c->trial && !pg_headless && !ahead ? !c->small : c->small;
 }
 
 /* http_accept: the picture types Archaic takes. One that it takes but
@@ -3672,12 +1788,12 @@ static void sendnote()
 	notenow = 0;
 	if (!wrptest || !http_note)
 		return;
-	scopy(w0, what, (int)sizeof w0);
-	what[0] = 0;
+	scopy(w0, pg_what, (int)sizeof w0);
+	pg_what[0] = 0;
 	url_join(wrpu, "archaic-test", nu);
 	http_open(nu, (char *)0);
 	http_close();
-	scopy(what, w0, (int)sizeof what);
+	scopy(pg_what, w0, (int)sizeof pg_what);
 }
 
 /* Kind i's time for 10 KB of the fast type, for the status line */
@@ -3785,7 +1901,7 @@ long ms, res;
 	else
 		win = lesstime(c, m, o, 110, 0, res);
 	c->trial = 0;
-	if (verbose) {
+	if (pg_verbose) {
 		fprintf(stderr, "archaic: pictures in %s: fast %ld ms for %ld KB, small %ld ms for %ld KB\n",
 			kind[k], c->t[0], (c->r[0] + 512) / 1024, c->t[1],
 			(c->r[1] + 512) / 1024);
@@ -3850,11 +1966,11 @@ static char *pagetype()
 	static char t[12];
 	int i, k = 0;
 
-	for (i = 0; tall >= 0 && !k && i < NSLICE; ++i)
-		if (slices[i].state == 2)
-			k = slices[i].im.kind;
+	for (i = 0; pg_tall >= 0 && !k && i < NSLICE; ++i)
+		if (pg_slices[i].state == 2)
+			k = pg_slices[i].im.kind;
 	for (i = 0; !k && i < nimgs; ++i)
-		k = imgs[i].kind;
+		k = pg_imgs[i].kind;
 	t[0] = 0;
 	if (ptname(k)[0])
 		sprintf(t, ", %s", ptname(k));
@@ -3886,8 +2002,8 @@ int kind;
 		else
 			sprintf(sp, ", %ld bytes/s", v);
 	}
-	sprintf(msg, "Picture part %ld of %ld: %s, %s in %s%s", k, m, ptname(kind),
-		bytes(len), tt, sp);
+	sprintf(pg_msg, "Picture part %ld of %ld: %s, %s in %s%s", k, m, ptname(kind),
+		pg_bytes(len), tt, sp);
 }
 
 /* picture k of the n on the page: item i */
@@ -3895,15 +2011,15 @@ static void loadimg(i, k, n)
 int i, k, n;
 {
 	Item *it = &items[i];
-	Image *im = &imgs[it->img];
+	Image *im = &pg_imgs[it->img];
 	long t0, res;
 	int r;
 
 	url_join(base, it->text, u);
 	if (n > 1)
-		sprintf(what, "Picture %d of %d", k, n);
+		sprintf(pg_what, "Picture %d of %d", k, n);
 	else
-		scopy(what, "Picture", (int)sizeof what);
+		scopy(pg_what, "Picture", (int)sizeof pg_what);
 	if (http_open(u, (char *)0) < 0) {
 		say(openerr());
 		return;
@@ -3911,8 +2027,8 @@ int i, k, n;
 	t0 = ptime(&res);
 	rdrawn = 0;
 	if (http_status != 200) {
-		sprintf(msg, "Picture: HTTP %d", http_status);
-		say(msg);
+		sprintf(pg_msg, "Picture: HTTP %d", http_status);
+		say(pg_msg);
 		http_close();
 		return;
 	}
@@ -3920,18 +2036,18 @@ int i, k, n;
 	r = pic_load(im);
 	picdone(im, r, t0);
 	if (r == 0)
-		progress();
+		pg_progress();
 	else if (!stop) {
-		sprintf(msg, "Picture: can't show %s", http_type[0] ? http_type : "it");
-		say(msg);
+		sprintf(pg_msg, "Picture: can't show %s", http_type[0] ? http_type : "it");
+		say(pg_msg);
 	}
 	lbytes += http_got;
 	http_close();
 	if (notenow)
 		sendnote();
 	if (im->w > 0 && (im->w != it->w || im->h != it->h)) {
-		layout();
-		redraw(0, 0, winw, winh);
+		pg_layout();
+		pg_redraw(0, 0, pg_winw, pg_winh);
 	}
 }
 
@@ -3946,12 +2062,12 @@ Image *im;
 {
 	int r;
 
-	rbar = http_len > 0;
-	progress();
-	if (rbar)
-		g_gauge(sright() - pbarw(), viewh + 3, pbarw(), fh - 2);
+	pg_rbar = http_len > 0;
+	pg_progress();
+	if (pg_rbar)
+		g_gauge(pg_sright() - pg_pbarw(), pg_viewh + 3, pg_pbarw(), pg_fh - 2);
 	r = g_slice(s, y0, im);
-	rbar = 0;
+	pg_rbar = 0;
 	return r;
 }
 #endif
@@ -3964,8 +2080,8 @@ long k, *a, *b;
 	*b = *a + ssize;
 	if (*a < 0)
 		*a = 0;
-	if (*b > items[tall].ih)
-		*b = items[tall].ih;
+	if (*b > items[pg_tall].ih)
+		*b = items[pg_tall].ih;
 	return *b > *a;
 }
 
@@ -3983,8 +2099,8 @@ long k;
 {
 	long a, b;
 
-	return slices[i].state == 2 && srows(k, &a, &b) &&
-		slices[i].y0 == a && slices[i].y0 + slices[i].im.h == b;
+	return pg_slices[i].state == 2 && srows(k, &a, &b) &&
+		pg_slices[i].y0 == a && pg_slices[i].y0 + pg_slices[i].im.h == b;
 }
 
 /* 1 if a slice that the frame shows is not here */
@@ -3993,10 +2109,10 @@ static int sneed()
 	long a, b, k, k1;
 	int j;
 
-	if (tall < 0 || ssize <= 0)
+	if (pg_tall < 0 || ssize <= 0)
 		return 0;
-	k1 = sk(oy + items[tall].h - 1);
-	for (k = sk(oy); k <= k1; ++k) {
+	k1 = sk(pg_oy + items[pg_tall].h - 1);
+	for (k = sk(pg_oy); k <= k1; ++k) {
 		if (!srows(k, &a, &b))
 			continue;
 		for (j = 0; j < NSLICE && !sis(j, k); ++j)
@@ -4011,13 +2127,13 @@ static int sneed()
 static long sdist(i)
 int i;
 {
-	Slice *s = &slices[i];
-	long e = oy + items[tall].h;
+	Slice *s = &pg_slices[i];
+	long e = pg_oy + items[pg_tall].h;
 
 	if (s->y0 >= e)
 		return s->y0 - e + 1;
-	if (s->y0 + s->im.h <= oy)
-		return oy - s->y0 - s->im.h + 1;
+	if (s->y0 + s->im.h <= pg_oy)
+		return pg_oy - s->y0 - s->im.h + 1;
 	return 0;
 }
 
@@ -4026,15 +2142,15 @@ static void getslice(i, a, b)
 int i;
 long a, b;
 {
-	Slice *s = &slices[i];
-	int n, c, r, ok = 0, was = spinon, info = pinfo;
+	Slice *s = &pg_slices[i];
+	int n, c, r, ok = 0, was = pg_spinon, info = pg_pinfo;
 	long k, m, t0, res, ms = 0, blen = 0;
 #ifdef LIVE
 	long ver = 0, wb = 0;
 #endif
 
 	if (!quiet)
-		spinto(1);
+		pg_spinto(1);
 	imfree(&s->im);
 	s->im.depth = idepth;
 	s->y0 = a;
@@ -4043,15 +2159,15 @@ long a, b;
 	s->ver = 0;
 #endif
 	k = sk(a) - sk(0L) + 1;
-	m = sk(items[tall].ih - 1) - sk(0L) + 1;
-	sprintf(what, quiet ? "Picture part %ld of %ld (ahead)" :
+	m = sk(items[pg_tall].ih - 1) - sk(0L) + 1;
+	sprintf(pg_what, quiet ? "Picture part %ld of %ld (ahead)" :
 		"Picture part %ld of %ld", k, m);
-	url_join(base, items[tall].text, surl);
+	url_join(base, items[pg_tall].text, surl);
 	for (n = 0; surl[n] && surl[n] != '?'; ++n)
 		;
 	c = surl[n] ? '&' : '?';
-	n = len(surl);
-	scopy(ssave, sline, (int)sizeof ssave);
+	n = pg_len(surl);
+	scopy(ssave, pg_sline, (int)sizeof ssave);
 	loading = 1;
 	ahead = quiet;		/* a slice ahead: the kind on trial (askkind) */
 	setaccept();
@@ -4073,7 +2189,7 @@ long a, b;
 #endif
 			if (http_status == 200) {
 #ifdef REMOTE
-				if (!headless)
+				if (!pg_headless)
 					r = rslice(i, a, &s->im);
 				else
 #endif
@@ -4083,12 +2199,12 @@ long a, b;
 				blen = http_len;
 			}
 			if (http_status != 200) {
-				sprintf(msg, "Picture: HTTP %d", http_status);
-				say(msg);
+				sprintf(pg_msg, "Picture: HTTP %d", http_status);
+				say(pg_msg);
 			} else if (r == -2) {		/* REMOTE: see g_slice */
-				sprintf(msg, "Picture: this display takes only ABM, not %.40s. Use a newer WRP",
+				sprintf(pg_msg, "Picture: this display takes only ABM, not %.40s. Use a newer WRP",
 					http_type);
-				say(msg);
+				say(pg_msg);
 			} else if (r == -3)
 				say("Picture: the terminal has no memory for it. Make the window smaller");
 			else if (r < 0) {
@@ -4099,7 +2215,7 @@ long a, b;
 			else {
 				ok = 1;
 				lbytes += http_got;
-				progress();	/* all of it */
+				pg_progress();	/* all of it */
 			}
 			http_close();
 #ifdef LIVE
@@ -4117,7 +2233,7 @@ long a, b;
 #endif
 	loading = ahead = 0;
 	setaccept();
-	spinto(was);
+	pg_spinto(was);
 	if (ok && !stop) {
 		s->state = 2;
 #ifdef LIVE
@@ -4125,8 +2241,8 @@ long a, b;
 #endif
 		if (info) {		/* this slice's type, size and speed */
 			sliceline(k, m, s->im.kind, blen, ms);
-			say(msg);
-			pinfo = 1;
+			say(pg_msg);
+			pg_pinfo = 1;
 		} else
 			say(ssave);
 		return;
@@ -4149,16 +2265,16 @@ int nb;
 	long a, b, k0, k1;
 	int i, j, k, m, n, v, best;
 
-	if (tall < 0 || ssize <= 0 || sstop)
+	if (pg_tall < 0 || ssize <= 0 || sstop)
 		return 0;
-	k0 = sk(oy);
-	k1 = sk(oy + items[tall].h - 1);
+	k0 = sk(pg_oy);
+	k1 = sk(pg_oy + items[pg_tall].h - 1);
 	want[0] = k0;
 	for (n = 1; k0 + n <= k1 && n < NSLICE - 2; ++n)
 		want[n] = k0 + n;
 	v = n;			/* want[0] up to want[v - 1] are in the frame */
 	if (nb) {		/* a frame's height ahead: 1 slice, if they are as high */
-		m = (int)((items[tall].h + ssize - 1) / ssize);
+		m = (int)((items[pg_tall].h + ssize - 1) / ssize);
 		for (j = 1; j <= m && n < NSLICE - 1; ++j)
 			want[n++] = sdir > 0 ? k1 + j : k0 - j;
 		want[n++] = sdir > 0 ? k0 - 1 : k1 + 1;
@@ -4173,7 +2289,7 @@ int nb;
 		/* a slot: an empty one, else the farthest one not wanted */
 		best = -1;
 		for (j = 0; j < NSLICE; ++j) {
-			if (!slices[j].state) {
+			if (!pg_slices[j].state) {
 				best = j;
 				break;
 			}
@@ -4200,10 +2316,10 @@ static char *wrpurl()
 
 	for (i = 0; i < nitems; ++i) {
 		it = &items[i];
-		if (isurl(it) && it->val)
+		if (pg_isurl(it) && it->val)
 			return it->val;
 	}
-	return empty;
+	return pg_empty;
 }
 
 /* WRP's ISMAP picture on a page with WRP's form. It is the tall picture
@@ -4213,7 +2329,7 @@ static void findtall()
 	Item *it;
 	int f, i;
 
-	tall = -1;
+	pg_tall = -1;
 	f = wrpform();
 	if (f < 0)
 		return;
@@ -4221,7 +2337,7 @@ static void findtall()
 		it = &items[i];
 		if (it->type == I_IMAGE && it->ismap && it->href && it->iw > 0 &&
 			it->ih > 0) {
-			tall = i;
+			pg_tall = i;
 			return;
 		}
 	}
@@ -4237,7 +2353,7 @@ static int picw()
 		it = &items[i];
 		if (it->type == I_IMAGE && it->ismap && it->href)
 			return it->iw > 0 ? it->iw :
-				it->img >= 0 ? imgs[it->img].w : 0;
+				it->img >= 0 ? pg_imgs[it->img].w : 0;
 	}
 	return 0;
 }
@@ -4257,7 +2373,7 @@ static int rewide()
 	pw = picw();
 	if (f < 0 || pw <= 0)
 		return 0;
-	picsize(&w, &h);
+	pg_picsize(&w, &h);
 	if (w >= pw - 1 && w <= pw + 1)
 		return 0;	/* as wide (WRP's zoom may round it) */
 	submit(f, stbutton(f));
@@ -4265,37 +2381,37 @@ static int rewide()
 	return 1;
 }
 
-/* Keys went to the page, and then none for rsec seconds (-r): WRP's
+/* Keys went to the page, and then none for pg_rsec seconds (-r): WRP's
  * picture again (St), so that it shows the typed text and what the page
  * did with it (a list of suggestions). Not in a password box, and not
  * where the display has no clock (the 3B1, Idris: the slow ones). load()
- * sets rsec to 0 when such a picture took longer than rsec. Meanwhile
+ * sets pg_rsec to 0 when such a picture took longer than pg_rsec. Meanwhile
  * the wait bar's blocks go out, a block a second. 1 if it asked for it. */
 static int refresh()
 {
 	long t = g_ms();
 	int f = wrpform(), n;
 
-	if (f < 0 || !refreshon(t)) {
-		rdue = 0;
-		if (kwait >= 0) {	/* no new picture: no wait bar */
-			kwait = -1;
-			drawstatus();
+	if (f < 0 || !pg_refreshon(t)) {
+		pg_rdue = 0;
+		if (pg_kwait >= 0) {	/* no new picture: no wait bar */
+			pg_kwait = -1;
+			pg_drawstatus();
 			g_flush();
 		}
 		return 0;
 	}
 	if (kn > 0 || kbusy || pending)
 		return 0;
-	n = waitleft(t);
-	if (kwait >= 0 && n != kwait) {	/* a block goes out */
-		kwait = n;
-		drawwait(0);
+	n = pg_waitleft(t);
+	if (pg_kwait >= 0 && n != pg_kwait) {	/* a block goes out */
+		pg_kwait = n;
+		pg_drawwait(0);
 		g_flush();
 	}
 	if (n > 0)
 		return 0;
-	rdue = 0;
+	pg_rdue = 0;
 	submit(f, stbutton(f));
 	prefr = 1;
 	return 1;
@@ -4343,10 +2459,10 @@ static int refresh()
 static void livequit(why)
 char *why;
 {
-	liveoff = 1;
-	if (verbose)
+	pg_loff = 1;
+	if (pg_verbose)
 		fprintf(stderr, "archaic: live: off for this page: %s\n", why);
-	liveshow();
+	pg_liveshow();
 }
 
 /* A rectangle of an update, w x h pixels at x, page row y, its rows in
@@ -4356,15 +2472,15 @@ static void liverect(x, y, w, h)
 int x, w, h;
 long y;
 {
-	Item *it = &items[tall];
+	Item *it = &items[pg_tall];
 	Slice *s;
 	register unsigned char *p, *q;
 	register int j;
-	int i, bpl, col, dw, sy, fy = it->y - top;
+	int i, bpl, col, dw, sy, fy = it->y - pg_top;
 	long r, r0, r1, lo, hi;
 
 	for (i = 0; i < NSLICE; ++i) {
-		s = &slices[i];
+		s = &pg_slices[i];
 		if (s->state != 2 || !s->im.bits)
 			continue;
 		bpl = s->im.depth == 8 ? w : (w + 7) / 8;
@@ -4382,16 +2498,16 @@ long y;
 			while (--j);
 		}
 		/* the rows of them that the frame shows */
-		lo = oy + (fy < 0 ? -fy : 0);
-		hi = oy + (fy + it->h > viewh ? viewh - fy : it->h);
+		lo = pg_oy + (fy < 0 ? -fy : 0);
+		hi = pg_oy + (fy + it->h > pg_viewh ? pg_viewh - fy : it->h);
 		if (r0 < lo)
 			r0 = lo;
 		if (r1 > hi)
 			r1 = hi;
-		dw = it->x + x + w > vieww ? vieww - it->x - x : w;
+		dw = it->x + x + w > pg_vieww ? pg_vieww - it->x - x : w;
 		if (r0 >= r1 || dw <= 0)
 			continue;
-		sy = fy + (int)(r0 - oy);
+		sy = fy + (int)(r0 - pg_oy);
 		/* from the rectangle's own rows, which are bpl bytes each:
 		 * a display may read a whole row of the bpl it gets, and
 		 * the slice's rows are longer than the rectangle's */
@@ -4401,9 +2517,9 @@ long y;
 		else if (s->im.pal)
 			g_pix(it->x + x, sy, dw, (int)(r1 - r0), p, bpl,
 				s->im.pal);
-		if (popup >= 0 && sy < py + ph && sy + (int)(r1 - r0) > py &&
-			it->x + x < px + pw && it->x + x + dw > px)
-			drawpop();	/* the open list is above the page */
+		if (pg_popup >= 0 && sy < pg_py + pg_ph && sy + (int)(r1 - r0) > pg_py &&
+			it->x + x < pg_px + pg_pw && it->x + x + dw > pg_px)
+			pg_drawpop();	/* the open list is above the page */
 	}
 }
 
@@ -4421,14 +2537,14 @@ static int livework()
 	int dep = 0;
 	char *why = "a bad answer";
 
-	if (!liveopt || liveoff || headless || tall < 0 || ssize <= 0 || sstop)
+	if (!pg_lopt || pg_loff || pg_headless || pg_tall < 0 || ssize <= 0 || sstop)
 		return 0;
 	/* what the user did meanwhile goes first: the main loop again */
 #ifdef DRAG
 	/* not the pointer's moves in a drag: they wait for this question's
 	 * answer */
 	for (i = 0; !stop && g_event(&e, 0);) {
-		if (e.type != E_MOVE || mst != 2 || bpart)
+		if (e.type != E_MOVE || mst != 2 || pg_bpart)
 			++i;
 		event(&e);
 	}
@@ -4436,14 +2552,14 @@ static int livework()
 	for (i = 0; !stop && g_event(&e, 0); ++i)
 		event(&e);
 #endif
-	if (i || stop || quit || pending || kn > 0 || bpart || resz)
+	if (i || stop || quit || pending || kn > 0 || pg_bpart || resz)
 		return 1;
 #ifdef DRAG
 	if (mq[0] && (mqnow || !mturn))
 		return 1;		/* the mouse for the page goes first */
 #endif
-	k0 = sk(oy);
-	k1 = sk(oy + items[tall].h - 1);
+	k0 = sk(pg_oy);
+	k1 = sk(pg_oy + items[pg_tall].h - 1);
 	for (k = k0; k <= k1; ++k) {
 		if (!srows(k, &a1, &b1))
 			continue;
@@ -4451,7 +2567,7 @@ static int livework()
 			;
 		if (j == NSLICE)
 			return 0;
-		s = &slices[j];
+		s = &pg_slices[j];
 		if (s->ver <= 0 || !s->im.bits || (s->im.depth == 8 && !s->im.pal))
 			return 0;		/* this WRP has none */
 		if (!got++) {
@@ -4472,11 +2588,11 @@ static int livework()
 		livequit("no memory");
 		return 0;
 	}
-	url_join(base, items[tall].text, lu);
+	url_join(base, items[pg_tall].text, lu);
 	for (i = 0; lu[i] && lu[i] != '?'; ++i)
 		;
 	c = lu[i] ? '&' : '?';
-	i = len(lu);
+	i = pg_len(lu);
 	if (i > MAXURL - 60) {
 		livequit("the picture's address is too long");
 		return 0;
@@ -4488,7 +2604,7 @@ static int livework()
 	mshort = mturn;
 	mturn = 0;
 	if (mshort)
-		sprintf(lu + len(lu), "&w=%d", MWAIT);
+		sprintf(lu + pg_len(lu), "&w=%d", MWAIT);
 #endif
 	ui_what("");			/* nothing on the status line */
 	lk0 = k0;
@@ -4520,7 +2636,7 @@ static int livework()
 				break;		/*  it comes again */
 			bpl = kind == '8' ? w : (w + 7) / 8;
 			if (x < 0 || w <= 0 || h <= 0 || y < a || y + h > b ||
-				x + w > items[tall].iw ||
+				x + w > items[pg_tall].iw ||
 				(kind == '1' ? dep == 8 || (x & 7) :
 				kind != '8' || dep != 8) ||
 				(long)bpl * h > LBUF) {
@@ -4544,16 +2660,16 @@ static int livework()
 		}
 		if (i == nr)			/* all of it is here */
 			for (j = 0; j < NSLICE; ++j)
-				if (slices[j].state == 2 && slices[j].y0 >= a &&
-					slices[j].y0 < b)
-					slices[j].ver = ver;
+				if (pg_slices[j].state == 2 && pg_slices[j].y0 >= a &&
+					pg_slices[j].y0 < b)
+					pg_slices[j].ver = ver;
 		g_flush();
 	}
 	http_close();
 	inlive = 0;
 	http_madd(http_wire());		/* for the status line: see http_rate */
 	ms = ptime(&res) - t0;
-	if (verbose && wh > 0)
+	if (pg_verbose && wh > 0)
 		fprintf(stderr, "archaic: live: rows %ld to %ld since %ld: %c, version %ld, %d of %d rectangles, %ld bytes, %ld ms%s\n",
 			a, b, since, wh, ver, wh == 'u' ? i : 0, nr, bytes, ms,
 			stop ? " (stopped)" : "");
@@ -4566,28 +2682,28 @@ static int livework()
 	switch (wh) {
 	case 'u':
 		if (ms > LSLOW) {
-			liveoff = 1;
+			pg_loff = 1;
 			say("Live updates are off for this page: the last one took too long");
-			liveshow();
+			pg_liveshow();
 		}
 		break;
 	case 'n':
 		break;
 	case 's':			/* the frame's slices again */
 		for (j = 0; j < NSLICE; ++j)
-			if (slices[j].state == 2 && slices[j].y0 >= a &&
-				slices[j].y0 < b) {
-				slices[j].state = slices[j].ver = 0;
+			if (pg_slices[j].state == 2 && pg_slices[j].y0 >= a &&
+				pg_slices[j].y0 < b) {
+				pg_slices[j].state = pg_slices[j].ver = 0;
 				++lvagain;	/* its bytes: the live updates' */
 			}
 		break;
 	case 'p':			/* WRP's picture again */
 		f = wrpform();
 		if (f < 0 || livenew >= LNEW) {
-			liveoff = 1;
+			pg_loff = 1;
 			if (f >= 0)
 				say("Live updates are off for this page: it changes again and again");
-			liveshow();
+			pg_liveshow();
 			break;
 		}
 		++livenew;
@@ -4622,8 +2738,8 @@ int n;
 {
 	int i, c, k, tag = 0;
 
-	scopy(msg, "WRP: ", (int)sizeof msg);
-	k = len(msg);
+	scopy(pg_msg, "WRP: ", (int)sizeof pg_msg);
+	k = pg_len(pg_msg);
 	for (i = 0; i < n && k < 130; ++i) {
 		c = p[i] & 0377;
 		if (c == '<')
@@ -4635,16 +2751,16 @@ int n;
 			if (k > 5)
 				break;
 		} else if (c == ' ' || c == '\t') {
-			if (k > 5 && msg[k - 1] != ' ')
-				msg[k++] = ' ';
+			if (k > 5 && pg_msg[k - 1] != ' ')
+				pg_msg[k++] = ' ';
 		} else if (c > ' ' && c < 0177)
-			msg[k++] = c;
+			pg_msg[k++] = c;
 	}
-	while (k > 5 && msg[k - 1] == ' ')
+	while (k > 5 && pg_msg[k - 1] == ' ')
 		--k;
-	msg[k] = 0;
+	pg_msg[k] = 0;
 	if (k == 5)
-		scopy(msg + 5, "an answer with no page", (int)sizeof msg - 5);
+		scopy(pg_msg + 5, "an answer with no page", (int)sizeof pg_msg - 5);
 }
 
 /* the window's title: the page's title. WRP's page is titled WRP and
@@ -4660,6 +2776,75 @@ static char *wintitle()
 	return *s ? s : "Archaic";
 }
 
+/* The file that keeps WRP's address (WRPFILE in archaic.h), or 0 if there
+ * is no place for it */
+static char *wrpfile()
+{
+	static char fn[300];
+#ifdef WRPHOME
+	char *h = getenv(WRPHOME);
+
+	if (!h || !*h || pg_len(h) > 270)
+		return 0;
+	sprintf(fn, "%s%s%s", h, h[pg_len(h) - 1] == '/' ? "" : "/", WRPFILE);
+#else
+#ifdef WRPPROG
+	int n;
+
+#ifdef _WIN32
+	if (!nt_self(fn, 270))
+		fn[0] = 0;
+#else
+	scopy(fn, prog, 270);
+#endif
+	for (n = pg_len(fn); n > 0 && fn[n - 1] != '/' && fn[n - 1] != '\\' &&
+		fn[n - 1] != ':'; --n)
+		;
+	scopy(fn + n, WRPFILE, 20);
+#else
+	scopy(fn, WRPFILE, (int)sizeof fn);
+#endif
+#endif
+	return fn;
+}
+
+/* the address in that file, or 0 */
+static char *keptwrp()
+{
+	FILE *f;
+	char *fn = wrpfile();
+	int c, n = 0;
+
+	if (!fn || (f = fopen(fn, "r")) == 0)
+		return 0;
+	while (n < MAXVAL - 1 && (c = getc(f)) != EOF && c > ' ')
+		q[n++] = c;
+	q[n] = 0;
+	fclose(f);
+	return n > 0 ? q : 0;
+}
+
+/* WRP answered at the address that the user typed: into the file with it,
+ * for the next start */
+static void keepwrp()
+{
+	FILE *f;
+	char *fn = wrpfile();
+	int n = pg_len(wrpu), bad;
+
+	newwrp = 0;
+	if (!fn)
+		return;
+	f = fopen(fn, "w");
+	if (f) {
+		bad = (int)fwrite(wrpu, 1, n, f) != n || putc('\n', f) == EOF;
+		if (fclose(f) == EOF)
+			bad = 1;
+	}
+	if (!f || bad)
+		fprintf(stderr, "archaic: can't write WRP's address to %s\n", fn);
+}
+
 static void load(url, post)
 char *url, *post;
 {
@@ -4669,7 +2854,7 @@ char *url, *post;
 	int i, n, c, k, nk, fromwrp = wrpform() >= 0, byclick = pclick;
 	int byresize = pwide, byrefr = prefr;
 	char *done = note;	/* the last status line, if not the usual one */
-	static char ksave[sizeof kecho];
+	static char ksave[sizeof pg_kecho];
 	long oldh, tr = g_ms(), t;
 #ifdef LIVE
 	int bylive = plive;	/* a live update asked for this picture */
@@ -4677,19 +2862,19 @@ char *url, *post;
 	plive = 0;
 #endif
 	pclick = pwide = prefr = 0;
-	rdue = 0;		/* the new picture has the keys typed so far */
+	pg_rdue = 0;		/* the new picture has the keys typed so far */
 	note = 0;
 	scopy(lurl, url, MAXURL);
-	scopy(nbat, url, 60);	/* until ui_note() has its host and port */
+	scopy(pg_nbat, url, 60);	/* until ui_note() has its host and port */
 	if (post)
 		scopy(lbody, post, MAXURL);
 	loading = 1;
 	oldpic = fromwrp;
-	spinto(1);
+	pg_spinto(1);
 	stop = 0;
 	t0 = now();
 	lbytes = 0;
-	scopy(what, "Page", (int)sizeof what);
+	scopy(pg_what, "Page", (int)sizeof pg_what);
 	if (http_open(lurl, post ? lbody : (char *)0) < 0) {
 		if (stop && pending)	/* the next load is waiting */
 			goto out;
@@ -4700,20 +2885,20 @@ char *url, *post;
 		goto out;
 	}
 	if (strnieq(http_type, "image/", 6) && fromwrp) {
-		sprintf(msg, "Not shown: a picture (%.60s)", http_type);
-		say(msg);		/* WRP's page stays */
+		sprintf(pg_msg, "Not shown: a picture (%.60s)", http_type);
+		say(pg_msg);		/* WRP's page stays */
 		http_close();
 		goto out;
 	} else if (strnieq(http_type, "image/", 6)) {
 		/* a picture alone: a page with just that picture */
 		http_close();
 		sprintf(page, "<TITLE>%.150s</TITLE><IMG SRC=\"", http_url);
-		scopy(page + len(page), http_url, 1501);	/* no %.1500s: */
-		scopy(page + len(page), "\">", 3);	/*  see I_IMAGE in click() */
-		n = len(page);
+		scopy(page + pg_len(page), http_url, 1501);	/* no %.1500s: */
+		scopy(page + pg_len(page), "\">", 3);	/*  see I_IMAGE in click() */
+		n = pg_len(page);
 	} else if (http_type[0] && !strnieq(http_type, "text/", 5)) {
-		sprintf(msg, "Not shown: %.60s (HTTP %d)", http_type, http_status);
-		say(msg);
+		sprintf(pg_msg, "Not shown: %.60s (HTTP %d)", http_type, http_status);
+		say(pg_msg);
 		http_close();
 		goto out;
 	} else {
@@ -4722,9 +2907,9 @@ char *url, *post;
 			if (n < MAXPAGE)
 				page[n++] = c;
 			if ((http_got & 255) == 0)
-				progress();
+				pg_progress();
 		}
-		progress();
+		pg_progress();
 		lbytes += http_got;
 		http_close();
 #ifdef LIVE
@@ -4741,7 +2926,7 @@ char *url, *post;
 		 * picture, WRP's new picture comes (St). */
 		if (fromwrp && !hasform(page, n)) {
 			errline(page, n);
-			say(msg);
+			say(pg_msg);
 			if (byclick && wrpform() >= 0) {
 				submit(wrpform(), stbutton(wrpform()));
 				note = "The picture was old: here is WRP's new one. Click again.";
@@ -4751,59 +2936,61 @@ char *url, *post;
 	}
 	/* the new page */
 	fname[0] = fval[0] = 0;
-	if (focus >= 0 && items[focus].name) {
-		scopy(fname, items[focus].name, (int)sizeof fname);
-		if (items[focus].val)
-			scopy(fval, items[focus].val, MAXVAL);
+	if (pg_focus >= 0 && items[pg_focus].name) {
+		scopy(fname, items[pg_focus].name, (int)sizeof fname);
+		if (items[pg_focus].val)
+			scopy(fval, items[pg_focus].val, MAXVAL);
 	}
-	oldh = tall >= 0 ? items[tall].ih : 0L;
+	oldh = pg_tall >= 0 ? items[pg_tall].ih : 0L;
 	scopy(base, http_url, MAXURL);
-	focus = popup = pressed = -1;
-	top = 0;
-	tall = -1;
+	pg_focus = pg_popup = pg_pressed = -1;
+	pg_top = 0;
+	pg_tall = -1;
 	freeimgs();
 	freeslices();
 #ifdef LIVE
-	liveoff = 0;		/* live updates: this page has them again */
+	pg_loff = 0;		/* live updates: this page has them again */
 	if (!bylive)
 		livenew = 0;	/* the user asked for it */
 	lvagain = bylive ? 2 : 0;	/* the frame's slices: their bytes too */
 #endif
-	nbox = 0;
+	pg_nbox = 0;
 	if (html_parse(page, n) < 0)
 		say("The page is too big: only its start is shown");
 	oldpic = 0;
 	for (i = 0; i < nitems; ++i)
 		if (items[i].type == I_IMAGE && nimgs < MAXIMG)
 			items[i].img = nimgs++;
-	scopy(ksave, kecho, (int)sizeof ksave);
-	wrpforms();
+	scopy(ksave, pg_kecho, (int)sizeof ksave);
+	pg_wrpforms();
+	if (newwrp && wrpform() >= 0)	/* WRP is where the user said */
+		keepwrp();
 	if (byrefr)		/* the same box: its text stays on the status line */
-		scopy(kecho, ksave, (int)sizeof kecho);
-	if (!headless)
+		scopy(pg_kecho, ksave, (int)sizeof pg_kecho);
+	if (!pg_headless)
 		g_title(wintitle());
 	findtall();
-	layout();
+	pg_layout();
 #ifdef REMOTE
 	/* the display keeps the picture, and gets it as slices: also a
 	 * picture that fits */
-	if (headless)
+	if (pg_headless)
 #endif
-	if (tall >= 0 && items[tall].ih <= items[tall].h
+	if (pg_tall >= 0 && items[pg_tall].ih <= items[pg_tall].h
 #ifdef LIVE
 		/* (not with a WRP that tells what changes on the page: that
 		 * goes by slices, so a picture that fits is one slice. See
 		 * livework) */
-		&& (headless || livebtn < 0)
+		&& (pg_headless || pg_lbtn < 0)
 #endif
 		) {
-		tall = -1;	/* it fits: an ordinary picture */
-		layout();
+		pg_tall = -1;	/* it fits: an ordinary picture */
+		pg_layout();
 	}
-	if (tall < 0 || !spage[0] || !strieq(spage, wrpurl()))
-		oy = 0;		/* a new page: its top. The same page: stay */
+	if (pg_tall < 0 || !spage[0] || !strieq(spage, wrpurl()))
+		pg_oy = 0;		/* a new page: its top. The same page: stay */
 	else if (byresize && oldh > 0)	/* in proportion: it is wider */
-		oy = lscale(oy, items[tall].ih, oldh);
+		pg_oy = lscale(pg_oy, items[pg_tall].ih, oldh);
 	/* for the next page. Not at its load: the user types in the address
 	 * box, and a page with just that address would look like this one,
 	 * and start at this one's place */
@@ -4813,21 +3000,21 @@ char *url, *post;
 	tallfix();
 	/* the field that had the keyboard keeps it. Not with keys straight
 	 * to the page (direct): after Go, the keys go to the new page */
-	for (i = 0; fname[0] && (!direct || byresize) && i < nitems; ++i) {
+	for (i = 0; fname[0] && (!pg_direct || byresize) && i < nitems; ++i) {
 		it = &items[i];
 		if (it->type == I_FIELD && it->name && strieq(it->name, fname)) {
-			focus = i;
+			pg_focus = i;
 			if (byresize && it->val)	/* keep what was typed */
 				scopy(it->val, fval, MAXVAL);
 			break;
 		}
 	}
-	redraw(0, 0, winw, winh);
+	pg_redraw(0, 0, pg_winw, pg_winh);
 	for (i = nk = 0; i < nitems; ++i)
-		if (items[i].type == I_IMAGE && items[i].img >= 0 && i != tall)
+		if (items[i].type == I_IMAGE && items[i].img >= 0 && i != pg_tall)
 			++nk;
 	for (i = k = 0; i < nitems && !stop; ++i)
-		if (items[i].type == I_IMAGE && items[i].img >= 0 && i != tall)
+		if (items[i].type == I_IMAGE && items[i].img >= 0 && i != pg_tall)
 			loadimg(i, ++k, nk);
 	while (!stop && slicework(0))	/* the frame of the tall picture */
 		;
@@ -4840,38 +3027,41 @@ char *url, *post;
 		goto out;
 	}
 #ifdef LIVE
-	if (byrefr && direct && !livecan())
+	if (byrefr && pg_direct && !pg_livecan())
 #else
-	if (byrefr && direct)
+	if (byrefr && pg_direct)
 #endif
 		showkeys();
 	else if (done)
 		say(done);
 	else {
-		sprintf(msg, "%ld s, %s%s  %.150s", now() - t0, bytes(lbytes),
+		sprintf(pg_msg, "%ld s, %s%s  %.150s", now() - t0, pg_bytes(lbytes),
 			pagetype(), base);
-		say(msg);
-		pinfo = 1;
+		say(pg_msg);
+		pg_pinfo = 1;
 	}
 	/* too slow to come while the user types: no more of them */
-	if (byrefr && tr >= 0 && (t = g_ms()) >= tr && t - tr > rsec * 1000L) {
-		sprintf(msg, "The picture took %ld s: no new pictures while you type",
+	if (byrefr && tr >= 0 && (t = g_ms()) >= tr && t - tr > pg_rsec * 1000L) {
+		sprintf(pg_msg, "The picture took %ld s: no new pictures while you type",
 			(t - tr + 500) / 1000);
-		say(msg);
-		rsec = 0;
+		say(pg_msg);
+		pg_rsec = 0;
 	}
 out:
-	if (nbox && nbox != NB_FAIL && !pending) {	/* WRP's answer: no page */
-		nbox = 0;
-		redraw(0, 0, winw, viewh);
+	if (nitems == 0 && pg_nbox && pg_nbox < NB_FAIL && !pending) {
+		/* an answer, but no page: the box asks for the address */
+		pg_nbox = stop ? NB_STOP : NB_FAIL;
+		scopy(pg_nbwhy, "the answer is not a page of WRP",
+			(int)sizeof pg_nbwhy);
+		pg_redraw(0, 0, pg_winw, pg_viewh);
 	}
 	loading = 0;
 	oldpic = 0;
-	spinto(0);
-	if (pressed >= 0) {
-		i = pressed;
-		pressed = -1;
-		drawone(i);
+	pg_spinto(0);
+	if (pg_pressed >= 0) {
+		i = pg_pressed;
+		pg_pressed = -1;
+		pg_drawone(i);
 	}
 }
 
@@ -4890,7 +3080,7 @@ static void dump()
 
 	printf("page %s\n", base);
 	printf("title \"%s\", %d items, %d forms; status: %s\n", title, nitems,
-		nforms, sline);
+		nforms, pg_sline);
 	for (i = 0; i < nforms; ++i)
 		printf("form %d: %s \"%s\"\n", i, forms[i].post ? "POST" : "GET",
 			forms[i].action);
@@ -4906,7 +3096,7 @@ static void dump()
 			printf(" =\"%s\"", it->val);
 		if (it->type == I_TEXT || it->type == I_BUTTON || it->type == I_IMAGE)
 			printf(" \"%s\"", it->text);
-		if (icon(it) || lpict(it))
+		if (pg_icon(it) || pg_lpict(it))
 			printf(" icon");
 		if (it->type == I_SELECT) {
 			printf(" sel %d:", it->sel);
@@ -4919,17 +3109,17 @@ static void dump()
 			printf(" href=%s", it->href);
 		if (it->ismap)
 			printf(" ismap");
-		if (i == tall) {	/* the slice at the top of the frame */
+		if (i == pg_tall) {	/* the slice at the top of the frame */
 			for (j = 0; j < NSLICE; ++j) {
-				s = &slices[j];
-				if (s->state == 2 && s->y0 <= oy && oy < s->y0 + s->im.h)
+				s = &pg_slices[j];
+				if (s->state == 2 && s->y0 <= pg_oy && pg_oy < s->y0 + s->im.h)
 					printf(" got %dx%d %s sum %08lx%s", s->im.w, s->im.h,
 						kn[s->im.kind < 5 ? s->im.kind : 5], pic_sum(&s->im),
 						s->im.depth == 8 ? " colors" : "");
 			}
-			printf(" tall %dx%ld at %ld", it->iw, it->ih, oy);
+			printf(" tall %dx%ld at %ld", it->iw, it->ih, pg_oy);
 		} else if (it->type == I_IMAGE && it->img >= 0) {
-			im = &imgs[it->img];
+			im = &pg_imgs[it->img];
 			printf(" got %dx%d %s sum %08lx%s", im->w, im->h,
 				kn[im->kind < 5 ? im->kind : 5], pic_sum(im),
 				im->depth == 8 ? " colors" : "");
@@ -4945,12 +3135,12 @@ static void writepbm()
 	int i;
 
 	for (i = 0; i < nimgs && !im; ++i)
-		if (imgs[i].bits)
-			im = &imgs[i];
+		if (pg_imgs[i].bits)
+			im = &pg_imgs[i];
 	for (i = 0; i < NSLICE && !im; ++i)	/* the tall picture's first slice */
-		if (slices[i].state == 2 && slices[i].y0 <= oy &&
-			oy < slices[i].y0 + slices[i].im.h)
-			im = &slices[i].im;
+		if (pg_slices[i].state == 2 && pg_slices[i].y0 <= pg_oy &&
+			pg_oy < pg_slices[i].y0 + pg_slices[i].im.h)
+			im = &pg_slices[i].im;
 	if (!im) {
 		fprintf(stderr, "archaic: no picture for %s\n", pbm);
 		return;
@@ -4969,8 +3159,8 @@ long n;
 		return "millions of colors";
 	if (n > 256)
 		return "thousands of colors";
-	sprintf(nb, "%ld colors", n);
-	return nb;
+	sprintf(pg_nb, "%ld colors", n);
+	return pg_nb;
 }
 
 /* The update (update.c), once a run: WRP's first page is here, and there
@@ -4980,9 +3170,9 @@ long n;
  * later, up to 3 times. Esc stops it for this run. */
 static void autoupd()
 {
-	int r, info = pinfo;
+	int r, info = pg_pinfo;
 
-	scopy(ssave, sline, (int)sizeof ssave);
+	scopy(ssave, pg_sline, (int)sizeof ssave);
 	loading = 1;
 	r = upd_run(wrpu, prog);
 	loading = 0;
@@ -4997,7 +3187,7 @@ static void autoupd()
 		say("Stopped");
 	else if (!pending) {
 		say(ssave);	/* the status line as it was */
-		pinfo = info;
+		pg_pinfo = info;
 	}
 }
 
@@ -5032,35 +3222,35 @@ static void pictest()
 	Choice *c;
 	long t0, res = 20, fast = 0;
 	long t[2], n[2];
-	int k, m, r = -1, w, h, win, was, alike = 0, one, notest = 0, info = pinfo;
+	int k, m, r = -1, w, h, win, was, alike = 0, one, notest = 0, info = pg_pinfo;
 
-	k = ncol > 2;
+	k = pg_ncol > 2;
 	if (k && idepth != 8) {		/* colors on a black and white display: GIFs */
 		ptest = 0;
 		return;
 	}
 	c = &chs[k];
 	was = c->small;
-	picsize(&w, &h);
+	pg_picsize(&w, &h);
 	h = h / 4 > 64 ? h / 4 : 64;	/* a quarter: see above */
 	h = (int)maxrows(w, (long)h);
-	if (cval[0])
-		sprintf(cs, "%.7s", cval);
-	else if (wrpcol)
+	if (pg_cval[0])
+		sprintf(cs, "%.7s", pg_cval);
+	else if (pg_wrpcol)
 		sprintf(cs, "WRP's");	/* no c: WRP's own colors */
 	else
-		sprintf(cs, "%d", ncol);
-	if (!cval[0] && wrpcol)
-		sprintf(msg, "archaic-test?w=%d&h=%d", w, h);
+		sprintf(cs, "%d", pg_ncol);
+	if (!pg_cval[0] && pg_wrpcol)
+		sprintf(pg_msg, "archaic-test?w=%d&h=%d", w, h);
 	else
-		sprintf(msg, "archaic-test?w=%d&h=%d&c=%s", w, h, cs);
-	url_join(wrpu, msg, tu);
-	scopy(ssave, sline, (int)sizeof ssave);
+		sprintf(pg_msg, "archaic-test?w=%d&h=%d&c=%s", w, h, cs);
+	url_join(wrpu, pg_msg, tu);
+	scopy(ssave, pg_sline, (int)sizeof ssave);
 	loading = intest = ahead = 1;
 	tstop = 0;
 	t[0] = t[1] = n[0] = n[1] = 0;
 	m = 0;
-	if (kn > 0 && same(ku, tu)) {	/* the first picture came before */
+	if (kn > 0 && pg_same(ku, tu)) {	/* the first picture came before */
 		t[0] = kt;
 		n[0] = kn;
 		m = 1;
@@ -5072,7 +3262,7 @@ static void pictest()
 	for (; m < 2; ++m) {
 		c->small = m;
 		setaccept();
-		sprintf(what, "Picture test %d of 2", m + 1);
+		sprintf(pg_what, "Picture test %d of 2", m + 1);
 		r = -1;
 		if (http_open(tu, (char *)0) < 0)
 			;
@@ -5100,7 +3290,7 @@ static void pictest()
 				fast = http_fast;
 			if (m)			/* the fast type was the smaller one */
 				alike = tim.kind == P_ABM || tim.kind == P_AB8;
-			progress();
+			pg_progress();
 			imfree(&tim);
 #ifdef REMOTE
 			g_drop(NSLICE);
@@ -5112,7 +3302,7 @@ static void pictest()
 	}
 	one = r == 0 && m == 0;		/* the first picture alone */
 	loading = intest = ahead = 0;
-	what[0] = 0;
+	pg_what[0] = 0;
 	if (r != 0) {			/* no test, or it was stopped */
 		if (m == 1 && !notest) {	/* the first picture came whole */
 			scopy(ku, tu, MAXURL);
@@ -5128,7 +3318,7 @@ static void pictest()
 		if (!pending) {
 			say(stop && !notest && !tstop ? "Stopped" : ssave);
 			if (!stop || notest || tstop)
-				pinfo = info;	/* the line as it was */
+				pg_pinfo = info;	/* the line as it was */
 		}
 		tstop = 0;
 		return;
@@ -5155,17 +3345,17 @@ static void pictest()
 	mstext(t[win], ta);
 	mstext(t[!win], tb);
 	if (one)
-		sprintf(msg, "Picture test: %s is used, %s (fast enough)",
+		sprintf(pg_msg, "Picture test: %s is used, %s (fast enough)",
 			tname[k][0], ta);
 	else if (alike)
-		sprintf(msg, "Picture test: %s is used, %s (%s is not smaller)",
+		sprintf(pg_msg, "Picture test: %s is used, %s (%s is not smaller)",
 			tname[k][0], ta, k ? "the GIF" : "ABM3");
 	else
-		sprintf(msg, "Picture test: %s is used (%s, %s %s)", tname[k][win],
+		sprintf(pg_msg, "Picture test: %s is used (%s, %s %s)", tname[k][win],
 			ta, tname[k][!win], tb);
-	say(msg);
-	pinfo = 1;
-	sprintf(pnote, "p%.200s", msg + 1);
+	say(pg_msg);
+	pg_pinfo = 1;
+	sprintf(pnote, "p%.200s", pg_msg + 1);
 	http_note = pnote;
 	sendnote();
 }
@@ -5238,8 +3428,8 @@ static void showhelp()
 	printf("Archaic v%s: a web browser for old systems, through WRP\n",
 		VERSION);
 	printf("usage: archaic [options] [url]\n");
-	printf("  url          WRP's address (default: $WRP, else %s)\n",
-		DEFURL);
+	printf("  url          WRP's address (default: $WRP, else the last one typed in the\n");
+	printf("               window, else %s)\n", DEFURL);
 	for (i = 0; helpl[i]; ++i)
 		printf("%s\n", helpl[i]);
 }
@@ -5251,7 +3441,7 @@ char **argv;
 	static Event e;
 	static char *fname[] = { "gif", "abm", "abm3", "ab8", "small" };
 	char *a, *url = 0, *geom = 0;
-	int i, n, upd = 0;
+	int i, upd = 0;
 
 	prog = argv[0];
 	for (i = 1; i < argc; ++i) {
@@ -5262,15 +3452,15 @@ char **argv;
 			(a[1] == 'a' || a[1] == 't' || a[1] == 'v' || a[1] == 'u' ||
 			a[1] == 'n')) {
 			if (a[1] == 'a')
-				allset = 1;
+				pg_allset = 1;
 			else if (a[1] == 't')
-				headless = 1;
+				pg_headless = 1;
 			else if (a[1] == 'u')
 				upd = 1;
 			else if (a[1] == 'n')
 				updon = 0;
 			else
-				verbose = 1;
+				pg_verbose = 1;
 		} else if (a[0] == '-' && a[1] && !a[2] && i + 1 < argc &&
 			(a[1] == 'o' || a[1] == 's' || a[1] == 'g' || a[1] == 'c' ||
 #ifdef LIVE
@@ -5288,15 +3478,15 @@ char **argv;
 				}
 			} else if (a[1] == 'r') {
 				a = argv[++i];
-				rsec = atoin(a);
-				if (*a < '0' || *a > '9' || rsec > 3600) {
+				pg_rsec = pg_atoin(a);
+				if (*a < '0' || *a > '9' || pg_rsec > 3600) {
 					fprintf(stderr, "archaic: -r takes 0 to 3600 seconds\n");
 					return 2;
 				}
 #ifdef LIVE
 			} else if (a[1] == 'l') {
 				a = argv[++i];
-				liveopt = atoin(a) != 0;
+				pg_lopt = pg_atoin(a) != 0;
 				if (*a < '0' || *a > '1' || a[1]) {
 					fprintf(stderr, "archaic: -l takes 0 or 1\n");
 					return 2;
@@ -5307,21 +3497,21 @@ char **argv;
 			else if (a[1] == 's')
 				script = argv[++i];
 			else if (a[1] == 'c') {
-				copt = atoin(argv[++i]);
+				copt = pg_atoin(argv[++i]);
 				if (copt < 2 || copt > 256) {
 					fprintf(stderr, "archaic: -c takes 2 to 256 colors\n");
 					return 2;
 				}
 			} else
 				geom = argv[++i];
-		} else if (same(a, "--version")) {
+		} else if (pg_same(a, "--version")) {
 #ifdef SYSID
 			printf("Archaic v%s for %s\n", VERSION, SYSNAME);
 #else
 			printf("Archaic v%s\n", VERSION);
 #endif
 			return 0;
-		} else if (same(a, "--help")) {
+		} else if (pg_same(a, "--help")) {
 			showhelp();
 			return 0;
 		} else if (a[0] == '-') {
@@ -5337,46 +3527,37 @@ char **argv;
 	if (!url)
 		url = getenv("WRP");
 	if (!url || !url[0])
+		url = keptwrp();
+	if (!url)
 		url = DEFURL;
-	/* http://host:port/ */
-	u[0] = 0;
-	if (!strnieq(url, "http://", 7))
-		scopy(u, "http://", MAXURL);
-	n = len(u);
-	scopy(u + n, url, MAXURL - n);
-	for (i = 7; u[i] && u[i] != '/'; ++i)
-		;
-	if (!u[i])
-		scopy(u + i, "/", MAXURL - i);
-	scopy(base, u, MAXURL);
-	scopy(wrpu, u, MAXURL);
+	setwrp(url);
 	if (upd) {		/* -u: the update alone, with no window */
-		headless = 1;
+		pg_headless = 1;
 		i = upd_run(wrpu, prog);
 		fprintf(i == U_NONE || i == U_DONE ? stdout : stderr,
 			"archaic: %s\n", upd_msg);
 		return i == U_NONE || i == U_DONE ? 0 : 1;
 	}
-	if (headless) {
+	if (pg_headless) {
 		updon = 0;	/* -t: no updates */
-		winw = 640;
-		winh = 400;
-		fh = 13;
-		fb = 10;
+		pg_winw = 640;
+		pg_winh = 400;
+		pg_fh = 13;
+		pg_fb = 10;
 	} else {
-		if (g_open(geom, &winw, &winh) < 0) {
+		if (g_open(geom, &pg_winw, &pg_winh) < 0) {
 			fprintf(stderr, "archaic: can't open the display\n");
 			return 1;
 		}
-		g_font(&fh, &fb);
+		g_font(&pg_fh, &pg_fb);
 		g_title(wintitle());	/* Archaic: no page yet */
 	}
-	cw = tw("0", 1);
-	bar = !headless && g_bar;
-	vieww = bar ? winw - SBW : winw;
-	viewh = winh - fh - 3;
+	pg_cw = pg_tw("0", 1);
+	pg_bar = !pg_headless && g_bar;
+	pg_vieww = pg_bar ? pg_winw - SBW : pg_winw;
+	pg_viewh = pg_winh - pg_fh - 3;
 	/* the colors: what the display shows (-t: none, or -c's) */
-	dcolors = headless ? (copt ? (long)copt : 2L) : g_colors();
+	dcolors = pg_headless ? (copt ? (long)copt : 2L) : g_colors();
 	if (dcolors < 2)
 		dcolors = 2;
 	/* a colormap of 256 (8 bits): 216, the web colors (WRP makes GIP's
@@ -5385,24 +3566,14 @@ char **argv;
 	 * uses. C has 256 too. Millions: WRP's own colors, as its -g says
 	 * (216n by default, the fastest): Archaic sends no c, and C stays at
 	 * WRP's line (setcol). */
-	wrpcol = !copt && dcolors > 256;
-	ncol = copt ? copt : dcolors >= 256 ? 216 : (int)dcolors;
-	cmenu = dcolors > 2;
-	idepth = cmenu ? 8 : 1;
+	pg_wrpcol = !copt && dcolors > 256;
+	pg_ncol = copt ? copt : dcolors >= 256 ? 216 : (int)dcolors;
+	pg_cmenu = dcolors > 2;
+	idepth = pg_cmenu ? 8 : 1;
 	setaccept();
-	sprintf(msg, "Archaic %s, %s", VERSION, cname(dcolors));
-	say(msg);
-	/* WRP's start page as the next ones: its C menu (WRP shows it
-	 * for GIF), and no Up and Dn (slices) */
-	for (i = 7; u[i] && u[i] != '/'; ++i)
-		;
-	if (!allset && u[i] == '/' && !u[i + 1] && i < MAXURL - 50) {
-		if (wrpcol)
-			sprintf(u + i + 1, "?m=ismap&t=gif&sl=1");
-		else
-			sprintf(u + i + 1, "?m=ismap&t=gif&c=%d&sl=1", ncol);
-	}
-	go(u, (char *)0);
+	sprintf(pg_msg, "Archaic %s, %s", VERSION, cname(dcolors));
+	say(pg_msg);
+	gowrp();
 	while (!quit) {
 		/* keys for the page first: they came before the load */
 		if (kn > 0 && !(pending && kbuf[0] == '\r')) {
@@ -5412,7 +3583,7 @@ char **argv;
 		if (pending) {
 			pending = 0;
 			load(pendurl, pendpost ? pendbody : (char *)0);
-			if (headless)
+			if (pg_headless)
 				dump();
 			continue;
 		}
@@ -5420,16 +3591,16 @@ char **argv;
 		if (script) {
 			if (!*script)
 				break;
-			if (!headless)
+			if (!pg_headless)
 				while (g_event(&e, 0))
 					event(&e);
 			/* the slices a scroll needs come before the next step */
-			if (!headless && slicework(1))
+			if (!pg_headless && slicework(1))
 				continue;
 			runscript();
 			continue;
 		}
-		if (headless)
+		if (pg_headless)
 			break;
 		if (resz) {		/* a new width: WRP's picture again */
 			if (!rewide() && resz && g_event(&e, 2))
@@ -5450,7 +3621,7 @@ char **argv;
 		/* on that slow line a slice takes 10 s and more: none while a
 		 * part of the scroll bar is held. It comes when the button is
 		 * let go, for the place where the page then is */
-		if (!bpart)
+		if (!pg_bpart)
 #endif
 		if (slicework(1))	/* the frame's slices, then the next ones */
 			continue;
@@ -5462,14 +3633,14 @@ char **argv;
 			autoupd();	/* once a run, on WRP's page */
 			continue;
 		}
-		if (rdue && refresh())	/* the typed keys in a new picture */
+		if (pg_rdue && refresh())	/* the typed keys in a new picture */
 			continue;
 #ifdef LIVE
 		/* what changed on the page: the question waits at WRP until
 		 * something does. Not while a part of the scroll bar is held */
-		if (!bpart && livework())
+		if (!pg_bpart && livework())
 			continue;
-		livetick();
+		pg_livetick();
 #endif
 #ifdef DRAG
 		if (mq[0]) {		/* no live updates now: the mouse goes */
@@ -5480,18 +3651,18 @@ char **argv;
 		/* a part of the scroll bar held down, a new picture due, or
 		 * the status line shows what the live updates took of the
 		 * line a moment ago (it goes down to 0): wait 1/10 s at most */
-		if (g_event(&e, (bpart && bpart != B_DRAG) || rdue
+		if (g_event(&e, (pg_bpart && pg_bpart != B_DRAG) || pg_rdue
 #ifdef LIVE
-			|| livebusy()
+			|| pg_livebusy()
 #endif
 			? 2 : 1))
 			event(&e);
-		else if (bpart)
+		else if (pg_bpart)
 			bartick();
 	}
 	if (pbm)
 		writepbm();
-	if (!headless)
+	if (!pg_headless)
 		g_close();
 	return 0;
 }

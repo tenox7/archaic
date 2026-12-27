@@ -25,7 +25,7 @@ Needs the MetaWare High C compiler, `cc` (R2.2g), and X11 (AIX PS/2 has it in X 
 The kit has both.
 
 1. Copy these 11 files (273 KB) into a folder on AIX PS/2, with ftp, rcp or NFS:
-   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `x11.c` and `mkaixps2`.
+   `src/archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `x11.c` and `mkaixps2`.
 2. Build:
 
    ```

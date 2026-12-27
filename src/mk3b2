@@ -12,6 +12,6 @@ export DMD
 cc -o bin2c bin2c.c &&
 $DMD/bin/dmdcc -O -o archaic.m dmdterm.c &&
 ./bin2c < archaic.m > dmdm.h &&
-cc -O -K fpe -DNOPROTO -DREMOTE -c main.c html.c http.c gif.c pic.c update.c dmd.c ntwg.c &&
-cc -K fpe -o archaic main.o html.o http.o gif.o pic.o update.o dmd.o ntwg.o -lnet -lnsl_s &&
+cc -O -K fpe -DNOPROTO -DREMOTE -c main.c page.c html.c http.c gif.c pic.c update.c dmd.c ntwg.c &&
+cc -K fpe -o archaic main.o page.o html.o http.o gif.o pic.o update.o dmd.o ntwg.o -lnet -lnsl_s &&
 ls -l archaic

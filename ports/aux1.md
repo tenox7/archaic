@@ -26,7 +26,7 @@ Needs A/UX's `cc`, `/usr/include/mac`, `/usr/lib/libmac.a`, `libat.a`, `maccrt0.
 The full A/UX 1.1 install has them. It needs no `rez`.
 
 1. Copy these 11 files into a folder on A/UX (NFS works, with a kernel from `newunix nfs`):
-   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `mac.c` and `mkaux`.
+   `src/archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `mac.c` and `mkaux`.
 2. `sh mkaux`: 24 s in LEMU. It makes `archaic`, 337 KB (libmac is not shared).
    `cc` warns `& before array or function: ignored` 4 times, as on A/UX 2 and 3.
 3. Test, from a telnet login: `./archaic --version` says `Archaic v0.15 for aux1`.

@@ -24,7 +24,7 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 Needs HP's C compiler, `cc` (the kit has HP C A.09.73), and X11R5 (HP-UX 9 has it).
 
 1. Copy these 11 files (240 KB) into a folder on HP-UX, with ftp, rcp or NFS:
-   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `x11.c` and `mkhpux`.
+   `src/archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `x11.c` and `mkhpux`.
 2. Build:
 
    ```

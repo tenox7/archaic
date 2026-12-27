@@ -630,7 +630,7 @@ int n;
 	return v;
 }
 
-/* What the live updates take of the line, for main.c's status line: the
+/* What the live updates take of the line, for page.c's status line: the
  * bytes of the last LSECS whole seconds, both ways, with the headers.
  * They are the questions and their answers, and the slices and pictures
  * that an answer made Archaic get again. */

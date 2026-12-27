@@ -36,7 +36,7 @@ Needs A/UX's C compiler, `cc`, and the A/UX Toolbox's files for programs: the he
 The full A/UX install has them, and so does the kit.
 
 1. Copy these 12 files into a folder on A/UX, with NFS, ftp or rcp:
-   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `mac.c`, `mkaux` and `auxrsrc.r`.
+   `src/archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `mac.c`, `mkaux` and `auxrsrc.r`.
    With the whole repository, `make` at its top runs `mkaux`, and moves `archaic` and `%archaic` up.
 2. Build:
 

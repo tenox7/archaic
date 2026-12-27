@@ -29,7 +29,7 @@ HP-UX 7.0 on the 68k (HP 9000 Series 300) has two window systems, and Archaic ha
 
 Needs the `cc` that comes with HP-UX 7 (K&R C only), X11R3 (`/usr/lib/libX11.a`) and, for `archaic9000`, Windows/9000 and Starbase.
 
-1. Copy these 15 files into a folder on HP-UX: `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`,
+1. Copy these 17 files into a folder on HP-UX: `src/archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`, `html.c`, `http.c`, `gif.c`, `pic.c`,
    `update.c`, `nsock.c`, `x11.c`, `w9k.c`, `fb.c`, `fb.h`, `font6x13.h` and `mkhpux7`.
 2. `sh mkhpux7`: it builds both, in about 5 s in the kit. `archaic` is about 243 KB; `archaic9000` about 564 KB
    (Starbase is linked in: HP-UX 7 has no shared libraries).
@@ -44,7 +44,7 @@ Needs the `cc` that comes with HP-UX 7 (K&R C only), X11R3 (`/usr/lib/libX11.a`)
 
 ## HP-UX 7: what to know
 
-- HP-UX 7's cc is K&R only (`-DNOPROTO`). Its tables are too small for `main.c`: `mkhpux7` makes them larger with `+N`
+- HP-UX 7's cc is K&R only (`-DNOPROTO`). Its tables were too small for `main.c` (before `page.c`): `mkhpux7` makes them larger with `+N`
   (`+Ns`, `+Na`, `+Nd` ...), and the preprocessor's with `-Wp,-H`.
 - cc defines `__hpux` and `__hp9000s300`. `mkhpux7` adds `-DHPUX7`, and `-DW9K` for the Windows/9000 build.
 - X11R3: `x11.c` builds as it is (it uses only X11R2 calls).

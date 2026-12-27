@@ -25,8 +25,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
   not on OS/2 for PowerPC. `~/VM/OS2PPC/sdk`: a Warp 4.52 VM with the SDK in `C:\PPCSDK` (`sdkenv.cmd` sets it up).
 - In `src`: `mkos2ppc.cmd` (with `HCDIR` set): each `.c` with `hcoppc -c -O`, then the link with `-Hpm -Hdef=archaic.def`.
   It makes `archaic.exe` (212 KB). `archaic.def`: `WINDOWAPI` (a PM program), 64 KB of stack.
-- 3 warnings, all harmless: `gif.c` L486 and `main.c` L2984 "possibly referenced before set" (they are set before they are used),
-  `main.c` L4467 "'=' where '==' may have been intended" (it is meant).
+- 3 warnings, all harmless: one in `gif.c` and one in `main.c` "possibly referenced before set" (they are set before they are used),
+  one in `main.c` "'=' where '==' may have been intended" (it is meant).
 
 ## OS/2 for PowerPC: what to know
 

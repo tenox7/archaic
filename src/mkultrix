@@ -8,11 +8,11 @@
 # (dxterm, a VT340), with fb.c and sixel.c: no X11 (see ports/sixel.md).
 CC=${CC-cc}
 if [ "$1" = sixel ]; then
-	$CC -O -DSIXEL -c main.c html.c http.c gif.c pic.c update.c nsock.c fb.c sixel.c &&
-	$CC -o archaic-sixel main.o html.o http.o gif.o pic.o update.o nsock.o fb.o sixel.o &&
+	$CC -O -DSIXEL -c main.c page.c html.c http.c gif.c pic.c update.c nsock.c fb.c sixel.c &&
+	$CC -o archaic-sixel main.o page.o html.o http.o gif.o pic.o update.o nsock.o fb.o sixel.o &&
 	ls -l archaic-sixel
 	exit
 fi
-$CC -O -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
-$CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 &&
+$CC -O -c main.c page.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 &&
 ls -l archaic

@@ -5,11 +5,11 @@
 # nap(). XENIXCGI gives the system name xenix386cgi; FB_OWNCOPY leaves
 # out fb.c's g_copy (cgi.c's moves the screen too).
 CC=${CC:-cc}
-for f in main html http gif pic update cgi fb nsock
+for f in main page html http gif pic update cgi fb nsock
 do
 	$CC -O -DNOPROTO -DXENIXCGI -DFB_OWNCOPY -c $f.c || exit 1
 	sleep 2
 done
-$CC -o archaic main.o html.o http.o gif.o pic.o update.o cgi.o fb.o \
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o cgi.o fb.o \
 	nsock.o /lib/386/Slibsocket.a -lccgi -lx &&
 ls -l archaic

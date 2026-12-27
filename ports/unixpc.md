@@ -26,7 +26,7 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 Needs **gcc** (2.5.8 in `/usr/local/bin`: the FreeBee kit has it) and WIN/TCP.
 
 1. Copy these 11 files (266 KB) into a folder on the 3B1, with ftp, rcp or a floppy:
-   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `unixpc.c`, `ntwg.c` and `mkunixpc`.
+   `src/archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `unixpc.c`, `ntwg.c` and `mkunixpc`.
    The FreeBee kit forwards the 3B1's ftp to port 35121 on your computer, and rsh to 35514.
 2. Build:
 
@@ -102,7 +102,7 @@ Test on a copy of your 3B1 disk.
   So there is no room for Archaic's logo. With a WRP that has `kb` (no K, ⌫ and ↵), the logo fits.
   So the Z and D pictures are narrower than the others (11 and 9 pixels), and the D menu's words have 4 letters.
   WRP's one menu (C) has only 2p, 2d and 2n there, with D's picture: the form still ends at x 680.
-  To check a change: in a copy of `main.c`, make `tw()` return `n * 9` and the `-t` window 686 wide,
+  To check a change: in a copy of `page.c`, make `pg_tw()` return `n * 9` and the `-t` window 686 wide,
   then run `archaic -t -c 2` with WRP. This gives the same places as the real 3B1.
 - `keypad(wn, 1)`: the 3B1's keys come as one code each (`kcodes.h`): Exit 0350, Cancl 0370, Page 0371.
   The window is a tty: with VMIN 0 and VTIME 1, a read waits at most 0.1 s.

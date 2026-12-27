@@ -8,7 +8,7 @@ rem with its own SLIP and TCP on COM2 (nslip.c).
 if "%HCDIR%"=="" echo mkos2ppc: set HCDIR and TKLIBDIR (the SDK's folders)
 if "%HCDIR%"=="" goto end
 if exist archaic.exe del archaic.exe
-for %%f in (main html http gif pic update pm nslip) do hcoppc -c -O %%f.c
+for %%f in (main page html http gif pic update pm nslip) do hcoppc -c -O %%f.c
 if errorlevel 1 goto end
-hcoppc -Hpm -Hdef=archaic.def -o archaic.exe main.obj html.obj http.obj gif.obj pic.obj update.obj pm.obj nslip.obj
+hcoppc -Hpm -Hdef=archaic.def -o archaic.exe main.obj page.obj html.obj http.obj gif.obj pic.obj update.obj pm.obj nslip.obj
 :end

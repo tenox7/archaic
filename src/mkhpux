@@ -12,6 +12,6 @@ case `uname -m` in
 9000/[34]*) DA= ;;
 *) DA=+DA1.0 ;;
 esac
-$CC -O $DA -DNOPROTO -I/usr/include/X11R5 -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
-$CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -L/usr/lib/X11R5 -lX11 &&
+$CC -O $DA -DNOPROTO -I/usr/include/X11R5 -c main.c page.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o nsock.o x11.o -L/usr/lib/X11R5 -lX11 &&
 ls -l archaic

@@ -5,6 +5,6 @@
 # X11R5 (ptx/WINDOWS) is on the default paths. The network is BSD sockets
 # (nsock.c): in libsocket and libnsl, as on System V Release 4.
 CC=${CC:-cc}
-$CC -Xa -O -DPTX4 -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
-$CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 -lsocket -lnsl &&
+$CC -Xa -O -DPTX4 -c main.c page.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 -lsocket -lnsl &&
 ls -l archaic

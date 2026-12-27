@@ -7,6 +7,6 @@
 # (nsock.c), in libc.
 PATH=$PATH:/opt/freeware/bin; export PATH
 CC=${CC-gcc}
-$CC -O2 -c main.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
-$CC -o archaic main.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 &&
+$CC -O2 -c main.c page.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 &&
 ls -l archaic

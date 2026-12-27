@@ -27,6 +27,8 @@ int fflush(FILE *fp);
 int fwrite(char *p, int size, int n, FILE *fp);
 int fputc(int c, FILE *fp);
 #define putc(c, fp) fputc(c, fp)
+int fgetc(FILE *fp);
+#define getc(fp) fgetc(fp)
 int fputs(char *s, FILE *fp);
 int remove(char *name);
 int fget(char *p, unsigned n, FILE *fp);

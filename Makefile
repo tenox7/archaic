@@ -35,8 +35,8 @@ LIBS = -L$(X11)/lib -lX11
 
 SDLCONFIG = sdl2-config
 
-CORE = src/main.c src/html.c src/http.c src/gif.c src/pic.c src/update.c
-HDR = src/archaic.h src/candle.h
+CORE = src/main.c src/page.c src/html.c src/http.c src/gif.c src/pic.c src/update.c
+HDR = src/archaic.h src/page.h src/candle.h
 FB = src/fb.c src/fb.h src/font6x13.h
 
 archaic: $(CORE) src/x11.c src/nsock.c $(HDR)
@@ -120,7 +120,7 @@ archaic-asan: $(CORE) src/x11.c src/nsock.c $(HDR)
 # K&R mode: no prototypes at all, as an old compiler would see it
 knr: $(CORE) src/x11.c src/nsock.c $(HDR)
 	$(CC) $(CFLAGS) -DNOPROTO -fsyntax-only $(CORE)
-	$(CC) $(CFLAGS) -DNOPROTO -DREMOTE -fsyntax-only src/main.c
+	$(CC) $(CFLAGS) -DNOPROTO -DREMOTE -fsyntax-only src/main.c src/page.c
 
 test: archaic-asan archaic-headless archaic-sixel
 	sh test/run.sh

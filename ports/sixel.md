@@ -100,7 +100,7 @@ The test page of `run.sh` (640 x 400 in xterm, 216 colors): 23 KB.
 
 - macOS, Linux, BSD: `make sixel`: `./archaic-sixel`. It needs only a C compiler.
 - Ultrix 4: `sh mkultrix sixel`: `archaic-sixel`, 325 KB, with Ultrix's cc, no X11 (see `ports/ultrix4.md`).
-- Another old Unix: `cc -DSIXEL -o archaic main.c html.c http.c gif.c pic.c update.c fb.c sixel.c nsock.c`,
+- Another old Unix: `cc -DSIXEL -o archaic main.c page.c html.c http.c gif.c pic.c update.c fb.c sixel.c nsock.c`,
   with the system's flags and network libraries from its script in `src`.
   `-DTERMIO`: System V's `termio`, for a system with no `termios`.
   It needs `select()` and `gettimeofday()`.

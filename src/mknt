@@ -50,11 +50,11 @@ for cpu; do
 	rm -f archaic-nt$cpu.exe
 	sdkrun sh -c '
 		rm -rf /tmp/b && mkdir /tmp/b && cd /a/src &&
-		cp main.c html.c http.c gif.c pic.c update.c ntwin.c nwin.c \
-			archaic.h candle.h archaic.rc archaic.ico /tmp/b && cd /tmp/b || exit 1
+		cp main.c page.c html.c http.c gif.c pic.c update.c ntwin.c nwin.c \
+			archaic.h page.h candle.h archaic.rc archaic.ico /tmp/b && cd /tmp/b || exit 1
 		F=	# PINT: the single-threaded libc, as the others
 		[ $NTSDK != pint35 ] || F=-FIstcrt.h
-		for f in main html http gif pic update ntwin nwin; do
+		for f in main page html http gif pic update ntwin nwin; do
 			cl -nologo -c -Ox -W3 -DWIN32 $F $f.c >log 2>&1 ||
 				{ cat log; exit 1; }
 			grep -i -E "warning|error" log
@@ -70,7 +70,7 @@ for cpu; do
 		else	# the SDK marks it for NT 3.5
 			L="archaic.res -nodefaultlib:libcmt.lib"
 		fi
-		cl -nologo -Fearchaic.exe main.obj html.obj http.obj gif.obj \
+		cl -nologo -Fearchaic.exe main.obj page.obj html.obj http.obj gif.obj \
 			pic.obj update.obj ntwin.obj nwin.obj user32.lib gdi32.lib \
 			wsock32.lib kernel32.lib libc.lib -link $L >log 2>&1 ||
 			{ cat log; exit 1; }

@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.10)
 project(Archaic C)
 
 add_application(Archaic
-    main.c html.c http.c gif.c pic.c update.c
+    main.c page.c html.c http.c gif.c pic.c update.c
     mac.c nmactcp.c dnr.c archaic.r
     CREATOR "ArcH")
 

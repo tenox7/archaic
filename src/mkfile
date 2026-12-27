@@ -6,8 +6,8 @@
 </$objtype/mkfile
 
 TARG=archaic
-OFILES=main.$O html.$O http.$O gif.$O pic.$O update.$O fb.$O plan9.$O nsock.$O
-HFILES=archaic.h fb.h font6x13.h candle.h
+OFILES=main.$O page.$O html.$O http.$O gif.$O pic.$O update.$O fb.$O plan9.$O nsock.$O
+HFILES=archaic.h page.h fb.h font6x13.h candle.h
 BIN=/$objtype/bin
 CC=pcc
 LD=pcc

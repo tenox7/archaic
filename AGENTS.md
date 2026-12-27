@@ -24,7 +24,8 @@ Test on a copy of a system's disk, never on the user's own disk.
 | File | What it is |
 |---|---|
 | `src/archaic.h` | everything shared, and the C rules for old compilers |
-| `src/main.c` | the page on the screen: layout, drawing, mouse, keys, forms |
+| `src/main.c` | the main loop: loads, mouse, keys, forms, the picture's slices, live updates |
+| `src/page.c`, `page.h` | the page on the screen: layout, drawing, the status line, the scroll bar, the box with WRP's address. It calls nothing of `main.c`; the names that the two share start with `pg_` |
 | `src/html.c` | HTML reader: forms, menus, links, images, text |
 | `src/http.c` | URLs and HTTP/1.0, with a 16 KB read buffer |
 | `src/gif.c` | GIF decoder: the colors, or black and white with a 4x4 dither. WRP's black and white GIFs go a fast way, and its pictures in colors the 8-bit way (see Pictures: GIF, ABM, ABM3 and AB8) |
@@ -115,7 +116,7 @@ archaic [=WxH+X+Y] [-a] [-c n] [-f type] [-t] [-v] [-o file] [-s script] [-r n] 
 
 | Option | Meaning |
 |---|---|
-| `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS, Windows NT and A/UX 2: `10.0.2.2`, A/UX 3, UnixWare 1, INTERACTIVE UNIX and VMS: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
+| `url` | WRP's address, like `10.0.2.2:8080`. Default: `$WRP`, else the address last typed in the window (see WRP's address), else port 8080 on the host (Idris, the 3B1, the 3B2, SunView, HP-UX, DG/UX, AIX, FreeMiNT, TOS, Windows NT and A/UX 2: `10.0.2.2`, A/UX 3, UnixWare 1, INTERACTIVE UNIX and VMS: `192.168.1.10`, other Unix and the classic Mac OS: `127.0.0.1`). Ultrix in gxemul, Mac OS 7.5 in Snow and TOS in Hatari need WRP's address: see `ports/ultrix4.md`, `ports/mac.md` and `ports/tos.md` |
 | `=WxH+X+Y` | window size and place (also `-g WxH+X+Y`). Default on Idris and SunView: about 9/10 of the screen, in the middle. On the 3B1: 686 x 248 inside a frame; a larger size gets no frame, up to 720 x 288 (`-g 720x288`). On the classic Mac OS and A/UX: the screen under the menu bar (on System 7 and A/UX, less the column of disk icons at the right). On the DMD 5620: the layer as it is (Reshape in the layers menu changes it). In a sixel terminal: its text less the last row (smaller only) |
 | `-a` | also show WRP's M, T and C menus, and send them as they are set |
 | `-c n` | start with pictures of n colors (2 to 256), not as many as the display shows (see Colors). With `-t`: as if the display showed n colors |
@@ -754,7 +755,6 @@ The meter for the status line is in `http.c` (`http_madd()`, `http_rate()`, `htt
 With `-v`, each answer is a line on standard error.
 
 - Not on the DMD 5620: the terminal has the slices.
-- On QNX 2 the code of `main.c` is almost 64 KB, the most that one file can have. See `ports/qnx2.md`.
 - Not with WRP's `-vnc` and `-sixel`: WRP's form then has no `lv`.
 - Without `LIVE`, the code is the same as before the live updates (checked with `cc -E` for the DMD 5620).
 
@@ -780,7 +780,7 @@ It needs live updates (they show what the page then does), and a WRP that has `l
   WRP moves the pointer there with the button down.
 - The classic Mac OS has no event for a move: `mac.c` asks where the pointer is while the button is down.
 - Not on the 3B1: its display does not tell when a button goes up.
-- Not on QNX 2: the code of `main.c` is almost 64 KB there, the most that one file can have.
+- Not on QNX 2: `main.c` had no room for it there (64 KB of code a file, see `ports/qnx2.md`). Now it has: not tried yet.
 - WRP lets the button go by itself after 20 s with no event, and at a click or a new picture.
 
 Measured on the Mac with Google Maps (headless, 800 x 600, 216 colors): a move with its update took about 165 ms,
@@ -853,17 +853,19 @@ Archaic keeps WRP's page and shows the error on the status line, like
   and its map is about to go. Wait for the spinner to stop, or press Esc (or click St) to stop.
 - A picture or a file from WRP is not shown: the status line says what it was.
 - No page at all (WRP did not answer at the start): a box in the middle of the window says
-  `Unable to connect to WRP`, with WRP's address and the error, like `connection refused` or
-  `no answer`. The status line says it too, and so does the terminal (standard error; not on the 3B1):
+  `Unable to connect to WRP`, with the error, like `connection refused` or `no answer`, and WRP's address
+  in a field: type another one there (see WRP's address).
+  The status line says it too, and so does the terminal (standard error; not on the 3B1):
 
   ```
   archaic: unable to connect to WRP at 10.0.2.2:8080: no answer
   archaic: ensure WRP is up and running. To use another address: archaic HOST:PORT
   ```
 
-  Start WRP, then press Return: Archaic tries again. Or start Archaic with WRP's address.
-- While Archaic connects to WRP with no page yet, the box says `Connecting to WRP` and the address
-  (then `Waiting for WRP`, while WRP makes the page). Esc stops.
+  Start WRP, then press Return: Archaic tries again.
+- While Archaic connects to WRP with no page yet, the box says `Connecting to WRP`
+  (then `Waiting for WRP`, while WRP makes the page). Esc stops: `Not connected to WRP`.
+- An answer that is not a page of WRP (another web server, a picture): the box says so.
 - With BSD sockets (`nsock.c`: Unix, macOS, SunOS, HP-UX, DG/UX, AIX, Ultrix, A/UX) the connect does not hold up the window:
   it is drawn, Esc stops, and after 20 s with no answer Archaic gives up (an address that
   does not exist on this network, like 10.0.2.2 outside an emulator kit).
@@ -872,6 +874,33 @@ Archaic keeps WRP's page and shows the error on the status line, like
   CMU-IP on VMS 4 (`ncmu.c`) opens without waiting and looks every 1/20 s, as `nsock.c` does.
 - With a page, a failed connect is on the status line:
   `Unable to connect to WRP at 10.0.2.2:8080: connection refused. Ensure WRP is up and running.`
+
+### WRP's address
+
+The box has the address in a field, with the keyboard in it. So a person with no WRP at the built-in address
+types their own one, and needs no option and no `$WRP`.
+
+- Type the address of the computer with WRP, like `192.0.2.7:8080`, and press Return.
+  With no port, it is 8080. Backspace, Ctrl-U and the clear button (×) work as in the address box.
+- It also works while Archaic connects: the first key stops the connect.
+  Where the connect holds up the window (the 3B1, QNX 2), the key comes when the connect ends.
+- When WRP answers there, Archaic keeps the address in a file, and starts with it the next time.
+  It keeps only an address that was typed in the box, and only when a page of WRP came.
+- At the start Archaic takes the first of these: the address in the options, `$WRP`, the file, the built-in one.
+- To forget the address: delete the file. A file that Archaic can't write: no message, and the address is not kept.
+- Tests (`-t`, `-s`) read the file too, so give them an address.
+
+| System | The file (`WRPFILE` in `archaic.h`) |
+|---|---|
+| Unix, Idris, A/UX | `$HOME/.archaic` |
+| Plan 9 | `$home/lib/archaic` |
+| VMS | `SYS$LOGIN:ARCHAIC.WRP` |
+| the classic Mac OS | `Archaic Address`, next to `Archaic Options` |
+| TOS | `ARCHAIC.WRP`, next to the program |
+| Windows NT, OS/2 | `archaic.wrp`, next to the program |
+| QNX 2 | `/config/archaic.wrp` |
+
+**In the code:** `boxkey()`, `boxgo()`, `keptwrp()` and `keepwrp()` in `main.c`; `drawnbox()` in `page.c` draws the box.
 
 ## A new window size
 
@@ -1110,7 +1139,7 @@ make sdl          # ./archaic-sdl, SDL 2
 make headless     # ./archaic-headless, no window: for tests and automation
 make sixel        # ./archaic-sixel, in a terminal with sixel graphics (a VT340, xterm -ti vt340)
 make archaic-asan # X11 with address and undefined-behaviour checks
-make knr          # syntax check as a pre-ANSI compiler sees it (-DNOPROTO), also main.c with -DREMOTE
+make knr          # syntax check as a pre-ANSI compiler sees it (-DNOPROTO), also main.c, page.c with -DREMOTE
 make test         # sh test/run.sh
 ```
 
@@ -1210,6 +1239,9 @@ printf '%s\n' 'click 20 12' 'type https://en.wikipedia.org/wiki/AT%26T_UNIX_PC' 
    Typing into the page with `-r 3`, then 3 s with no keys: one St, and the status line shows the box again;
    none after 2 s, with `-r 0` or in a password box. A new picture slower than `-r`: no more of them.
    The bar beside the box's text: 3 blocks at 0.5 s, 1 at 2.5 s, none after the new picture.
+   The address box (7e): a new address typed in it goes to that WRP, with port 8080 if it has none;
+   Ctrl-U and the clear button empty it. The address is kept in `$HOME/.archaic`, and the next start uses it;
+   `$WRP` goes before it. Not kept: an address from the options, or one with no WRP there.
 8. The tall picture, with no WRP: the test server cuts a random 600 x 1500 GIF into slices.
    After a wheel step, a window and a scroll to the end, the frame must show exactly the right rows.
    Also: the next slice comes before it is needed, and a click sends the place on the whole page.
@@ -1235,7 +1267,7 @@ printf '%s\n' 'click 20 12' 'type https://en.wikipedia.org/wiki/AT%26T_UNIX_PC' 
     again once still after more than 8 images, and a new window for a new size. A terminal with no
     sixel gets no window.
 
-Run WRP for the tests: `wrp -l 127.0.0.1:8089`.
+Run WRP for the tests: `wrp -l 127.0.0.1:8089`. `PORT=n`: the test server's port, if 8079 is in use.
 
 To see the real window without a desktop, use Xvfb:
 
@@ -1294,7 +1326,7 @@ The next ports, for old systems with no web browser: [ports/roadmap.md](ports/ro
 
 ## Porting to DOS, OS/2, Win16 and others
 
-The core (`main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`) does not change.
+The core (`main.c`, `page.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`) does not change.
 Give the port a system name for the updates (`SYSID`, see Updates).
 A port is **one display file** and **one network file**.
 
@@ -1345,7 +1377,7 @@ slices itself. It has these functions too, and `main.c` then keeps no pixels of 
 - Parameters only `int`, `long` or pointers.
 - No arrays in local variables (Whitesmiths bug). Make them static.
 - `unsigned char` for bytes. `long` for byte counts and pixel offsets (int may be 16 bits).
-- Few library calls: malloc, free, sprintf, printf, fprintf, getenv, time.
+- Few library calls: malloc, free, sprintf, printf, fprintf, getenv, time; fopen, fclose, fwrite, getc for files.
 - No `sprintf()` precision of 1023 or more (`%.1500s`): DEC C on VMS prints nothing. Copy with `scopy()`.
   `update.c` also needs open, creat, read, write, close, access, chmod, link, unlink, getpid, getuid,
   and rename (or `NORENAME`).

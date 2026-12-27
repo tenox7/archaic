@@ -19,7 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends software-proper
 END
 docker run --rm --platform linux/amd64 -v "$PWD":/a -w /a/src archaic-mint sh -c '
 	m68k-atari-mint-gcc -O2 -Wall -Wno-unused-parameter -o /tmp/archaic \
-		main.c html.c http.c gif.c pic.c update.c fb.c gem.c nsock.c -lgem &&
+		main.c page.c html.c http.c gif.c pic.c update.c fb.c gem.c nsock.c -lgem &&
 	m68k-atari-mint-strip /tmp/archaic &&
 	m68k-atari-mint-stack -S 128k /tmp/archaic >/dev/null &&
 	cp /tmp/archaic ../archaic-mint.prg' || exit 1

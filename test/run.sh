@@ -9,7 +9,7 @@ bin=${1:-./archaic-asan}
 wrp=${2:-127.0.0.1:8089}
 hl=${3:-./archaic-headless}
 sx=${4:-./archaic-sixel}
-port=8079
+port=${PORT:-8079}
 tmp=$(mktemp -d)
 fail=0
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1159,6 +1159,59 @@ else
 	grep '^archaic: The' "$tmp/rs.out"
 fi
 
+# 7e. No WRP: the box in the middle of the window has WRP's address in a
+#     field. It takes the keys, its clear button empties it, and Return
+#     connects to the address (with no port: to 8080). When WRP answers
+#     there, Archaic keeps the address in $HOME/.archaic, and its next
+#     start uses it (after an address in the options, and $WRP). Not kept:
+#     an address with no WRP, one from the options.
+if [ -x "$hl" ]; then
+	mkdir -p "$tmp/home"
+	cat >"$here/data/wrpa.html" <<'EOF2'
+<HTML><HEAD><TITLE>WRP http://x.org/</TITLE></HEAD><BODY>
+<FORM ACTION="/wrpa.html" METHOD="GET">
+<INPUT TYPE="TEXT" NAME="url" VALUE="http://x.org/" SIZE="20">
+<INPUT TYPE="SUBMIT" NAME="Fn" VALUE="St">
+W <INPUT TYPE="TEXT" NAME="w" VALUE="1152" SIZE="4">
+</FORM>
+</BODY></HTML>
+EOF2
+	echo 'no form' >"$here/data/nowrp.html"
+	addr() {	# archaic-headless with commands $1, options $2; no $HOME but the test's
+		printf '%b' "$1" | HOME="$tmp/home" WRP=$3 "$hl" -n -v -g 640x400 $2 >"$tmp/ad.out" 2>&1
+	}
+	addr "key ctrl-u\nkey return\ntype nosuch.invalid\nkey return\nquit\n" http://127.0.0.1:1/
+	a1=$(grep -c '^archaic: Page: connecting to' "$tmp/ad.out")
+	grep -q '^archaic: Page: connecting to nosuch.invalid port 8080$' "$tmp/ad.out" || a1=
+	# the clear button: the box is in the middle of the page part (623 x
+	# 384), its field ends 15 pixels before the box does
+	addr "click 453 170\ntype 127.0.0.1:$port/nowrp.html\nkey return\nquit\n" http://127.0.0.1:1/
+	a2=$(grep -c "GET /nowrp.html " "$tmp/http.log")
+	[ -e "$tmp/home/.archaic" ] && a2="$a2, kept"
+	addr "key backspace\ntype $port/wrpa.html\nkey return\nquit\n" http://127.0.0.1:1/
+	a3=$(cat "$tmp/home/.archaic" 2>&1)
+	addr "quit\n" ""
+	a4=$(grep '^archaic: Page: connecting' "$tmp/ad.out")
+	addr "quit\n" "" 127.0.0.1:1
+	a5=$(grep '^archaic: Page: connecting' "$tmp/ad.out")
+	addr "quit\n" "http://127.0.0.1:$port/wrpa.html?opt"
+	a6=$(cat "$tmp/home/.archaic" 2>&1)
+	rm -f "$here/data/wrpa.html" "$here/data/nowrp.html"
+	if [ "$a1" = 2 ] && [ "$a2" = 1 ]; then
+		ok "no WRP: the box's field takes keys, its clear button empties it, Return connects (no port: 8080)"
+	else
+		bad "no WRP, the box's field: connects $a1 (want 2), requests $a2 (want 1):"
+		grep '^archaic: ' "$tmp/ad.out"
+	fi
+	if [ "$a3" = "http://127.0.0.1:$port/wrpa.html" ] && [ "$a6" = "$a3" ] &&
+		[ "$a4" = "archaic: Page: connecting to 127.0.0.1 port $port" ] &&
+		[ "$a5" = "archaic: Page: connecting to 127.0.0.1 port 1" ]; then
+		ok "no WRP: the address typed is kept once WRP answers, for the next start; \$WRP goes before it"
+	else
+		bad "no WRP, the address kept: $a3; then: $a6; next start: $a4; with \$WRP: $a5"
+	fi
+fi
+
 # 8. The tall picture: WRP's picture of a whole page (sl=1), in a frame
 #    under the form, in slices. A random 600x1500 picture; each shot's
 #    frame must be exactly the picture's rows at the scroll position.
@@ -1375,7 +1428,7 @@ fi
 #     or -t.
 src=$here/../src
 uw="-std=c89 -pedantic -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-non-prototype -Wno-strict-prototypes -Wno-deprecated-declarations -g -O1 -fsanitize=address,undefined"
-usrc="$src/main.c $src/html.c $src/http.c $src/gif.c $src/pic.c $src/update.c $src/fb.c $src/headless.c $src/nsock.c"
+usrc="$src/main.c $src/page.c $src/html.c $src/http.c $src/gif.c $src/pic.c $src/update.c $src/fb.c $src/headless.c $src/nsock.c"
 mkdir "$tmp/u"
 if ${CC:-cc} $uw -DSYSID='"@(#)Archaic for test"' -o "$tmp/u/old" $usrc >"$tmp/u/cc.out" 2>&1 &&
 	${CC:-cc} $uw -DSYSID='"@(#)Archaic for test"' -DIDENT='"@(#)Archaic 99.0"' \

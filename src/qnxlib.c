@@ -726,6 +726,14 @@ FILE *fp;
 	return fwrite(p, 1, n, fp);
 }
 
+int fgetc(fp)
+FILE *fp;
+{
+	char c;
+
+	return fget(&c, 1, fp) == 1 ? c & 0377 : EOF;
+}
+
 /* what qwl.lib calls for saved pictures, which Archaic never has */
 int fseek(fp, off, from)
 FILE *fp;

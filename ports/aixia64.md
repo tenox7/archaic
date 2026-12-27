@@ -30,7 +30,7 @@ AIX 5.1 for IA-64 has no C compiler of its own. It needs:
 The kit has all of these.
 
 1. Copy these 11 files (273 KB) into a folder on AIX, with ftp, rcp, NFS or a CD:
-   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `x11.c` and `mkaixia64`.
+   `src/archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `x11.c` and `mkaixia64`.
 2. Build:
 
    ```

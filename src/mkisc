@@ -7,9 +7,9 @@
 # /usr/lib/libinet.a; fd_set is in sys/bsdtypes.h. Static libraries, so
 # the program needs no shared X library.
 CC=${CC:-cc}
-for f in main html http gif pic update x11 nsock
+for f in main page html http gif pic update x11 nsock
 do
 	$CC -O -DNOPROTO -DISC -c $f.c || exit 1
 done
-$CC -o archaic main.o html.o http.o gif.o pic.o update.o x11.o nsock.o -lX11 -linet &&
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o x11.o nsock.o -lX11 -linet &&
 ls -l archaic

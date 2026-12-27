@@ -4,9 +4,9 @@
 # linked with Photon's library (photon3r.lib). The network is TCP/IP 5:
 # BSD sockets in socket3r.lib. -N: a stack of 64 KB.
 CC=${CC:-cc}
-for f in main html http gif pic update fb photon nsock
+for f in main page html http gif pic update fb photon nsock
 do
 	$CC -c -Otax -DQNX4 $f.c || exit 1
 done
-$CC -N 64k -o archaic main.o html.o http.o gif.o pic.o update.o fb.o photon.o nsock.o -l photon3r -l socket &&
+$CC -N 64k -o archaic main.o page.o html.o http.o gif.o pic.o update.o fb.o photon.o nsock.o -l photon3r -l socket &&
 ls -l archaic

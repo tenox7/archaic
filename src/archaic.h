@@ -18,12 +18,12 @@
  * - no sprintf precision of 1023 or more (%.1500s): DEC C on VMS prints
  *   nothing and returns -1. Copy long strings with scopy()
  * - only a few library calls: malloc, free, sprintf, printf, fprintf,
- *   getenv, time (and fopen, fwrite, fclose, fflush for the -t and -o
- *   test options). No string.h: the core has its own small helpers.
+ *   getenv, time (and fopen, getc, putc, fwrite, fclose, fflush for the
+ *   file with WRP's address and the -t and -o test options). No string.h: the core has its own small helpers.
  *
  * One port = one display file (g_ functions) and one network file
- * (n_ functions) next to the portable core (main.c, html.c, http.c,
- * gif.c, pic.c). See AGENTS.md. The displays for modern systems (SDL, Cocoa)
+ * (n_ functions) next to the portable core (main.c, page.c, html.c,
+ * http.c, gif.c, pic.c). See AGENTS.md. The displays for modern systems (SDL, Cocoa)
  * may use newer C.
  */
 #ifndef ARCHAIC_H
@@ -153,6 +153,38 @@ extern char ident[];
 #ifndef DEFURL
 #define DEFURL "http://127.0.0.1:8080/"
 #endif
+#endif
+
+#define WRPPORT ":8080"		/* WRP's port in them: for a host typed alone */
+
+/* WRPFILE: the file that keeps WRP's address when the user typed it in
+ * the window (main.c's keepwrp): $WRP and an address in the options go
+ * before it. It is in the folder that the variable WRPHOME names, or with
+ * WRPPROG next to the program, else its name says where. */
+#ifdef VMS
+#define WRPFILE "SYS$LOGIN:ARCHAIC.WRP"
+#endif
+#ifdef macintosh		/* next to Archaic Options (mac.c) */
+#define WRPFILE "Archaic Address"
+#endif
+#ifdef ATARITOS			/* next to ARCHAIC.INF (tos.c) */
+#define WRPFILE "ARCHAIC.WRP"
+#define WRPPROG
+#endif
+#if defined(_WIN32) || defined(__OS2__)
+#define WRPFILE "archaic.wrp"
+#define WRPPROG
+#endif
+#ifdef QNX2
+#define WRPFILE "/config/archaic.wrp"
+#endif
+#ifdef PLAN9			/* its variable is home */
+#define WRPFILE "lib/archaic"
+#define WRPHOME "home"
+#endif
+#ifndef WRPFILE
+#define WRPFILE ".archaic"
+#define WRPHOME "HOME"
 #endif
 
 /* The system, for the updates (update.c): Archaic's file for it in the
@@ -386,8 +418,8 @@ extern char sysid[];		/* update.c: SYSID, */
 /* DRAG: a drag on WRP's picture goes to the page, as a hand's: a map
  * moves with it (main.c's mousereq). It needs the live updates, which
  * show what the page then does, and a display that tells when a button
- * goes up (E_UP): unixpc.c does not. Not on QNX 2: main.c's code is
- * almost 64 KB there, the most that one file can have. */
+ * goes up (E_UP): unixpc.c does not. Not tried yet on QNX 2, where one
+ * file has 64 KB of code at most: main.c had no room before page.c. */
 #ifdef LIVE
 #ifndef unixpc
 #ifndef QNX2
@@ -549,7 +581,7 @@ int pic_save P((Image *im, char *name));	/* write a PBM or PPM: 0, or -1 */
 /* gif.c: a GIF, after its first 2 bytes "GI" */
 int gif_load P((Image *im));
 
-/* main.c: called from the other files */
+/* main.c and page.c: called from the other files */
 extern int stop;		/* set to end the load that is running */
 int ui_poll P((void));		/* handle events while the network waits */
 void img_rows P((Image *im, int y, int n));	/* rows y.. y+n-1 are new */

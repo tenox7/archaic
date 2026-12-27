@@ -25,7 +25,7 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 Needs Ultrix's C compiler, `cc`, and X11 (the UWS subsets: DECwindows). The kit has both.
 
 1. Copy these 11 files (273 KB) into a folder on Ultrix, with ftp, rcp or NFS:
-   `src/archaic.h`, `candle.h`, `main.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `x11.c` and `mkultrix`.
+   `src/archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`, `html.c`, `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `x11.c` and `mkultrix`.
    The kit lets root in with rsh, on port 45514 of your computer.
 2. Build:
 
@@ -61,7 +61,7 @@ Archaic decodes a picture in less than 0.1 s here: most of a page's time is WRP'
 
 `archaic-sixel` shows Archaic in a DECterm, with no X11 window of its own (see `ports/sixel.md`).
 
-1. Copy these files into a folder on Ultrix: `src/archaic.h`, `candle.h`, `fb.h`, `font6x13.h`, `main.c`, `html.c`,
+1. Copy these files into a folder on Ultrix: `src/archaic.h`, `page.h`, `candle.h`, `fb.h`, `font6x13.h`, `main.c`, `page.c`, `html.c`,
    `http.c`, `gif.c`, `pic.c`, `update.c`, `nsock.c`, `fb.c`, `sixel.c` and `mkultrix`.
 2. `sh mkultrix sixel`: `archaic-sixel`, 325 KB. It takes about 8 s in the kit.
 3. Open a DECterm (Session Manager: Applications > DECterm) and type `archaic-sixel HOST:8080`.

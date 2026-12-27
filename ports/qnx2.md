@@ -62,10 +62,9 @@ It needs C86 Plus (`cq`, `carole`) and QNX Windows' C library (`/windows/CIlib`,
 - `int` is too small for places on a long page: use `long` (`ih`, `oy`). virtuallyfun.com has 100,000 rows.
 - One block of memory is 64 KB at most. So a slice of the tall picture has at most `SLICEMAX` bytes,
   and Archaic keeps more of them (`NSLICE`).
-- `main.c` has 1 KB left of its 64 KB of code. When it is full, `cq` says `Code segment possibly exceeds 64K`.
-  Then move a function that needs nothing of `main.c` to `http.c` or `pic.c`, as for the live updates
-  (`lesstime()`, `mstext()`, `lscale()`, the updates' meter, `pic_sum()`, `pic_save()`).
-  The sizes: `carole -march.map ...` writes a map, `MAIN_TEXT` is its line.
+- The code of one file is 64 KB at most: else `cq` says `Code segment possibly exceeds 64K`.
+  `main.c` was full, so it is two files now: `main.c` has 43 KB of code, `page.c` 23 KB.
+  The sizes: `carole -march.map ...` writes a map, `MAIN_TEXT` and `PAGE_TEXT` are their lines.
 
 **The network (nqnx2.c)**
 

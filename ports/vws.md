@@ -26,7 +26,7 @@ Archaic with DECwindows (X11) on VMS: [vms.md](vms.md).
 
 ## Building on VMS
 
-1. Copy `src/mkvws.com` and these files of `src` to a folder on VMS: `archaic.h`, `candle.h`, `main.c`, `html.c`,
+1. Copy `src/mkvws.com` and these files of `src` to a folder on VMS: `archaic.h`, `page.h`, `candle.h`, `main.c`, `page.c`, `html.c`,
    `http.c`, `gif.c`, `pic.c`, `update.c`, `uis.c`, and `nsock.c` (UCX) or `ncmu.c` (CMU-IP).
    In SIMH: an ANSI tape (`attach -r -f tq0 ANSI-VMS file,file,...`), then `MOUNT/OVERRIDE=IDENTIFICATION MUA0:`
    and `COPY MUA0:*.* []`. Put a few files on each tape: with many files SIMH's tape loses its place (`TAPEPOSLOST`).

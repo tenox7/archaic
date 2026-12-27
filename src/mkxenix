@@ -7,10 +7,10 @@
 # with the time in seconds after it (text6b0fe4c9), so two files'
 # static text() compiled in the same second clash at the link.
 CC=${CC:-cc}
-for f in main html http gif pic update mgr nsock
+for f in main page html http gif pic update mgr nsock
 do
 	$CC -O -DNOPROTO -c $f.c || exit 1
 	sleep 2
 done
-$CC -o archaic main.o html.o http.o gif.o pic.o update.o mgr.o nsock.o /lib/386/Slibsocket.a &&
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o mgr.o nsock.o /lib/386/Slibsocket.a &&
 ls -l archaic
