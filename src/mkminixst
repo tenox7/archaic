@@ -1,0 +1,14 @@
+# mkminixst - build Archaic on Minix 2.0.2 for the Atari ST, for MGR: sh mkminixst
+# The compiler is gcc-ack (int is 32 bits): log out of MGR first, it needs
+# the memory. -DMINIXST names the system (archaic.h). The display is MGR
+# (mgr.c), the network Minix's own TCP/IP (nminix.c). chmem: the memory for
+# the page's pictures and the stack.
+CC=${CC-gcc}
+for f in main page html http gif pic update mgr nminix
+do
+	echo $f.c
+	$CC -O -DMINIXST -D_MINIX -D_POSIX_SOURCE -c $f.c || exit 1
+done
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o mgr.o nminix.o || exit 1
+chmem =400000 archaic
+ls -l archaic

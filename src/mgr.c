@@ -28,13 +28,28 @@
  *   =WxH+X+Y reshapes it. MGR's reshape and redraw (its menu) come as
  *   events. M_BACKGROUND: a covered window is drawn too. At the end the
  *   window gets back its text, place and size (push and pop).
+ *
+ * Minix 2.0 on the Atari ST (MINIXST, mkminixst's build), our port of MGR
+ * 0.69: a 1 is black, the rows of a bitmap are whole bytes, with no
+ * padding, and D takes the depth before n. Minix has no select(): its
+ * kernel has MSIOWAIT (sys/mouse.h), made for MGR, which waits for a
+ * terminal with a time limit. The window is the whole screen (640 x 400)
+ * when no size is given.
  */
 #include "archaic.h"
 #include "font6x13.h"
 #include <sys/types.h>
+#ifdef MINIXST
+#include <sys/ioctl.h>
+#include <sys/mouse.h>		/* MSIOWAIT */
+#include <sys/times.h>
+#include <termios.h>
+#include <unistd.h>
+#else
 #include <sys/select.h>		/* XENIX: struct timeval */
 #include <sys/timeb.h>
 #include <termio.h>
+#endif
 #include <signal.h>
 
 #ifdef NOPROTO
@@ -46,7 +61,16 @@ void free();
 
 #define NDIRTY 6		/* changed parts kept apart */
 #define BAND 8192		/* bytes in one bitmap download, at most */
+#ifdef MINIXST
+#define OP_DRAW 12		/* the raster op of a download: SRC */
+#define termio termios
+#define TGET(t) tcgetattr(0, t)
+#define TSET(t) tcsetattr(0, TCSADRAIN, t)
+#else
 #define OP_DRAW 3		/* the raster op of a download: ~SRC */
+#define TGET(t) ioctl(0, TCGETA, t)
+#define TSET(t) ioctl(0, TCSETAW, t)
+#endif
 #define OP_COPY 12		/* SRC: the blit of a scroll */
 /* what Archaic pushes: menus, events, font, cursor, place, contents,
  * flags, text region */
@@ -154,6 +178,33 @@ char *s;
 	ostr(s);
 }
 
+#ifdef MINIXST
+/* Minix: 60 ticks a second */
+long g_ms()
+{
+	static struct tms tb;
+	static long t0 = -1;
+	long t = (long)times(&tb);
+
+	if (t0 < 0)
+		t0 = t;
+	return (t - t0) * 50L / 3;
+}
+
+/* wait at most ms (-1: as long as it takes) for bytes from MGR: 1 if there
+ * are some. Also nminix.c's wait: the network's time to work */
+int mgr_wait(ms)
+long ms;
+{
+	static struct ms_wait w;
+
+	w.mw_time = ms < 0 ? -1L : (ms * 6 + 99) / 100;
+	w.mw_ptys = 0;
+	w.mw_cons = w.mw_rs = w.mw_mouse = 0;
+	w.mw_self = 1;
+	return ioctl(0, MSIOWAIT, &w) > 0;
+}
+#else
 long g_ms()
 {
 	static struct timeb tb;
@@ -164,22 +215,31 @@ long g_ms()
 		t0 = (long)tb.time;
 	return ((long)tb.time - t0) * 1000L + tb.millitm;
 }
+#endif
 
 /* wait at most ms (-1: as long as it takes) for bytes from MGR, and
  * read them into ib. The number read, 0 for none */
 static int rd(ms)
 long ms;
 {
+#ifndef MINIXST
 	static struct timeval tv;
-	int m = 1, n;
+	int m = 1;
+#endif
+	int n;
 
 	if (il >= (int)sizeof ib)
 		return 0;
+#ifdef MINIXST
+	if (!mgr_wait(ms))
+		return 0;
+#else
 	tv.tv_sec = ms < 0 ? 0 : ms / 1000;
 	tv.tv_usec = ms < 0 ? 0 : ms % 1000 * 1000L;
 	if (select(1, &m, (int *)0, (int *)0, ms < 0 ? (struct timeval *)0 :
 		&tv) <= 0 || !(m & 1))
 		return 0;
+#endif
 	n = read(0, (char *)ib + il, (int)sizeof ib - il);
 	if (n <= 0)
 		return 0;
@@ -374,18 +434,30 @@ int *x, *y, *w, *h;
 static void putrect(x0, y0, x1, y1)
 int x0, y0, x1, y1;
 {
+#ifndef MINIXST
 	static unsigned char z[1];
+#endif
 	int bx = x0 & ~7, w, rb, rows, n, y, k;
 
 	w = x1 - bx;
+#ifdef MINIXST
+	rb = (w + 7) / 8;		/* bytes in a row */
+#else
 	w = (w + 7) / 16 * 16 + 8;	/* 8 mod 16: the last byte is padding */
 	rb = (w + 15) / 16 * 2;		/* bytes in a row */
+#endif
 	rows = BAND / rb;
 	if (rows < 1)
 		rows = 1;
 	setop(OP_DRAW);
 	for (y = y0; y < y1; y += n) {
 		n = y1 - y < rows ? y1 - y : rows;
+#ifdef MINIXST
+		sprintf(nb, "\033%d,%d,%d,%d,1,%dD", w, n, bx, y, rb * n);
+		ostr(nb);
+		for (k = 0; k < n; ++k)
+			oput(scr + (long)(y + k) * bpl + bx / 8, rb);
+#else
 		sprintf(nb, "\033%d,%d,%d,%d,%dD", w, n, bx, y, rb * n - 1);
 		ostr(nb);
 		for (k = 0; k < n; ++k) {
@@ -393,6 +465,7 @@ int x0, y0, x1, y1;
 			if (k < n - 1)
 				oput(z, 1);
 		}
+#endif
 	}
 }
 
@@ -633,26 +706,38 @@ int *w, *h;
 	static int v[8];
 	int gw, gh, gx, gy, f = 0, neg;
 	char *g;
+#ifdef MINIXST
+	int sw, sh;
+#endif
 
-	if (ioctl(0, TCGETA, &tsave) < 0)
+	if (TGET(&tsave) < 0)
 		return -1;
 	tsaved = 1;
 	t = tsave;
 	t.c_iflag &= ~(ICRNL | IXON | IXOFF | ISTRIP | INLCR | IGNCR);
 	t.c_oflag &= ~OPOST;
 	t.c_lflag &= ~(ICANON | ECHO | ISIG);
+#ifdef MINIXST
+	t.c_lflag &= ~IEXTEN;		/* no ^V, ^R ... of the terminal's own */
+#endif
 	t.c_cflag = (t.c_cflag & ~(CSIZE | PARENB)) | CS8;
+#ifndef MINIXST			/* gcc's c_cc is 4 bytes off there; rd() asks first */
 	t.c_cc[VMIN] = 0;
 	t.c_cc[VTIME] = 0;
-	ioctl(0, TCSETAW, &t);
+#endif
+	TSET(&t);
 	/* MGR's screen: hostname, width, height, border ... */
 	if (ask(7, v, 3) < 0) {
-		ioctl(0, TCSETAW, &tsave);
+		TSET(&tsave);
 		tsaved = 0;
 		fprintf(stderr, "archaic: no answer from MGR: run it in an MGR window\n");
 		return -1;
 	}
 	bdr = v[2];
+#ifdef MINIXST
+	sw = v[0];
+	sh = v[1];
+#endif
 	sprintf(nb, "\033%dP", PUSH);
 	ostr(nb);
 	opened = 1;
@@ -668,6 +753,14 @@ int *w, *h;
 	gw = v[2];
 	gh = v[3];
 	g = geom;
+#ifdef MINIXST
+	if (!g || !*g) {	/* the screen is small: take all of it */
+		gx = gy = 0;
+		gw = sw - 2 * bdr;
+		gh = sh - 2 * bdr;
+		f = 1;
+	}
+#endif
 	if (g && *g == '=')
 		++g;
 	if (g && *g >= '0' && *g <= '9') {
@@ -722,7 +815,7 @@ void g_close()
 		opened = 0;
 	}
 	if (tsaved)
-		ioctl(0, TCSETAW, &tsave);
+		TSET(&tsave);
 	tsaved = 0;
 }
 
@@ -790,6 +883,18 @@ int end;
 				return 1;
 			}
 			c = ib[2];
+#ifdef MINIXST
+			if (c >= '0' && c <= '9') {	/* a function key: ESC [ n ~ */
+				for (i = 3; i < il && ib[i] >= '0' && ib[i] <= '9'; ++i)
+					;
+				if (i >= il && !end)
+					return 0;
+				eat(i < il ? i + 1 : i);
+				continue;
+			}
+			if (c == 'J')		/* Shift and Clr Home */
+				c = 'F';
+#endif
 			eat(3);
 			e->type = E_SCROLL;
 			switch (c) {

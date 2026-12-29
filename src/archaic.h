@@ -150,6 +150,9 @@ extern char ident[];
 #ifdef QNX4			/* QNX 4.25 in LEMU (mkqnx4) */
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
+#ifdef MINIXST			/* Minix 2.0 on the Atari ST in Hatari (mkminixst) */
+#define DEFURL "http://10.0.2.2:8080/"
+#endif
 #ifndef DEFURL
 #define DEFURL "http://127.0.0.1:8080/"
 #endif
@@ -290,6 +293,9 @@ extern char ident[];
 #endif
 #ifdef ASV
 #define SYSID "@(#)Archaic for asv"
+#endif
+#ifdef MINIXST
+#define SYSID "@(#)Archaic for minixst"
 #endif
 /* INTERACTIVE UNIX: its rename() (libinet.a) does not replace a file
  * that is there (EEXIST): the new file goes in as with no rename() */
