@@ -25,6 +25,9 @@
 #ifdef AUX1
 #include <sys/types.h>		/* nor A/UX 1.1's */
 #endif
+#ifdef RISCOS
+#include <sys/types.h>		/* nor RISC/os's (BSD) */
+#endif
 #include <time.h>
 
 char http_url[MAXURL];

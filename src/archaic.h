@@ -65,10 +65,11 @@ extern char ident[];
  * 192.168.1.10 (A/UX 1 and 2, AUX1 and AUX2: at 10.0.2.2), as in the Dell UNIX kit (DELLUNIX, mkdellunix's build)
  * and on UnixWare 1.0 (UNIXWARE1, mkunixware1's build), and for SCO
  * XENIX (M_XENIX, MGR: mgr.c, or X11: XENIX11) on the LAN, as in its VM,
- * INTERACTIVE UNIX (ISC, mkisc's build) and Plan 9 (PLAN9, mkfile's
- * build). PTX4 (mkptx's build) is Sequent DYNIX/ptx, in its kit: QEMU's
- * NAT, 10.0.2.2. MPRAS (mkmpras's build) is NCR MP-RAS: 192.168.1.10, in
- * its kit and on the LAN.
+ * INTERACTIVE UNIX (ISC, mkisc's build), MIPS RISC/os (RISCOS, mkriscos's
+ * build: the RISC/os kit's NAT) and Plan 9 (PLAN9, mkfile's build).
+ * PTX4 (mkptx's build) is Sequent DYNIX/ptx, in its kit: QEMU's NAT,
+ * 10.0.2.2. MPRAS (mkmpras's build) is NCR MP-RAS: 192.168.1.10, in its
+ * kit and on the LAN.
  * VWS (mkvws.com's build) is VMS with VWS in SIMH: SIMH's NAT
  * (UCX on VMS 5, CMUIP: CMU-OpenVMS/IP on VMS 4). */
 #ifndef DEFURL
@@ -134,6 +135,9 @@ extern char ident[];
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
 #ifdef ISC
+#define DEFURL "http://192.168.1.10:8080/"
+#endif
+#ifdef RISCOS
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
 #ifdef PLAN9			/* 9front in LEMU, on the LAN (mkfile's build) */
@@ -302,6 +306,10 @@ extern char ident[];
 #ifdef ISC
 #define SYSID "@(#)Archaic for isc"
 #define NORENAME
+#endif
+#ifdef RISCOS
+#define SYSID "@(#)Archaic for mipsriscos"
+#define NOUNISTD	/* the BSD environment: no unistd.h, no stdlib.h */
 #endif
 /* Plan 9 (9front, mkfile's build with APE): a system for each CPU, from
  * mkfile's -DP9$objtype. APE has no PATH: UPDPATH is the CPU's bin */
