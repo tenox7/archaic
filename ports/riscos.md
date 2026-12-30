@@ -67,4 +67,6 @@ Needs the MIPS C compiler (`cc`, MIPS C 2.11) with the BSD environment (`/bsd43`
   - `make` builds it with the MIPS cc. `-t`: all 15 files in `test/data`, also with `-c 256`, give the same sums as on the Mac.
   - mwm: a search, a click on Wikipedia's MIPS Technologies article. With a wrong address (`archaic 192.168.1.10:9`)
     the box "Unable to connect to WRP" comes; the address typed there connects and is kept in `/.archaic` (root's home is `/`).
+- 2026-12-30: the release's 0.15 file is the code of the tag `v0.15` with this port (no `page.c`): the same picture tests,
+  Wikipedia, and `archaic -u` from 0.14 to 0.15 in the kit.
 - `screenshots/lemu-riscos.png`: Wikipedia's MIPS Technologies article in 216 colors, under mwm.

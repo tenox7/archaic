@@ -764,7 +764,7 @@ With `-v`, each answer is a line on standard error.
 Tested on macOS, 2026-12-23: Cocoa by hand. Headless: a picture with live updates is the same, pixel for pixel,
 as a new load of the page (window widths 786, 793 and 818, in 2 and 216 colors); the button off and on; `-l 0`;
 a page that fits the window. `test/run.sh` has no test for them.
-Tested with 0.15 on 2026-12-24 on the old systems of the release (not NT on ARM and RISC/os, which keep their 0.14 file):
+Tested with 0.15 on 2026-12-24 on the old systems of the release (not NT on ARM, which keeps its 0.14 file, and RISC/os, whose 0.15 file came on 2026-12-30):
 the picture after live updates is the same, pixel for pixel, as after a reload, in 216 colors and in 2.
 With 16 or 128 colors some shades differ: WRP makes a new palette at a reload, and a live update keeps the first one.
 
