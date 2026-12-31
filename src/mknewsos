@@ -1,0 +1,21 @@
+# mknewsos - build Archaic on Sony NEWS-OS 3 to 6 (68k and MIPS) for X11:
+# sh mknewsos
+# cc is Sony's. On a 68k machine it is a K&R compiler with no prototypes:
+# NOPROTO. On MIPS it takes them, with no __STDC__.
+# NEWS-OS 3 and 4 are a 4.3BSD with no shared libraries on 68k: Xlib is in
+# the program. NEWS-OS 5 and 6 are System V Release 4: cc is in
+# /usr/ccs/bin, and BSD sockets (nsock.c) are in libsocket and libnsl.
+CC=${CC-cc}
+if [ -d /usr/ccs ]; then
+	PATH=/usr/ccs/bin:$PATH; export PATH
+	F="-O"; L="-lX11 -lsocket -lnsl"
+else
+	F="-O"; L="-lX11"
+	echo mips >mk$$.c
+	# only the MIPS cc makes 1 of the word mips
+	if $CC -E mk$$.c | grep '^mips' >/dev/null; then F="-O -DNOPROTO"; fi
+	rm -f mk$$.c
+fi
+$CC $F -c main.c page.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o nsock.o x11.o $L &&
+ls -l archaic

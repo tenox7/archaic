@@ -28,6 +28,9 @@
 #ifdef RISCOS
 #include <sys/types.h>		/* nor RISC/os's (BSD) */
 #endif
+#ifdef sony
+#include <sys/types.h>		/* nor NEWS-OS 3's and 4's */
+#endif
 #include <time.h>
 
 char http_url[MAXURL];

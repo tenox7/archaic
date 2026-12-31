@@ -69,7 +69,8 @@ extern char ident[];
  * build: the RISC/os kit's NAT) and Plan 9 (PLAN9, mkfile's build).
  * PTX4 (mkptx's build) is Sequent DYNIX/ptx, in its kit: QEMU's NAT,
  * 10.0.2.2. MPRAS (mkmpras's build) is NCR MP-RAS: 192.168.1.10, in its
- * kit and on the LAN.
+ * kit and on the LAN. sony (Sony's cc) is NEWS-OS: 192.168.1.10, in its
+ * kits (QEMU's NAT) and on the LAN.
  * VWS (mkvws.com's build) is VMS with VWS in SIMH: SIMH's NAT
  * (UCX on VMS 5, CMUIP: CMU-OpenVMS/IP on VMS 4). */
 #ifndef DEFURL
@@ -129,6 +130,9 @@ extern char ident[];
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
 #ifdef MPRAS
+#define DEFURL "http://192.168.1.10:8080/"
+#endif
+#ifdef sony
 #define DEFURL "http://192.168.1.10:8080/"
 #endif
 #ifdef M_XENIX
@@ -310,6 +314,25 @@ extern char ident[];
 #ifdef RISCOS
 #define SYSID "@(#)Archaic for mipsriscos"
 #define NOUNISTD	/* the BSD environment: no unistd.h, no stdlib.h */
+#endif
+/* Sony NEWS-OS (mknewsos): one program for the 68k machines (3 and 4, a
+ * 4.3BSD), one for MIPS with NEWS-OS 4 (a 4.3BSD), one for MIPS with
+ * NEWS-OS 5 and 6 (System V Release 4) */
+#ifdef sony
+#ifndef mips
+#define SYSID "@(#)Archaic for newsosm68k"
+#define NOUNISTD	/* NEWS-OS 3 has no unistd.h, no stdlib.h */
+#else
+#ifdef SYSTYPE_SYSV
+#ifdef _SYSTYPE_SYSV
+#define SYSID "@(#)Archaic for newsos5mips"
+#else	/* 5.0.1: it has an older cc, and runs ECOFF programs, not ELF */
+#define SYSID "@(#)Archaic for newsos501mips"
+#endif
+#else
+#define SYSID "@(#)Archaic for newsos4mips"
+#endif
+#endif
 #endif
 /* Plan 9 (9front, mkfile's build with APE): a system for each CPU, from
  * mkfile's -DP9$objtype. APE has no PATH: UPDPATH is the CPU's bin */

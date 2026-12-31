@@ -17,8 +17,8 @@
 # (Atari ST) build is src/mk, run inside Idris; the AT&T UNIX PC (3B1)
 # build is src/mkunixpc. On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX,
 # Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1, DYNIX/ptx, NCR MP-RAS, Atari System V, SCO XENIX,
-# INTERACTIVE UNIX and MIPS RISC/os, make runs the system's script (mkaix, mkaixps2,
-# mkaixia64, mkhpux, mkhpux7, mkdgux, mkultrix, mksunview, mkaux, mkdellunix, mkriscos,
+# INTERACTIVE UNIX, MIPS RISC/os and Sony NEWS-OS 5, make runs the system's script (mkaix, mkaixps2,
+# mkaixia64, mkhpux, mkhpux7, mkdgux, mkultrix, mksunview, mkaux, mkdellunix, mkriscos, mknewsos,
 # mkunixware1, mkptx, mkmpras, mkasv, mkxenix: XENIX's is for MGR; make xenix11 runs
 # mkxenix11, for X11, make xenixcgi mkxenixcgi, for SCO CGI; mkisc: INTERACTIVE UNIX's uname -s is the node
 # name, so 3.2 on i386 with ISC's /usr/lib/libinet.a) and moves its archaic
@@ -59,6 +59,7 @@ archaic: $(CORE) src/x11.c src/nsock.c $(HDR)
 	XENIX*) m=mkxenix ;; \
 	*" 3.2 i386") if [ -f /usr/lib/libinet.a ]; then m=mkisc; fi ;; \
 	*" "[0-9]_[0-9]*" mips") m=mkriscos ;; \
+	*" NEWS"*|NEWS-OS*) m=mknewsos ;; \
 	NetBSD*) x="-I/usr/X11R7/include -L/usr/X11R7/lib -Wl,-R/usr/X11R7/lib" ;; \
 	esac; \
 	if [ -n "$$m" ]; then \
