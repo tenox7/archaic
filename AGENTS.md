@@ -39,7 +39,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/plan9.c` | display for Plan 9 (9front): the rio window, with libdraw, showing `fb.c`'s screen in memory. Built with APE (see `ports/plan9.md`) |
 | `src/mkfile` | Plan 9 (9front): `mk` in `src` builds `archaic` with APE's `pcc` (`plan9.c`, `fb.c`, `nsock.c`), for the machine's CPU |
 | `src/headless.c` | display with no window, for tests and automation: commands on standard input, screenshots |
-| `src/w9k.c` | display for HP Windows/9000 (HP-UX 7, 68k): a graphics window of the window manager, drawn with Starbase (`dcblock_write`), showing `fb.c`'s screen in memory, in the 216 web colors on a 256-color screen (see `ports/hpux7.md`) |
+| `src/w9k.c` | display for HP Windows/9000 (HP-UX 7, 68k): a graphics window of the window manager, drawn with Starbase (`dcblock_write`), showing `fb.c`'s screen in memory, in the nearest colors of the window system's color map, which it does not change, so the other windows keep their colors (see `ports/hpux7.md`) |
 | `src/sixel.c` | display on a terminal with sixel graphics (a VT340, `xterm -ti vt340`): over telnet, ssh or a serial line, with `fb.c`'s screen in memory. It sends the text rows that changed (see `ports/sixel.md`) |
 | `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c`, `cgi.c`, `sixel.c`, `w9k.c`, `photon.c` and `headless.c`; writes PNG screenshots. `FB_OWNCOPY`: the display has its own `g_copy` (`cgi.c`) |
 | `src/font6x13.h` | the X11 6x13 font (public domain), for `fb.c` |

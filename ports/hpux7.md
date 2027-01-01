@@ -23,7 +23,9 @@ HP-UX 7.0 on the 68k (HP 9000 Series 300) has two window systems, and Archaic ha
 - **Ctrl-Q** quits. In Windows/9000 the window's Destroy quits too.
 - Archaic looks for WRP at `http://10.0.2.2:8080/`: your computer, in the kit's network (QEMU NAT).
   On another network: `archaic HOST:8080`, or set `WRP` to `HOST:8080`. No name server: give addresses as numbers.
-- The 98550 screen has 8 bits: the pictures have the 216 web colors.
+- The 98550 screen has 8 bits and one color map for the whole screen. `archaic` (X11) shows the 216 web colors.
+  `archaic9000` takes the nearest colors of the map that Windows/9000 has, and changes none of them, so the other
+  windows keep their colors (pull request #3, by beario-bear).
 
 ## Building on HP-UX 7
 
@@ -57,4 +59,5 @@ Needs the `cc` that comes with HP-UX 7 (K&R C only), X11R3 (`/usr/lib/libX11.a`)
   a repaint, Destroy. Prev and Next scroll a page, the up and down arrows a quarter of the window.
 - No `printf` command, and `grep` has no `\|` (use `egrep`). The tty's erase key is `#` and its kill key `@`.
 - Tested in the kit, through WRP 4.15.0: Wikipedia's HP-UX article in `archaic9000`, its HP 9000 article in `archaic`,
-  in 216 colors, with clicks, typing and Page Down.
+  in 216 colors, with clicks, typing and Page Down. On 2027-01-01, with the palette change: a colour page in
+  `archaic9000` next to W9 Desktop (github.com/beario-bear/w9desktop), whose windows kept their colors.
