@@ -30,7 +30,7 @@ char *malloc();
 
 #define NOMASK ((fd_set *)0)
 
-static int wmfd = -1, gfd = -1;
+static int wmfd = -1, gfd = -1, wd = -1;
 static int ncol, unique;	/* the color map's cells and distinct colors */
 static int rgb[256][3];
 /* a direct-mapped cache of RGB values and their palette indices */
@@ -181,9 +181,14 @@ int *w, *h;
 	wrecover(gfd, SETRECOVER);	/* so that autodestroy works */
 	wautodestroy(gfd, SETAUTODESTROY);	/* gone at the last close */
 	palette();
-	wgskbd(gfd, 2);			/* packets: winput_read */
-	winput_conf(gfd, K_TRACK, 1);	/* and the mouse moves */
-	fcntl(gfd, F_SETFL, fcntl(gfd, F_GETFL, 0) | O_NDELAY);
+	/* Keep input packets and Starbase output on separate descriptors. */
+	wd = open(path, O_RDWR | O_NDELAY);
+	if (wd < 0 || winit(wd) < 0 || wgskbd(wd, 2) < 0) {
+		g_close();
+		return -1;
+	}
+	winput_conf(wd, K_TRACK, 0);
+	wsetecho(gfd, 3, 0, 0, FALSE);
 	wscroll_set(gfd, SCROLLBAR_H | SCROLLBAR_V, SCROLLBAR_USERMODE);
 	wtop(gfd, SETTOP);
 	wselect(gfd, SETSELECT);
@@ -201,11 +206,13 @@ long g_colors()
 
 void g_close()
 {
+	if (wd >= 0)
+		close(wd);
 	if (gfd >= 0)
 		gclose(gfd);
 	if (wmfd >= 0)
 		close(wmfd);
-	gfd = wmfd = -1;
+	wd = gfd = wmfd = -1;
 }
 
 void g_title(s)
@@ -374,6 +381,7 @@ int b;
 		obut |= 1 << b;
 		e->type = E_DOWN;
 	}
+	winput_conf(wd, K_TRACK, obut != 0);
 	e->x = p->x;
 	e->y = p->y;
 	e->key = b;
@@ -414,6 +422,12 @@ struct event_code *p;
 	case K_BUTTON:
 		return button(e, p, p->data_byte >= K_BUTTON1 ?
 			p->data_byte - K_BUTTON1 + 1 : p->data_byte);
+	case K_USELECTED:
+	case K_OVERFLOW:
+		/* The release may have been lost; stop tracking until a new press. */
+		obut = 0;
+		winput_conf(wd, K_TRACK, 0);
+		return 0;
 	case K_MOUSE_MOVE:
 		if (!obut)
 			return 0;
@@ -460,7 +474,7 @@ int wait;
 		while (iev < nev)
 			if (packet(e, &ev[iev++]))
 				return 1;
-		nev = winput_read(gfd, ev, 25);
+		nev = winput_read(wd, ev, 25);
 		iev = 0;
 		if (nev > 0)
 			continue;
