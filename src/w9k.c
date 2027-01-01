@@ -11,7 +11,7 @@
  * keys, the mouse buttons, the mouse moves (K_TRACK), a new size, a
  * repaint, the window's Destroy. Prev and Next scroll a window, the up
  * and down arrows a quarter of it. Use native window scroll bars.
- * The window has no file to wait on: g_fd() is -1.
+ * Wait on the native input descriptor, with a geometry watchdog.
  *
  * Run it in a window of Windows/9000 (wmstart): $WMDIR names the window
  * manager's folder. mkhpux7 builds it as archaic9000.
@@ -20,6 +20,7 @@
 #include <sys/types.h>
 #include <sys/time.h>
 #include <fcntl.h>
+#include <errno.h>
 #include <window.h>
 #include <starbase.c.h>
 
@@ -291,15 +292,52 @@ long g_ms()
 	return (tv.tv_sec % 1000000L) * 1000L + tv.tv_usec / 1000;
 }
 
-/* wait ms milliseconds */
-static void nap(ms)
-int ms;
-{
-	struct timeval tv;
+#define W9_IDLE 5000L
+static int w9ready;
 
-	tv.tv_sec = 0;
-	tv.tv_usec = ms * 1000L;
-	select(0, NOMASK, NOMASK, NOMASK, &tv);
+/* wait ms milliseconds without a descriptor */
+static void w9pause(ms)
+long ms;
+{
+	struct timeval t;
+
+	if (ms <= 0)
+		return;
+	t.tv_sec = ms / 1000;
+	t.tv_usec = (ms % 1000) * 1000;
+	select(0, NOMASK, NOMASK, NOMASK, &t);
+}
+
+/* A readiness notification with no packets can be spurious. Pause only
+ * in that case (or on an unusable descriptor), not on normal delivery. */
+static void w9wait(fd, ms)
+int fd;
+long ms;
+{
+	fd_set fds;
+	struct timeval t;
+	int r;
+
+	if (ms <= 0)
+		return;
+	if (w9ready) {
+		w9ready = 0;
+		w9pause(ms < 20 ? ms : 20);
+		return;
+	}
+	if (fd < 0 || fd >= FD_SETSIZE) {
+		w9pause(ms < 100 ? ms : 100);
+		return;
+	}
+	FD_ZERO(&fds);
+	FD_SET(fd, &fds);
+	t.tv_sec = ms / 1000;
+	t.tv_usec = (ms % 1000) * 1000;
+	r = select(fd + 1, &fds, NOMASK, NOMASK, &t);
+	if (r > 0)
+		w9ready = 1;
+	else if (r < 0 && errno != EINTR)
+		w9pause(ms < 100 ? ms : 100);
 }
 
 static int scrl(e, y, unit)
@@ -469,7 +507,7 @@ int g_event(e, wait)
 Event *e;
 int wait;
 {
-	int t = 0;
+	long start = g_ms(), now, elapsed;
 
 	for (;;) {
 		while (iev < nev)
@@ -477,15 +515,18 @@ int wait;
 				return 1;
 		nev = winput_read(wd, ev, 25);
 		iev = 0;
-		if (nev > 0)
+		if (nev > 0) {
+			w9ready = 0;
 			continue;
+		}
 		nev = 0;
 		if (g_ms() < geometry_checked || g_ms() - geometry_checked >= 5000L)
 			if (newsize(e))
 				return 1;
-		if (!wait || (wait == 2 && t >= 100))
+		now = g_ms();
+		elapsed = now >= start ? now - start : 0;
+		if (!wait || (wait == 2 && elapsed >= 100))
 			return 0;
-		nap(20);
-		t += 20;
+		w9wait(wd, wait == 2 ? 100L - elapsed : W9_IDLE);
 	}
 }
