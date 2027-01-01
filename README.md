@@ -70,6 +70,9 @@ Sony NEWS-OS 6.1.2 on a Sony NWS-4000 (LEMU)
 ![Archaic in LEMU (QEMU): OMRON UniOS-U 1.40 with uwm on an OMRON LUNA-68K, 1280 x 1024, showing Wikipedia's LUNA article in 216 colors](screenshots/lemu-unios.png)<br>
 OMRON UniOS-U 1.40 on an OMRON LUNA-68K (LEMU)
 
+![Archaic in LEMU (QEMU): xv6 on a RISC-V virt machine, 1024 x 768, showing Wikipedia's xv6 article in 216 colors](screenshots/lemu-xv6.png)<br>
+xv6, MIT's teaching Unix, on RISC-V (LEMU)
+
 ![Archaic in Snow: System 6.0.8 on a Macintosh IIcx, showing Wikipedia](screenshots/snow.png)<br>
 System 6.0.8 on a Macintosh IIcx (Snow)
 
@@ -180,6 +183,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | QNX 4.25 on a PC (Pentium) | Photon 1.14, in color | TCP/IP 5 (BSD sockets) | build it on QNX: `sh mkqnx4` |
 | Atari System V 1.1-06 (UNIX System V Release 4.0) on an Atari TT030 | X11 | BSD sockets (Riebl card) | release: `archaic-asv`, or in the ASV disk `asv-ultimate` |
 | MINIX 2.0.2 on an Atari ST or Mega STE | MGR | MINIX's TCP/IP (`/dev/tcp`), SLIP | in the MINIX kit, or build it on MINIX: `sh mkminixst` |
+| xv6 (MIT's teaching Unix) on RISC-V | the whole screen, in color (the kernel of LEMU's kit) | microps (TCP/IP) | in the xv6 kit `xv6-riscv64-lemu`, or `sh mkxv6` |
 | 9front (Plan 9) on a PC (386) or arm64 | rio (libdraw), in color | APE's BSD sockets | release: `archaic-plan9386`, `archaic-plan9arm64`, or build it on 9front: `cd src; mk` |
 | Windows NT 3.1 and newer on x86, MIPS and Alpha, NT 3.51 and newer on PowerPC, NT 3.5 and 4.0 on ARM (PINT, the Raspberry Pi) | Win32 (GDI), in color | Winsock | `make nt`: `archaic-ntx86.exe`, `archaic-ntmips.exe`, `archaic-ntalpha.exe`, `archaic-ntppc.exe`, `archaic-ntarm.exe` |
 | OS/2 Warp PowerPC Edition on an IBM 40P | Presentation Manager, in color | its own TCP/IP: SLIP on COM2, to `slirpbridge` on the host | release: `archaic-os2ppc.exe`, or build on OS/2 Warp 4 (Intel) with IBM's PowerPC SDK: `mkos2ppc.cmd` (see [ports/os2ppc.md](ports/os2ppc.md)) |
@@ -298,6 +302,7 @@ On the old systems, copy the sources in, then:
 | NCR MP-RAS 3 | `sh mkmpras` | NCR's cc (`-Xa`) |
 | INTERACTIVE UNIX | `sh mkisc` | ISC's cc |
 | MINIX 2.0.2 (Atari ST) | `sh mkminixst` | gcc |
+| xv6 (RISC-V) | `sh mkxv6 XV6DIR`, on your computer | a riscv64 gcc |
 | QNX 2 | `sh mkqnx2` | C86 Plus (`cq`), and nasm for `qnx0.asm` |
 
 With the whole repository, `make` runs the right script on AIX, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1 and INTERACTIVE UNIX.

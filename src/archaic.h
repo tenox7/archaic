@@ -165,6 +165,9 @@ extern char ident[];
 #ifdef MINIXST			/* Minix 2.0 on the Atari ST in Hatari (mkminixst) */
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
+#ifdef XV6			/* xv6 for RISC-V in LEMU (mkxv6) */
+#define DEFURL "http://10.0.2.2:8080/"
+#endif
 #ifndef DEFURL
 #define DEFURL "http://127.0.0.1:8080/"
 #endif
@@ -192,6 +195,9 @@ extern char ident[];
 #endif
 #ifdef QNX2
 #define WRPFILE "/config/archaic.wrp"
+#endif
+#ifdef XV6			/* no environment */
+#define WRPFILE "/archaic.wrp"
 #endif
 #ifdef PLAN9			/* its variable is home */
 #define WRPFILE "lib/archaic"

@@ -1,0 +1,24 @@
+#!/bin/sh
+# mkxv6 - build Archaic for xv6 (RISC-V) with microps' TCP/IP and a screen,
+# on another computer with a riscv64 gcc:
+#	sh mkxv6 XV6DIR
+# XV6DIR is the built source of LEMU's xv6 kit (pandax381/xv6-riscv-net
+# with machines/riscv-virt/xv6/xv6-riscv-lemu.patch). It makes
+# XV6DIR/user/_archaic, and XV6DIR's Makefile then puts it in fs.img.
+# TOOLPREFIX: the compiler's prefix. See ports/xv6.md.
+X=${1:?usage: mkxv6 XV6DIR}
+P=${TOOLPREFIX:-riscv64-linux-gnu-}
+O=$X/user/archaic.obj
+# no errors of an old C: K&R functions, as in all of Archaic
+F="-DXV6 -Ixv6 -I$X -std=gnu89 -Os -ffreestanding -fno-builtin -fno-common
+ -nostdinc -isystem `${P}gcc -print-file-name=include` -mcmodel=medany
+ -fno-pie -no-pie -fno-stack-protector -fno-strict-aliasing
+ -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables"
+mkdir -p $O
+for f in main page html http gif pic update fb xv6 nxv6 xv6lib
+do
+	${P}gcc $F -c -o $O/$f.o $f.c || exit 1
+done
+${P}ld -z max-page-size=4096 --gc-sections -T $X/user/user.ld -e xv6_start -s \
+	-o $X/user/_archaic $O/*.o $X/user/ulib.o $X/user/usys.o $X/user/umalloc.o || exit 1
+ls -l $X/user/_archaic
