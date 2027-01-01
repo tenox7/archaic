@@ -10,7 +10,7 @@
  * is covered). Input comes as packets (wgskbd mode 2, winput_read):
  * keys, the mouse buttons, the mouse moves (K_TRACK), a new size, a
  * repaint, the window's Destroy. Prev and Next scroll a window, the up
- * and down arrows a quarter of it. Archaic draws its own scroll bar.
+ * and down arrows a quarter of it. Use native window scroll bars.
  * The window has no file to wait on: g_fd() is -1.
  *
  * Run it in a window of Windows/9000 (wmstart): $WMDIR names the window
@@ -45,11 +45,26 @@ static char wname[WINNAMEMAX + 8];
 
 #define BAND 16				/* g_flush's rows at a time */
 
-int g_bar = 1;
+int g_bar = 0;
 
+/* show the page's place in the window manager's vertical scrollbar */
 void g_sbar(pos, max, vis)
 long pos, max, vis;
 {
+	int size;
+
+	if (gfd < 0)
+		return;
+	if (max <= 0) {
+		wscroll_set(gfd, SCROLLBAR_V, SCROLLBAR_USERMODE);
+		return;
+	}
+	/* The elevator occupies the visible fraction of the whole page. */
+	size = (int)((double)vis * max / (max + vis));
+	if (size < 1)
+		size = 1;
+	wscroll_set(gfd, SCROLLBAR_V, SCROLLBAR_USERMODE | SCROLLBAR_ARROWS |
+		SCROLLBAR_ELEVATOR | SCROLLBAR_SCALE, (int)pos, 0, (int)max, size);
 }
 
 /* read the shared palette without changing the other windows' colors */
@@ -169,6 +184,7 @@ int *w, *h;
 	wgskbd(gfd, 2);			/* packets: winput_read */
 	winput_conf(gfd, K_TRACK, 1);	/* and the mouse moves */
 	fcntl(gfd, F_SETFL, fcntl(gfd, F_GETFL, 0) | O_NDELAY);
+	wscroll_set(gfd, SCROLLBAR_H | SCROLLBAR_V, SCROLLBAR_USERMODE);
 	wtop(gfd, SETTOP);
 	wselect(gfd, SETSELECT);
 	if (fb_size(gw, gh) < 0 || band(gw) < 0)
@@ -410,6 +426,14 @@ struct event_code *p;
 		e->y = p->y;
 		e->key = 0;
 		return 1;
+	case K_SB_ARROW:
+		if (p->y)
+			return scrl(e, p->y, S_STEP);
+		return 0;
+	case K_ELEV_CT:
+		if (p->x == SCROLLBAR_V)
+			return scrl(e, p->y, S_TO);
+		return 0;
 	case K_SIZE_LR_CT:
 		return newsize(e);
 	case K_REPAINT:
