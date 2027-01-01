@@ -1,0 +1,10 @@
+# mksolaris - build Archaic on Solaris 2 (SunOS 5) for X11: sh mksolaris
+# CC is gcc, or Sun's cc: CC=cc sh mksolaris. -DSOLARIS2 names the system
+# (archaic.h).
+# X11 (OpenWindows) is in /usr/openwin. -R: the program finds its
+# libraries there with no LD_LIBRARY_PATH. The network is BSD sockets
+# (nsock.c): in libsocket and libnsl, as on System V Release 4.
+CC=${CC:-gcc}
+$CC -O -DSOLARIS2 -I/usr/openwin/include -c main.c page.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o nsock.o x11.o -L/usr/openwin/lib -R/usr/openwin/lib -lX11 -lsocket -lnsl &&
+ls -l archaic

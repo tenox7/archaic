@@ -60,6 +60,10 @@ struct timeval *t;
 #include <select.h>		/* Plan 9's APE: select() is here */
 #endif
 #include <sys/ioctl.h>
+#ifdef SOLARIS2
+#undef SYSNAME			/* Solaris 2: netinet/in.h has one too */
+#include <sys/filio.h>	/* and FIONBIO is here */
+#endif
 #include <netinet/in.h>
 #include <netdb.h>
 #include <errno.h>

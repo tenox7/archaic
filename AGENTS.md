@@ -55,6 +55,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/mk3b2`, `bin2c.c` | 3B2 script: compile and link with the 3B2's cc and `dmdcc`. `bin2c` puts the terminal's part into `archaic` as a C table (`dmdm.h`) |
 | `src/sunview.c` | display for SunView (SunOS 3 and 4) |
 | `src/mksunview` | SunOS 3 and 4 script: compile and link with Sun's cc |
+| `src/mksolaris` | Solaris 2 script: compile and link with gcc or Sun's cc |
 | `src/mkhpux` | HP-UX 9 script (PA-RISC and 68k): compile and link with HP's cc, for X11 (`x11.c`, `nsock.c`) |
 | `src/mkhpux7` | HP-UX 7 script (68k): HP's K&R cc. `archaic` for X11R3 (`x11.c`), `archaic9000` for Windows/9000 (`w9k.c`, `fb.c`, Starbase). See `ports/hpux7.md` |
 | `src/mkdgux` | DG/UX R4.20 script: compile and link with DG/UX's cc, for X11 (`x11.c`, `nsock.c`) |
@@ -1077,6 +1078,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | AT&T 3B2 (with a DMD 5620) | `u3b2` | `3b2` |
 | SunOS 4 (Sun-4) | `SUNVIEW` (mksunview), `sparc` | `sun4` |
 | SunOS 3.5 (Sun-3) | `SUNVIEW` (mksunview), `mc68020` | `sun3` |
+| Solaris 2.5.1 (PowerPC) | `SOLARIS2` (mksolaris), `__ppc` | `solaris251ppc` |
 | HP-UX 7 on the 68k, X11 | `__hpux`, `HPUX7` (mkhpux7) | `hpux7m68k` |
 | HP-UX 7 on the 68k, Windows/9000 | `__hpux`, `HPUX7`, `W9K` (mkhpux7) | `hpux7m68kw9k` |
 | HP-UX 9 (PA-RISC) | `__hpux` | `hpux9` |
@@ -1159,9 +1161,9 @@ make test         # sh test/run.sh
 ```
 
 - `make` needs X11 (on macOS: XQuartz in `/opt/X11`). On NetBSD, `make` adds `/usr/X11R7` and its run path (`-Wl,-R`).
-- On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1, ASV, INTERACTIVE UNIX, MIPS RISC/os and NEWS-OS 5, `make` (or `gmake`) runs the system's script in `src`
+- On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX, Ultrix, SunOS, Solaris 2, A/UX, Dell UNIX, UnixWare 1, ASV, INTERACTIVE UNIX, MIPS RISC/os and NEWS-OS 5, `make` (or `gmake`) runs the system's script in `src`
   (see each system's file in `ports/`), and moves `archaic` up (on A/UX also `%archaic`). `CC` goes to the scripts that take it
-  (`mkaix`, `mkaixps2`, `mkaixia64`, `mkultrix`, `mkriscos`): `CC=gcc gmake`. SunOS 3: put `/usr/5bin` (its `uname`) on the PATH.
+  (`mkaix`, `mkaixps2`, `mkaixia64`, `mkultrix`, `mkriscos`, `mksolaris`): `CC=gcc gmake`. SunOS 3: put `/usr/5bin` (its `uname`) on the PATH.
 - `make cocoa` needs only the Xcode command line tools.
 - `make sdl` needs SDL 2: `sdl2-config` on the PATH (`brew install sdl2`).
 - `make headless` and `make sixel` need only a C compiler.
@@ -1306,6 +1308,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | AT&T 3B2 with a DMD 5620 | [ports/3b2.md](ports/3b2.md) | Open SIMH, dmd5620 |
 | SunOS 4 with SunView (Sun-4) | [ports/sun4.md](ports/sun4.md) | QEMU |
 | SunOS 3.5 with SunView (Sun-3) | [ports/sun3.md](ports/sun3.md) | TME |
+| Solaris 2.5.1 (X11) on PowerPC | [ports/solaris.md](ports/solaris.md) | QEMU (LEMU) |
 | HP-UX 7 (X11, Windows/9000), 68k | [ports/hpux7.md](ports/hpux7.md) | QEMU (LEMU) |
 | HP-UX 9 (X11), PA-RISC and 68k | [ports/hpux9.md](ports/hpux9.md) | QEMU (LEMU) |
 | DG/UX R4.20 (X11) | [ports/dgux.md](ports/dgux.md) | 86Box |

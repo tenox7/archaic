@@ -106,6 +106,7 @@ char *geom;
 int *w, *h;
 {
 	static XSizeHints hints;
+	static XWMHints wmh;
 	static XGCValues gv;
 	static char *names[] = { "6x13", "fixed", "9x15" };
 	Atom proto;
@@ -141,6 +142,11 @@ int *w, *h;
 	hints.width = gw;
 	hints.height = gh;
 	XSetNormalHints(dpy, win, &hints);
+	/* ICCCM: the window wants the keys. OpenWindows' olwm gives them only
+	 * to a window that says so */
+	wmh.flags = InputHint;
+	wmh.input = True;
+	XSetWMHints(dpy, win, &wmh);
 	XStoreName(dpy, win, "Archaic");
 	XSelectInput(dpy, win, ExposureMask | KeyPressMask | ButtonPressMask |
 		ButtonReleaseMask | ButtonMotionMask | StructureNotifyMask);

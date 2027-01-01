@@ -69,7 +69,8 @@ extern char ident[];
  * build: the RISC/os kit's NAT) and Plan 9 (PLAN9, mkfile's build).
  * PTX4 (mkptx's build) is Sequent DYNIX/ptx, in its kit: QEMU's NAT,
  * 10.0.2.2. MPRAS (mkmpras's build) is NCR MP-RAS: 192.168.1.10, in its
- * kit and on the LAN. sony (Sony's cc) is NEWS-OS: 192.168.1.10, in its
+ * kit and on the LAN. SOLARIS2 (mksolaris's build) is Solaris 2, in its
+ * kit: QEMU's NAT, 10.0.2.2. sony (Sony's cc) is NEWS-OS: 192.168.1.10, in its
  * kits (QEMU's NAT) and on the LAN. UNIOS (mkunios's build) is OMRON
  * UniOS-U: 200.10.10.1, in its kit (QEMU's NAT; td1 in its /etc/hosts).
  * VWS (mkvws.com's build) is VMS with VWS in SIMH: SIMH's NAT
@@ -132,6 +133,9 @@ extern char ident[];
 #endif
 #ifdef MPRAS
 #define DEFURL "http://192.168.1.10:8080/"
+#endif
+#ifdef SOLARIS2
+#define DEFURL "http://10.0.2.2:8080/"
 #endif
 #ifdef sony
 #define DEFURL "http://192.168.1.10:8080/"
@@ -305,6 +309,12 @@ extern char ident[];
 #endif
 #ifdef MPRAS
 #define SYSID "@(#)Archaic for mpras"
+#endif
+/* Solaris 2 (mksolaris): a system for each CPU. PowerPC had only 2.5.1 */
+#ifdef SOLARIS2
+#ifdef __ppc
+#define SYSID "@(#)Archaic for solaris251ppc"
+#endif
 #endif
 #ifdef QNX4
 #define SYSID "@(#)Archaic for qnx4"

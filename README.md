@@ -49,6 +49,9 @@ SunOS 4.1.4 with SunView on a SPARCstation 5 (LEMU)
 ![Archaic in TME: SunOS 3.5 with SunView on a Sun-3/160, showing Wikipedia](screenshots/tme.png)<br>
 SunOS 3.5 with SunView on a Sun-3/160 (TME)
 
+![Archaic in LEMU (QEMU): Solaris 2.5.1 for PowerPC with OpenWindows on an IBM 40P, showing Wikipedia's Solaris article in 216 colors](screenshots/lemu-solaris.png)<br>
+Solaris 2.5.1 for PowerPC with OpenWindows on an IBM 40P (LEMU)
+
 ![Archaic in 86Box: DG/UX R4.20 on a Pentium PC, showing Wikipedia in 216 colors](screenshots/86box-dgux.png)<br>
 DG/UX R4.20 on a Pentium PC (86Box)
 
@@ -151,6 +154,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | UNIX System V Release 3.2 on an AT&T 3B2 | layers, on a DMD 5620 terminal (the Blit) | WIN/3B on its Ethernet board | release: `archaic-3b2`, or in the 3B2 kit |
 | SunOS 4.1 on a Sun-4 (SPARC) | SunView, in color | BSD sockets | release: `archaic-sun4`, or in the SunOS 4 kit |
 | SunOS 3.5 on a Sun-3 (68020) | SunView | BSD sockets | release: `archaic-sun3`, or in the Sun-3 kit |
+| Solaris 2.5.1 on PowerPC (IBM 40P) | X11, in color | BSD sockets | release: `archaic-solaris251ppc`, or in the Solaris PowerPC kit |
 | HP-UX 9 on an HP 9000/700 (PA-RISC) | X11, in color | BSD sockets | release: `archaic-hpux9`, or in the HP-UX kit |
 | HP-UX 9.10 on an HP 9000/370 (68030) | X11, in color | BSD sockets | release: `archaic-hpux9m68k`, or in the HP-UX 9.10 68k kit |
 | HP-UX 7.0 on an HP 9000/370 (68030) | X11 or Windows/9000, in color | BSD sockets | release: `archaic-hpux7m68k` (X11), `archaic-hpux7m68kw9k` (Windows/9000) |
@@ -289,6 +293,7 @@ On the old systems, copy the sources in, then:
 | 3B1 | `sh mkunixpc` | gcc 2.5.8 |
 | 3B2 with a DMD 5620 | `sh mk3b2` | AT&T's cc (C Issue 4.2), and `dmdcc` for the terminal |
 | SunOS 3 and 4 | `sh mksunview` | Sun's cc |
+| Solaris 2 | `sh mksolaris` | gcc, or Sun's cc |
 | HP-UX 7 | `sh mkhpux7` | HP's cc |
 | HP-UX 9 | `sh mkhpux` | HP's cc |
 | DG/UX R4.20 | `sh mkdgux` | DG/UX's cc (GCC 2.7.2) |
@@ -305,7 +310,7 @@ On the old systems, copy the sources in, then:
 | xv6 (RISC-V) | `sh mkxv6 XV6DIR`, on your computer | a riscv64 gcc |
 | QNX 2 | `sh mkqnx2` | C86 Plus (`cq`), and nasm for `qnx0.asm` |
 
-With the whole repository, `make` runs the right script on AIX, HP-UX, DG/UX, Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1 and INTERACTIVE UNIX.
+With the whole repository, `make` runs the right script on AIX, HP-UX, DG/UX, Ultrix, SunOS, Solaris 2, A/UX, Dell UNIX, UnixWare 1 and INTERACTIVE UNIX.
 `CC=gcc make` uses gcc where the script takes it.
 
 Which files to copy and how, the facts of each system, and how to port:
