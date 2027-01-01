@@ -9,35 +9,54 @@
 #include "font6x13.h"
 
 #ifdef NOPROTO
-char *malloc();
+char *malloc(), *realloc();
 void free();
 #else
 #include <stdlib.h>
 #endif
 
 unsigned int *fb;
+static long fb_capacity;
 int fbw, fbh;
 int fbx0, fby0, fbx1, fby1;
+
+/* keep the old allocation and dimensions if the allocation fails */
+int fb_reserve(n)
+long n;
+{
+	unsigned int *p;
+
+	if (n < 0)
+		return -1;
+	if (n <= fb_capacity)
+		return 0;
+	if (n > 0x7fffffffL / (long)sizeof *p)
+		return -1;
+	p = fb ? (unsigned int *)realloc((char *)fb, n * sizeof *p) :
+		(unsigned int *)malloc(n * sizeof *p);
+	if (!p)
+		return -1;
+	fb = p;
+	fb_capacity = n;
+	return 0;
+}
 
 int fb_size(w, h)
 int w, h;
 {
-	unsigned int *p;
 	long i, n;
 
 	if (w < 1)
 		w = 1;
 	if (h < 1)
 		h = 1;
+	if ((long)w > 0x7fffffffL / h)
+		return -1;
 	n = (long)w * h;
-	p = (unsigned int *)malloc(n * sizeof *p);
-	if (!p)
+	if (fb_reserve(n) < 0)
 		return -1;
 	for (i = 0; i < n; ++i)
-		p[i] = FB_WHITE;
-	if (fb)
-		free((char *)fb);
-	fb = p;
+		fb[i] = FB_WHITE;
 	fbw = w;
 	fbh = h;
 	fbx0 = fby0 = 0;

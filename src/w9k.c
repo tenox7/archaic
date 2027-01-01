@@ -37,14 +37,11 @@ static int rgb[256][3];
 static unsigned int tag[4096];
 static unsigned char mapped[4096], valid[4096];
 static int obut;			/* the buttons that are down */
-static unsigned char *row;		/* a band of g_flush's color numbers */
-static int rowh;			/* its rows */
+static unsigned char row[65536];		/* a band of g_flush's color numbers */
 static struct event_code ev[25];	/* winput_read's packets */
 static int nev, iev;
 static long geometry_checked;
 static char wname[WINNAMEMAX + 8];
-
-#define BAND 16				/* g_flush's rows at a time */
 
 int g_bar = 0;
 
@@ -105,16 +102,6 @@ static void palette()
 		rgb[0][0] = rgb[0][1] = rgb[0][2] = 0;
 		rgb[1][0] = rgb[1][1] = rgb[1][2] = 255;
 	}
-}
-
-static int band(w)
-int w;
-{
-	if (row)
-		free((char *)row);
-	row = (unsigned char *)malloc((unsigned)(w * BAND));
-	rowh = row ? BAND : 0;
-	return row ? 0 : -1;
 }
 
 int g_open(geom, w, h)
@@ -192,7 +179,9 @@ int *w, *h;
 	wscroll_set(gfd, SCROLLBAR_H | SCROLLBAR_V, SCROLLBAR_USERMODE);
 	wtop(gfd, SETTOP);
 	wselect(gfd, SETSELECT);
-	if (fb_size(gw, gh) < 0 || band(gw) < 0) {
+	/* reserve the largest view once, if memory permits */
+	fb_reserve((long)sw * sh);
+	if (fb_size(gw, gh) < 0) {
 		g_close();
 		return -1;
 	}
@@ -269,7 +258,8 @@ void g_flush()
 	unsigned char *d;
 	int x0 = fbx0, w = fbx1 - fbx0, y, n, i, j;
 
-	if (w > 0 && fby1 > fby0 && row) {
+	if (w > 0 && fby1 > fby0 && w <= sizeof row) {
+		int rowh = sizeof row / w;
 		for (y = fby0; y < fby1; y += n) {
 			n = fby1 - y;
 			if (n > rowh)
@@ -404,9 +394,10 @@ Event *e;
 		return 0;
 	if (w == fbw && h == fbh)
 		return 0;
-	if (fb_size(w, h) < 0 || band(w) < 0) {
-		e->type = E_QUIT;
-		return 1;
+	if (fb_size(w, h) < 0) {
+		fprintf(stderr, "archaic: cannot resize framebuffer to %dx%d\n", w, h);
+		wsize(wd, fbw, fbh);
+		return 0;
 	}
 	e->type = E_SIZE;
 	e->w = w;
