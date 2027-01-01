@@ -59,6 +59,8 @@ Needs the `cc` that comes with HP-UX 7 (K&R C only), X11R3 (`/usr/lib/libX11.a`)
   a repaint, Destroy. The input descriptor is separate from Starbase. Prev and Next scroll a page,
   the up and down arrows a quarter of the window. The native scrollbar supplies arrows and an elevator.
   Input waits on the descriptor, with a periodic size check.
+- Windows/9000: non-retained windows use the software framebuffer for repaints instead of allocating
+  a full-screen retained raster for each window. More than one Archaic can then run at once.
 - No `printf` command, and `grep` has no `\|` (use `egrep`). The tty's erase key is `#` and its kill key `@`.
 - Tested in the kit, through WRP 4.15.0: Wikipedia's HP-UX article in `archaic9000`, its HP 9000 article in `archaic`,
   in 216 colors, with clicks, typing and Page Down. On 2027-01-01, with the palette change: a colour page in

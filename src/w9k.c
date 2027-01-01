@@ -6,8 +6,8 @@
  * Use the existing system color table, shared by other windows. Map
  * RGB pixels to its nearest entries without changing any colors.
  *
- * The window is retained (the window manager keeps its pixels when it
- * is covered). Input comes as packets (wgskbd mode 2, winput_read):
+ * The window is not retained: the software framebuffer supplies repaints.
+ * Input comes as packets (wgskbd mode 2, winput_read):
  * keys, the mouse buttons, the mouse moves (K_TRACK), a new size, a
  * repaint, the window's Destroy. Prev and Next scroll a window, the up
  * and down arrows a quarter of it. Use native window scroll bars.
@@ -150,7 +150,7 @@ int *w, *h;
 			sprintf(wname, "archaic%d", i);
 		wmpathmake("WMDIR", wname, path);
 		if (wcreate_graphics(wmfd, path, x, y, gw, gh, sw, sh,
-			SETRETAIN, 1) == 0)	/* 1: a normal border */
+			SETNORETAIN, 1) == 0)	/* 1: a normal border */
 			break;
 	}
 	if (i == 10) {
