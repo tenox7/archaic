@@ -6,12 +6,12 @@
  * Use the existing system color table, shared by other windows. Map
  * RGB pixels to its nearest entries without changing any colors.
  *
- * The window is retained (the window manager keeps its pixels when it
- * is covered). Input comes as packets (wgskbd mode 2, winput_read):
+ * The window is not retained: the software framebuffer supplies repaints.
+ * Input comes as packets (wgskbd mode 2, winput_read):
  * keys, the mouse buttons, the mouse moves (K_TRACK), a new size, a
  * repaint, the window's Destroy. Prev and Next scroll a window, the up
- * and down arrows a quarter of it. Archaic draws its own scroll bar.
- * The window has no file to wait on: g_fd() is -1.
+ * and down arrows a quarter of it. Use native window scroll bars.
+ * Wait on the native input descriptor, with a geometry watchdog.
  *
  * Run it in a window of Windows/9000 (wmstart): $WMDIR names the window
  * manager's folder. mkhpux7 builds it as archaic9000.
@@ -20,6 +20,7 @@
 #include <sys/types.h>
 #include <sys/time.h>
 #include <fcntl.h>
+#include <errno.h>
 #include <window.h>
 #include <starbase.c.h>
 
@@ -30,26 +31,40 @@ char *malloc();
 
 #define NOMASK ((fd_set *)0)
 
-static int wmfd = -1, gfd = -1;
+static int wmfd = -1, gfd = -1, wd = -1;
 static int ncol, unique;	/* the color map's cells and distinct colors */
 static int rgb[256][3];
 /* a direct-mapped cache of RGB values and their palette indices */
 static unsigned int tag[4096];
 static unsigned char mapped[4096], valid[4096];
 static int obut;			/* the buttons that are down */
-static unsigned char *row;		/* a band of g_flush's color numbers */
-static int rowh;			/* its rows */
+static int dead;			/* the window manager destroyed the window */
+static unsigned char row[65536];		/* a band of g_flush's color numbers */
 static struct event_code ev[25];	/* winput_read's packets */
 static int nev, iev;
+static long geometry_checked;
 static char wname[WINNAMEMAX + 8];
 
-#define BAND 16				/* g_flush's rows at a time */
+int g_bar = 0;
 
-int g_bar = 1;
-
+/* show the page's place in the window manager's vertical scrollbar */
 void g_sbar(pos, max, vis)
 long pos, max, vis;
 {
+	int size;
+
+	if (gfd < 0)
+		return;
+	if (max <= 0) {
+		wscroll_set(gfd, SCROLLBAR_V, SCROLLBAR_USERMODE);
+		return;
+	}
+	/* The elevator occupies the visible fraction of the whole page. */
+	size = (int)((double)vis * max / (max + vis));
+	if (size < 1)
+		size = 1;
+	wscroll_set(gfd, SCROLLBAR_V, SCROLLBAR_USERMODE | SCROLLBAR_ARROWS |
+		SCROLLBAR_ELEVATOR | SCROLLBAR_SCALE, (int)pos, 0, (int)max, size);
 }
 
 /* read the shared palette without changing the other windows' colors */
@@ -91,16 +106,6 @@ static void palette()
 	}
 }
 
-static int band(w)
-int w;
-{
-	if (row)
-		free((char *)row);
-	row = (unsigned char *)malloc((unsigned)(w * BAND));
-	rowh = row ? BAND : 0;
-	return row ? 0 : -1;
-}
-
 int g_open(geom, w, h)
 char *geom;
 int *w, *h;
@@ -116,6 +121,7 @@ int *w, *h;
 	wmfd = open(path, O_RDWR);
 	if (wmfd < 0 || winit(wmfd) < 0) {
 		fprintf(stderr, "archaic: can't open the window manager %s\n", path);
+		g_close();
 		return -1;
 	}
 	if (wgetscreen(wmfd, &sw, &sh, &bpp, &ncol, &sfk) < 0) {
@@ -144,11 +150,12 @@ int *w, *h;
 			sprintf(wname, "archaic%d", i);
 		wmpathmake("WMDIR", wname, path);
 		if (wcreate_graphics(wmfd, path, x, y, gw, gh, sw, sh,
-			SETRETAIN, 1) == 0)	/* 1: a normal border */
+			SETNORETAIN, 1) == 0)	/* 1: a normal border */
 			break;
 	}
 	if (i == 10) {
 		fprintf(stderr, "archaic: can't make a window\n");
+		g_close();
 		return -1;
 	}
 	if (wminquire(wmfd, "WMDRIVER", driver) < 0 || !driver[0])
@@ -156,23 +163,37 @@ int *w, *h;
 	gfd = gopen(path, OUTDEV, driver, INIT);
 	if (gfd < 0) {
 		fprintf(stderr, "archaic: gopen %s %s failed\n", path, driver);
+		g_close();
 		return -1;
 	}
-	winit(gfd);
-	/* no clip: Starbase's default clips to a square in the middle of
-	 * the window's raster (the virtual device's 0 to 1 on both sides),
-	 * and dcblock_write lost the pixels outside it */
-	clip_indicator(gfd, CLIP_OFF);
+	if (winit(gfd) < 0) {
+		g_close();
+		return -1;
+	}
+	/* map both axes to the full window raster */
+	mapping_mode(gfd, TRUE);
+	clip_indicator(gfd, CLIP_TO_RECT);
 	wrecover(gfd, SETRECOVER);	/* so that autodestroy works */
 	wautodestroy(gfd, SETAUTODESTROY);	/* gone at the last close */
 	palette();
-	wgskbd(gfd, 2);			/* packets: winput_read */
-	winput_conf(gfd, K_TRACK, 1);	/* and the mouse moves */
-	fcntl(gfd, F_SETFL, fcntl(gfd, F_GETFL, 0) | O_NDELAY);
+	/* Keep input packets and Starbase output on separate descriptors. */
+	wd = open(path, O_RDWR | O_NDELAY);
+	if (wd < 0 || winit(wd) < 0 || wgskbd(wd, 2) < 0) {
+		g_close();
+		return -1;
+	}
+	winput_conf(wd, K_TRACK, 0);
+	wsetecho(gfd, 3, 0, 0, FALSE);
+	wscroll_set(gfd, SCROLLBAR_H | SCROLLBAR_V, SCROLLBAR_USERMODE);
 	wtop(gfd, SETTOP);
 	wselect(gfd, SETSELECT);
-	if (fb_size(gw, gh) < 0 || band(gw) < 0)
+	/* reserve the largest view once, if memory permits */
+	fb_reserve((long)sw * sh);
+	if (fb_size(gw, gh) < 0) {
+		g_close();
 		return -1;
+	}
+	geometry_checked = g_ms();
 	*w = gw;
 	*h = gh;
 	return 0;
@@ -185,11 +206,16 @@ long g_colors()
 
 void g_close()
 {
-	if (gfd >= 0)
+	if (wd >= 0)
+		close(wd);
+	if (gfd >= 0) {
+		if (!dead)
+			wterminate(gfd);
 		gclose(gfd);
+	}
 	if (wmfd >= 0)
 		close(wmfd);
-	gfd = wmfd = -1;
+	wd = gfd = wmfd = -1;
 }
 
 void g_title(s)
@@ -201,7 +227,8 @@ char *s;
 	for (n = 0; s[n] && n < (int)sizeof t - 1; ++n)
 		t[n] = s[n];
 	t[n] = 0;
-	wsetlabel(gfd, t);
+	if (gfd >= 0 && !dead)
+		wsetlabel(gfd, t);
 }
 
 /* the closest existing color to 0xRRGGBB, cached by the full RGB value */
@@ -243,7 +270,10 @@ void g_flush()
 	unsigned char *d;
 	int x0 = fbx0, w = fbx1 - fbx0, y, n, i, j;
 
-	if (w > 0 && fby1 > fby0 && row) {
+	if (gfd < 0 || dead)
+		return;
+	if (w > 0 && fby1 > fby0 && w <= sizeof row) {
+		int rowh = sizeof row / w;
 		for (y = fby0; y < fby1; y += n) {
 			n = fby1 - y;
 			if (n > rowh)
@@ -275,15 +305,52 @@ long g_ms()
 	return (tv.tv_sec % 1000000L) * 1000L + tv.tv_usec / 1000;
 }
 
-/* wait ms milliseconds */
-static void nap(ms)
-int ms;
-{
-	struct timeval tv;
+#define W9_IDLE 5000L
+static int w9ready;
 
-	tv.tv_sec = 0;
-	tv.tv_usec = ms * 1000L;
-	select(0, NOMASK, NOMASK, NOMASK, &tv);
+/* wait ms milliseconds without a descriptor */
+static void w9pause(ms)
+long ms;
+{
+	struct timeval t;
+
+	if (ms <= 0)
+		return;
+	t.tv_sec = ms / 1000;
+	t.tv_usec = (ms % 1000) * 1000;
+	select(0, NOMASK, NOMASK, NOMASK, &t);
+}
+
+/* A readiness notification with no packets can be spurious. Pause only
+ * in that case (or on an unusable descriptor), not on normal delivery. */
+static void w9wait(fd, ms)
+int fd;
+long ms;
+{
+	fd_set fds;
+	struct timeval t;
+	int r;
+
+	if (ms <= 0)
+		return;
+	if (w9ready) {
+		w9ready = 0;
+		w9pause(ms < 20 ? ms : 20);
+		return;
+	}
+	if (fd < 0 || fd >= FD_SETSIZE) {
+		w9pause(ms < 100 ? ms : 100);
+		return;
+	}
+	FD_ZERO(&fds);
+	FD_SET(fd, &fds);
+	t.tv_sec = ms / 1000;
+	t.tv_usec = (ms % 1000) * 1000;
+	r = select(fd + 1, &fds, NOMASK, NOMASK, &t);
+	if (r > 0)
+		w9ready = 1;
+	else if (r < 0 && errno != EINTR)
+		w9pause(ms < 100 ? ms : 100);
 }
 
 static int scrl(e, y, unit)
@@ -339,6 +406,8 @@ struct event_code *p;
 		return key(e, '\t');
 	case K_DELETE_CHAR:
 		return key(e, 0177);
+	case K_STOP:
+		return key(e, 27);
 	}
 	return 0;
 }
@@ -358,6 +427,7 @@ int b;
 		obut |= 1 << b;
 		e->type = E_DOWN;
 	}
+	winput_conf(wd, K_TRACK, obut != 0);
 	e->x = p->x;
 	e->y = p->y;
 	e->key = b;
@@ -370,13 +440,17 @@ Event *e;
 {
 	int x, y, w, h, dx, dy, rw, rh;
 
-	if (wgetcoords(gfd, &x, &y, &w, &h, &dx, &dy, &rw, &rh) < 0)
+	geometry_checked = g_ms();
+	if (wgetcoords(wd, &x, &y, &w, &h, &dx, &dy, &rw, &rh) != 0)
+		return 0;
+	if (w <= 0 || h <= 0 || w > rw || h > rh)
 		return 0;
 	if (w == fbw && h == fbh)
 		return 0;
-	if (fb_size(w, h) < 0 || band(w) < 0) {
-		e->type = E_QUIT;
-		return 1;
+	if (fb_size(w, h) < 0) {
+		fprintf(stderr, "archaic: cannot resize framebuffer to %dx%d\n", w, h);
+		wsize(wd, fbw, fbh);
+		return 0;
 	}
 	e->type = E_SIZE;
 	e->w = w;
@@ -398,6 +472,12 @@ struct event_code *p;
 	case K_BUTTON:
 		return button(e, p, p->data_byte >= K_BUTTON1 ?
 			p->data_byte - K_BUTTON1 + 1 : p->data_byte);
+	case K_USELECTED:
+	case K_OVERFLOW:
+		/* The release may have been lost; stop tracking until a new press. */
+		obut = 0;
+		winput_conf(wd, K_TRACK, 0);
+		return 0;
 	case K_MOUSE_MOVE:
 		if (!obut)
 			return 0;
@@ -410,16 +490,29 @@ struct event_code *p;
 		e->y = p->y;
 		e->key = 0;
 		return 1;
+	case K_SB_ARROW:
+		if (p->y)
+			return scrl(e, p->y, S_STEP);
+		return 0;
+	case K_ELEV_CT:
+		if (p->x == SCROLLBAR_V)
+			return scrl(e, p->y, S_TO);
+		return 0;
 	case K_SIZE_LR_CT:
+	case K_SELECTED:
+	case K_MOVE_CT:
 		return newsize(e);
 	case K_REPAINT:
 	case K_ICON_EXP:
+		if (newsize(e))
+			return 1;
 		fbx0 = fby0 = 0;
 		fbx1 = fbw;
 		fby1 = fbh;
 		g_flush();
 		return 0;
 	case K_DESTROY:
+		dead = 1;
 		e->type = E_QUIT;
 		return 1;
 	}
@@ -430,20 +523,29 @@ int g_event(e, wait)
 Event *e;
 int wait;
 {
-	int t = 0;
+	long start = g_ms(), now, elapsed;
+
+	if (wd < 0 || dead)
+		return 0;
 
 	for (;;) {
 		while (iev < nev)
 			if (packet(e, &ev[iev++]))
 				return 1;
-		nev = winput_read(gfd, ev, 25);
+		nev = winput_read(wd, ev, 25);
 		iev = 0;
-		if (nev > 0)
+		if (nev > 0) {
+			w9ready = 0;
 			continue;
+		}
 		nev = 0;
-		if (!wait || (wait == 2 && t >= 100))
+		if (g_ms() < geometry_checked || g_ms() - geometry_checked >= 5000L)
+			if (newsize(e))
+				return 1;
+		now = g_ms();
+		elapsed = now >= start ? now - start : 0;
+		if (!wait || (wait == 2 && elapsed >= 100))
 			return 0;
-		nap(20);
-		t += 20;
+		w9wait(wd, wait == 2 ? 100L - elapsed : W9_IDLE);
 	}
 }

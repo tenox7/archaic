@@ -51,12 +51,16 @@ Needs the `cc` that comes with HP-UX 7 (K&R C only), X11R3 (`/usr/lib/libX11.a`)
 - cc defines `__hpux` and `__hp9000s300`. `mkhpux7` adds `-DHPUX7`, and `-DW9K` for the Windows/9000 build.
 - X11R3: `x11.c` builds as it is (it uses only X11R2 calls).
 - Windows/9000: the window is a graphics window of the window manager (`wcreate_graphics`), opened with Starbase (`gopen`).
-  `w9k.c` turns Starbase's clipping off (`clip_indicator(CLIP_OFF)`): by default Starbase clips to a square in the
-  middle of the window's raster, and `dcblock_write` lost the pixels left of it (128 pixels on a 1280-wide raster).
+  `w9k.c` uses anisotropic mapping and rectangular clipping: by default Starbase clips to a square
+  in the middle of the window's raster, and `dcblock_write` lost the pixels left of it.
 - Windows/9000: `wrecover` must come before `wautodestroy`, or the window stays on the screen after Archaic quits.
   A window left behind: `wdestroy /dev/screen/archaic`.
 - Input in Windows/9000: packets (`wgskbd` mode 2, `winput_read`): keys, the buttons, mouse moves (`K_TRACK`), a new size,
-  a repaint, Destroy. Prev and Next scroll a page, the up and down arrows a quarter of the window.
+  a repaint, Destroy. The input descriptor is separate from Starbase. Prev and Next scroll a page,
+  the up and down arrows a quarter of the window. The native scrollbar supplies arrows and an elevator.
+  Input waits on the descriptor, with a periodic size check.
+- Windows/9000: non-retained windows use the software framebuffer for repaints instead of allocating
+  a full-screen retained raster for each window. More than one Archaic can then run at once.
 - No `printf` command, and `grep` has no `\|` (use `egrep`). The tty's erase key is `#` and its kill key `@`.
 - Tested in the kit, through WRP 4.15.0: Wikipedia's HP-UX article in `archaic9000`, its HP 9000 article in `archaic`,
   in 216 colors, with clicks, typing and Page Down. On 2027-01-01, with the palette change: a colour page in
