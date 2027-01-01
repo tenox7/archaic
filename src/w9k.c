@@ -3,10 +3,8 @@
  * Starbase. It shows fb.c's screen in memory: g_flush writes the rows
  * that changed as bytes, a color number for each pixel (dcblock_write).
  *
- * The colors: on a screen of 256 colors (the 98550) the 216 web colors
- * go into cells 16 to 231 of the color map (define_color_table), and
- * each pixel gets the nearest of them. On a screen of 16 colors (the
- * 98543) or black and white (the 98544) the pictures come in 1 bit.
+ * Use the existing system color table, shared by other windows. Map
+ * RGB pixels to its nearest entries without changing any colors.
  *
  * The window is retained (the window manager keeps its pixels when it
  * is covered). Input comes as packets (wgskbd mode 2, winput_read):
@@ -33,7 +31,11 @@ char *malloc();
 #define NOMASK ((fd_set *)0)
 
 static int wmfd = -1, gfd = -1;
-static int ncol;			/* the color map's cells */
+static int ncol, unique;	/* the color map's cells and distinct colors */
+static int rgb[256][3];
+/* a direct-mapped cache of RGB values and their palette indices */
+static unsigned int tag[4096];
+static unsigned char mapped[4096], valid[4096];
 static int obut;			/* the buttons that are down */
 static unsigned char *row;		/* a band of g_flush's color numbers */
 static int rowh;			/* its rows */
@@ -50,21 +52,43 @@ long pos, max, vis;
 {
 }
 
-/* the web colors (6 x 6 x 6) in cells 16 to 231 */
-static void cube()
+/* read the shared palette without changing the other windows' colors */
+static void palette()
 {
-	static float c[216][3];
-	int r, g, b, i = 0;
+	int i, j, k, count;
+	static float cmap[256][3];
 
-	for (r = 0; r < 6; ++r)
-		for (g = 0; g < 6; ++g)
-			for (b = 0; b < 6; ++b) {
-				c[i][0] = r / 5.0;
-				c[i][1] = g / 5.0;
-				c[i][2] = b / 5.0;
-				++i;
-			}
-	define_color_table(gfd, 16, 216, c);
+	if (ncol < 2)
+		ncol = 2;
+	if (ncol > 256)
+		ncol = 256;
+	for (i = 0; i < 4096; ++i)
+		valid[i] = 0;
+	inquire_color_table(gfd, 0, ncol, cmap);
+	unique = 0;
+	for (i = 0; i < ncol; ++i) {
+		for (k = 0; k < 3; ++k) {
+			count = (int)(cmap[i][k] * 255.0 + 0.5);
+			if (count < 0)
+				count = 0;
+			if (count > 255)
+				count = 255;
+			rgb[i][k] = count;
+		}
+		for (j = 0; j < i; ++j)
+			if (rgb[i][0] == rgb[j][0] &&
+			    rgb[i][1] == rgb[j][1] &&
+			    rgb[i][2] == rgb[j][2])
+				break;
+		if (j == i)
+			++unique;
+	}
+	/* fall back to black and white if the inquiry gave no usable colors */
+	if (unique < 2) {
+		ncol = unique = 2;
+		rgb[0][0] = rgb[0][1] = rgb[0][2] = 0;
+		rgb[1][0] = rgb[1][1] = rgb[1][2] = 255;
+	}
 }
 
 static int band(w)
@@ -141,8 +165,7 @@ int *w, *h;
 	clip_indicator(gfd, CLIP_OFF);
 	wrecover(gfd, SETRECOVER);	/* so that autodestroy works */
 	wautodestroy(gfd, SETAUTODESTROY);	/* gone at the last close */
-	if (ncol >= 256)
-		cube();
+	palette();
 	wgskbd(gfd, 2);			/* packets: winput_read */
 	winput_conf(gfd, K_TRACK, 1);	/* and the mouse moves */
 	fcntl(gfd, F_SETFL, fcntl(gfd, F_GETFL, 0) | O_NDELAY);
@@ -157,7 +180,7 @@ int *w, *h;
 
 long g_colors()
 {
-	return ncol >= 256 ? 256L : 2L;
+	return unique > 2 ? (long)ncol : 2L;
 }
 
 void g_close()
@@ -181,27 +204,37 @@ char *s;
 	wsetlabel(gfd, t);
 }
 
-/* the color number of 0xRRGGBB: the nearest web color, or black (0) and
- * white (1) on a screen with no colors */
-static int cnum(p)
-unsigned int p;
+/* the closest existing color to 0xRRGGBB, cached by the full RGB value */
+static int cnum(v)
+unsigned int v;
 {
-	static unsigned int lp = FB_WHITE + 1;
-	static int li;
-	int r, g, b;
+	int h, i, r, g, b, dr, dg, db, best = 0;
+	long dist, bd;
 
-	if (p == lp)
-		return li;
-	lp = p;
-	r = (int)(p >> 16 & 255);
-	g = (int)(p >> 8 & 255);
-	b = (int)(p & 255);
-	if (ncol < 256)
-		li = r + g + b >= 384 ? 1 : 0;
-	else
-		li = 16 + (r * 5 + 127) / 255 * 36 + (g * 5 + 127) / 255 * 6 +
-			(b * 5 + 127) / 255;
-	return li;
+	h = ((v >> 12) ^ v ^ (v >> 6)) & 4095;
+	if (valid[h] && tag[h] == v)
+		return mapped[h];
+	r = (v >> 16) & 255;
+	g = (v >> 8) & 255;
+	b = v & 255;
+	bd = 0x7fffffffL;
+	for (i = 0; i < ncol; ++i) {
+		dr = r - rgb[i][0];
+		dg = g - rgb[i][1];
+		db = b - rgb[i][2];
+		/* weight green and red more heavily than blue */
+		dist = (long)dr * dr * 2 + (long)dg * dg * 4 + (long)db * db;
+		if (dist < bd) {
+			best = i;
+			bd = dist;
+			if (!dist)
+				break;
+		}
+	}
+	tag[h] = v;
+	mapped[h] = best;
+	valid[h] = 1;
+	return best;
 }
 
 void g_flush()
