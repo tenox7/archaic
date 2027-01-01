@@ -38,6 +38,7 @@ static int rgb[256][3];
 static unsigned int tag[4096];
 static unsigned char mapped[4096], valid[4096];
 static int obut;			/* the buttons that are down */
+static int dead;			/* the window manager destroyed the window */
 static unsigned char row[65536];		/* a band of g_flush's color numbers */
 static struct event_code ev[25];	/* winput_read's packets */
 static int nev, iev;
@@ -120,6 +121,7 @@ int *w, *h;
 	wmfd = open(path, O_RDWR);
 	if (wmfd < 0 || winit(wmfd) < 0) {
 		fprintf(stderr, "archaic: can't open the window manager %s\n", path);
+		g_close();
 		return -1;
 	}
 	if (wgetscreen(wmfd, &sw, &sh, &bpp, &ncol, &sfk) < 0) {
@@ -153,6 +155,7 @@ int *w, *h;
 	}
 	if (i == 10) {
 		fprintf(stderr, "archaic: can't make a window\n");
+		g_close();
 		return -1;
 	}
 	if (wminquire(wmfd, "WMDRIVER", driver) < 0 || !driver[0])
@@ -160,9 +163,13 @@ int *w, *h;
 	gfd = gopen(path, OUTDEV, driver, INIT);
 	if (gfd < 0) {
 		fprintf(stderr, "archaic: gopen %s %s failed\n", path, driver);
+		g_close();
 		return -1;
 	}
-	winit(gfd);
+	if (winit(gfd) < 0) {
+		g_close();
+		return -1;
+	}
 	/* map both axes to the full window raster */
 	mapping_mode(gfd, TRUE);
 	clip_indicator(gfd, CLIP_TO_RECT);
@@ -201,8 +208,11 @@ void g_close()
 {
 	if (wd >= 0)
 		close(wd);
-	if (gfd >= 0)
+	if (gfd >= 0) {
+		if (!dead)
+			wterminate(gfd);
 		gclose(gfd);
+	}
 	if (wmfd >= 0)
 		close(wmfd);
 	wd = gfd = wmfd = -1;
@@ -217,7 +227,8 @@ char *s;
 	for (n = 0; s[n] && n < (int)sizeof t - 1; ++n)
 		t[n] = s[n];
 	t[n] = 0;
-	wsetlabel(gfd, t);
+	if (gfd >= 0 && !dead)
+		wsetlabel(gfd, t);
 }
 
 /* the closest existing color to 0xRRGGBB, cached by the full RGB value */
@@ -259,6 +270,8 @@ void g_flush()
 	unsigned char *d;
 	int x0 = fbx0, w = fbx1 - fbx0, y, n, i, j;
 
+	if (gfd < 0 || dead)
+		return;
 	if (w > 0 && fby1 > fby0 && w <= sizeof row) {
 		int rowh = sizeof row / w;
 		for (y = fby0; y < fby1; y += n) {
@@ -393,6 +406,8 @@ struct event_code *p;
 		return key(e, '\t');
 	case K_DELETE_CHAR:
 		return key(e, 0177);
+	case K_STOP:
+		return key(e, 27);
 	}
 	return 0;
 }
@@ -497,6 +512,7 @@ struct event_code *p;
 		g_flush();
 		return 0;
 	case K_DESTROY:
+		dead = 1;
 		e->type = E_QUIT;
 		return 1;
 	}
@@ -508,6 +524,9 @@ Event *e;
 int wait;
 {
 	long start = g_ms(), now, elapsed;
+
+	if (wd < 0 || dead)
+		return 0;
 
 	for (;;) {
 		while (iev < nev)
