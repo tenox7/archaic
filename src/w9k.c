@@ -41,6 +41,7 @@ static unsigned char *row;		/* a band of g_flush's color numbers */
 static int rowh;			/* its rows */
 static struct event_code ev[25];	/* winput_read's packets */
 static int nev, iev;
+static long geometry_checked;
 static char wname[WINNAMEMAX + 8];
 
 #define BAND 16				/* g_flush's rows at a time */
@@ -174,10 +175,9 @@ int *w, *h;
 		return -1;
 	}
 	winit(gfd);
-	/* no clip: Starbase's default clips to a square in the middle of
-	 * the window's raster (the virtual device's 0 to 1 on both sides),
-	 * and dcblock_write lost the pixels outside it */
-	clip_indicator(gfd, CLIP_OFF);
+	/* map both axes to the full window raster */
+	mapping_mode(gfd, TRUE);
+	clip_indicator(gfd, CLIP_TO_RECT);
 	wrecover(gfd, SETRECOVER);	/* so that autodestroy works */
 	wautodestroy(gfd, SETAUTODESTROY);	/* gone at the last close */
 	palette();
@@ -192,8 +192,11 @@ int *w, *h;
 	wscroll_set(gfd, SCROLLBAR_H | SCROLLBAR_V, SCROLLBAR_USERMODE);
 	wtop(gfd, SETTOP);
 	wselect(gfd, SETSELECT);
-	if (fb_size(gw, gh) < 0 || band(gw) < 0)
+	if (fb_size(gw, gh) < 0 || band(gw) < 0) {
+		g_close();
 		return -1;
+	}
+	geometry_checked = g_ms();
 	*w = gw;
 	*h = gh;
 	return 0;
@@ -394,7 +397,10 @@ Event *e;
 {
 	int x, y, w, h, dx, dy, rw, rh;
 
-	if (wgetcoords(gfd, &x, &y, &w, &h, &dx, &dy, &rw, &rh) < 0)
+	geometry_checked = g_ms();
+	if (wgetcoords(wd, &x, &y, &w, &h, &dx, &dy, &rw, &rh) != 0)
+		return 0;
+	if (w <= 0 || h <= 0 || w > rw || h > rh)
 		return 0;
 	if (w == fbw && h == fbh)
 		return 0;
@@ -449,9 +455,13 @@ struct event_code *p;
 			return scrl(e, p->y, S_TO);
 		return 0;
 	case K_SIZE_LR_CT:
+	case K_SELECTED:
+	case K_MOVE_CT:
 		return newsize(e);
 	case K_REPAINT:
 	case K_ICON_EXP:
+		if (newsize(e))
+			return 1;
 		fbx0 = fby0 = 0;
 		fbx1 = fbw;
 		fby1 = fbh;
@@ -479,6 +489,9 @@ int wait;
 		if (nev > 0)
 			continue;
 		nev = 0;
+		if (g_ms() < geometry_checked || g_ms() - geometry_checked >= 5000L)
+			if (newsize(e))
+				return 1;
 		if (!wait || (wait == 2 && t >= 100))
 			return 0;
 		nap(20);
