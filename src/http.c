@@ -31,6 +31,9 @@
 #ifdef sony
 #include <sys/types.h>		/* nor NEWS-OS 3's and 4's */
 #endif
+#ifdef UNIOS
+#include <sys/types.h>		/* nor UniOS-U's */
+#endif
 #include <time.h>
 
 char http_url[MAXURL];

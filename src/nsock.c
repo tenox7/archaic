@@ -78,6 +78,12 @@ unsigned long inet_addr();
 #include <arpa/inet.h>
 #endif
 #endif
+#ifdef UNIOS
+/* UniOS-U (mkunios): select() takes int masks, for 32 files at most */
+typedef struct fd_set {
+	int fds_bits[1];
+} fd_set;
+#endif
 #ifndef errno
 extern int errno;
 #endif

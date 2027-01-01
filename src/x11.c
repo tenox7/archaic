@@ -47,6 +47,22 @@ int lib$wait();
 #ifdef ISC
 #include <sys/bsdtypes.h>	/* INTERACTIVE UNIX: fd_set is here */
 #endif
+#ifdef UNIOS
+/* UniOS-U (mkunios): select() takes int masks, for 32 files at most */
+typedef struct fd_set {
+	int fds_bits[1];
+} fd_set;
+#define FD_ZERO(p) ((p)->fds_bits[0] = 0)
+#define FD_SET(n, p) ((p)->fds_bits[0] |= 1 << (n))
+#endif
+#endif
+
+/* the bits_per_pixel of an XImage with 8 bits a pixel. OMRON's Xlib
+ * (UniOS-U) says 8 * 8 */
+#ifdef UNIOS
+#define PIX8 64
+#else
+#define PIX8 8
 #endif
 #ifndef NOUNISTD
 #include <unistd.h>
@@ -372,14 +388,21 @@ unsigned char *pix, *pal;
 	unsigned char *b;
 	unsigned int *d;
 	char *d8;
-	int i, j;
+	int i, j, iw = w;
+#ifdef UNIOS
+	XRectangle clip;
+
+	/* OMRON's Xlib fills a line up to 32 bytes, its server wants 32 bits:
+	 * so the picture gets a width of 32, 64, 96 ..., and a clip */
+	iw = (w + 31) & ~31;
+#endif
 
 	if (w <= 0 || h <= 0)
 		return;
 	mappal(pal);
 	getcols(pix, w, h, bpl);
 	im = XCreateImage(dpy, vis, (unsigned)depth, ZPixmap, 0, (char *)0,
-		(unsigned)w, (unsigned)h, 32, 0);
+		(unsigned)iw, (unsigned)h, 32, 0);
 	if (!im)
 		return;
 	im->data = (char *)malloc((unsigned)((long)im->bytes_per_line * h));
@@ -398,14 +421,23 @@ unsigned char *pix, *pal;
 		if (im->bits_per_pixel == 32 && sizeof *d == 4)
 			for (i = 0; i < w; ++i)
 				d[i] = (unsigned int)pmap[b[i]];
-		else if (im->bits_per_pixel == 8)
+		else if (im->bits_per_pixel == PIX8)
 			for (i = 0; i < w; ++i)
 				d8[i] = (char)pmap[b[i]];
 		else
 			for (i = 0; i < w; ++i)
 				XPutPixel(im, i, j, pmap[b[i]]);
 	}
-	XPutImage(dpy, win, gc, im, 0, 0, x, y, (unsigned)w, (unsigned)h);
+#ifdef UNIOS
+	clip.x = clip.y = 0;
+	clip.width = w;
+	clip.height = h;
+	XSetClipRectangles(dpy, gc, x, y, &clip, 1, Unsorted);
+#endif
+	XPutImage(dpy, win, gc, im, 0, 0, x, y, (unsigned)iw, (unsigned)h);
+#ifdef UNIOS
+	XSetClipMask(dpy, gc, None);
+#endif
 	XDestroyImage(im);		/* and its data */
 }
 

@@ -70,7 +70,8 @@ extern char ident[];
  * PTX4 (mkptx's build) is Sequent DYNIX/ptx, in its kit: QEMU's NAT,
  * 10.0.2.2. MPRAS (mkmpras's build) is NCR MP-RAS: 192.168.1.10, in its
  * kit and on the LAN. sony (Sony's cc) is NEWS-OS: 192.168.1.10, in its
- * kits (QEMU's NAT) and on the LAN.
+ * kits (QEMU's NAT) and on the LAN. UNIOS (mkunios's build) is OMRON
+ * UniOS-U: 200.10.10.1, in its kit (QEMU's NAT; td1 in its /etc/hosts).
  * VWS (mkvws.com's build) is VMS with VWS in SIMH: SIMH's NAT
  * (UCX on VMS 5, CMUIP: CMU-OpenVMS/IP on VMS 4). */
 #ifndef DEFURL
@@ -134,6 +135,9 @@ extern char ident[];
 #endif
 #ifdef sony
 #define DEFURL "http://192.168.1.10:8080/"
+#endif
+#ifdef UNIOS			/* UniOS-U in its LEMU kit: QEMU's NAT (mkunios) */
+#define DEFURL "http://200.10.10.1:8080/"
 #endif
 #ifdef M_XENIX
 #define DEFURL "http://192.168.1.10:8080/"
@@ -333,6 +337,12 @@ extern char ident[];
 #define SYSID "@(#)Archaic for newsos4mips"
 #endif
 #endif
+#endif
+/* OMRON UniOS-U on the LUNA-68K (mkunios): System V Release 2 with BSD
+ * sockets */
+#ifdef UNIOS
+#define SYSID "@(#)Archaic for uniosm68k"
+#define NOUNISTD
 #endif
 /* Plan 9 (9front, mkfile's build with APE): a system for each CPU, from
  * mkfile's -DP9$objtype. APE has no PATH: UPDPATH is the CPU's bin */

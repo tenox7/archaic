@@ -15,7 +15,7 @@
 # tenox7/pint35sdk): archaic-ntx86.exe ... (see src/mknt).
 # The old systems have a build script of their own, in src. The Idris
 # (Atari ST) build is src/mk, run inside Idris; the AT&T UNIX PC (3B1)
-# build is src/mkunixpc. On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX,
+# build is src/mkunixpc, OMRON UniOS-U's src/mkunios. On AIX 3, AIX PS/2, AIX for IA-64, HP-UX, DG/UX,
 # Ultrix, SunOS, A/UX, Dell UNIX, UnixWare 1, DYNIX/ptx, NCR MP-RAS, Atari System V, SCO XENIX,
 # INTERACTIVE UNIX, MIPS RISC/os and Sony NEWS-OS 5, make runs the system's script (mkaix, mkaixps2,
 # mkaixia64, mkhpux, mkhpux7, mkdgux, mkultrix, mksunview, mkaux, mkdellunix, mkriscos, mknewsos,

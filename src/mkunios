@@ -1,0 +1,7 @@
+# mkunios - build Archaic on OMRON UniOS-U (LUNA-68K) for X11: sh mkunios
+# cc is AT&T's, from before ANSI C: no prototypes (NOPROTO). It defines only
+# unix and m68k, so UNIOS comes from here. The BSD sockets are in libc.
+F="-O -DUNIOS -DNOPROTO"
+cc $F -c main.c page.c html.c http.c gif.c pic.c update.c nsock.c x11.c &&
+cc -s -o archaic main.o page.o html.o http.o gif.o pic.o update.o nsock.o x11.o -lX11 &&
+ls -l archaic

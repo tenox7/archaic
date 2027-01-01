@@ -67,6 +67,9 @@ MIPS RISC/os 4.52 with RISCwindows on a MIPS RS2030 (LEMU)
 ![Archaic in LEMU (QEMU): Sony NEWS-OS 6.1.2 on a Sony NWS-4000, showing Wikipedia's Sony NEWS article in 216 colors](screenshots/lemu-newsos.png)<br>
 Sony NEWS-OS 6.1.2 on a Sony NWS-4000 (LEMU)
 
+![Archaic in LEMU (QEMU): OMRON UniOS-U 1.40 with uwm on an OMRON LUNA-68K, 1280 x 1024, showing Wikipedia's LUNA article in 216 colors](screenshots/lemu-unios.png)<br>
+OMRON UniOS-U 1.40 on an OMRON LUNA-68K (LEMU)
+
 ![Archaic in Snow: System 6.0.8 on a Macintosh IIcx, showing Wikipedia](screenshots/snow.png)<br>
 System 6.0.8 on a Macintosh IIcx (Snow)
 
@@ -155,6 +158,7 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | Ultrix 4.5 on a DECstation (MIPS) | X11 (DECwindows), in color | BSD sockets | release: `archaic-ultrix4`, or in the DECstation kit |
 | MIPS RISC/os 4.52 on a MIPS RS2030 (R2000) | X11 (RISCwindows), in color | BSD sockets | release: `archaic-mipsriscos`, or in the RISC/os kit |
 | Sony NEWS-OS 3.2 to 6.1.2 on a Sony NEWS (68k and MIPS) | X11 (Motif, twm), in color | BSD sockets | release: `archaic-newsosm68k` (3 and 4), `archaic-newsos4mips`, `archaic-newsos501mips` (5.0.1), `archaic-newsos5mips` (5.0.2 and 6) |
+| OMRON UniOS-U 1.40 on an OMRON LUNA-68K (68030) | X11 (uwm), in color | BSD sockets | release: `archaic-uniosm68k` |
 | VAX/VMS 5.5-2 on a VAXstation II/GPX | X11 (DECwindows), in color | UCX TCP/IP | release: `archaic-vmsvax`, or build it on VMS: `@MKVMS` |
 | MicroVMS 4.7, VAX/VMS 5.4 and 5.5-2 on a VAXstation II/GPX | VWS (UIS), in color | CMU-IP or UCX | release: `archaic-vmsvaxvwscmu` (CMU-IP), `archaic-vmsvaxvws` (UCX), or build it on VMS: `@MKVWS` |
 | OpenVMS 8.4 on an HP rx2660 (Itanium) | X11 (DECwindows Motif, CDE), in color | HP TCP/IP Services | release: `archaic-vmsia64`, or build it on VMS: `@MKVMS` |
