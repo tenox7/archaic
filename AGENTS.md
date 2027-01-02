@@ -94,10 +94,10 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/nqnx2.c` | network for QNX 2: messages to SpiderTCP |
 | `src/qnxlib.c`, `qnxlib.h`, `qnx0.asm`, `qnx2/` | a small C library for QNX 2 (large model): start, kernel calls, files, memory, and its headers |
 | `src/mkqnx2` | QNX 2 script: compile and link with C86 Plus. `qnx0.obj` comes from nasm on your computer |
-| `src/xv6.c` | display for xv6 (RISC-V) with the screen of LEMU's kit: the system call `gfx()`, with `fb.c`'s screen in memory. It draws the pointer itself (see `ports/xv6.md`) |
+| `src/xv6.c` | display for xv6 (RISC-V, x86-64) with the screen of LEMU's kits: the system call `gfx()`, with `fb.c`'s screen in memory. It draws the pointer itself (see `ports/xv6.md`) |
 | `src/nxv6.c` | network for xv6 with microps (TCP/IP): sockets, and `waitio()` in place of `select()` |
 | `src/xv6lib.c`, `xv6/` | a small C library for xv6: `sprintf`, `FILE`, the clock, a stack of its own, and its headers |
-| `src/mkxv6` | xv6: build with a riscv64 gcc on your computer, into an xv6 source tree |
+| `src/mkxv6` | xv6: build with a riscv64 or an x86_64 gcc on your computer, into an xv6 source tree |
 | `src/photon.c` | display for Photon 1.14 on QNX 4: a `PtWindow` with a `PtRaw` widget, showing `fb.c`'s screen in memory (see `ports/qnx4.md`) |
 | `src/mkqnx4` | QNX 4.25 script: compile and link with Watcom C 10.6, for Photon (`photon.c`, `fb.c`, `nsock.c`, `photon3r.lib`, `socket3r.lib`) |
 | `tools/idris.py` | host tool: run commands in Idris over telnet, serve files |
@@ -1108,7 +1108,7 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | QNX 4.25 with Photon (Intel) | `QNX4` (mkqnx4) | `qnx4` |
 | Atari System V (ASV) on the Atari TT | `ASV` (mkasv) | `asv` |
 | MINIX 2.0.2 on the Atari ST with MGR | `MINIXST` (mkminixst) | `minixst` |
-| xv6 for RISC-V | `XV6` (mkxv6) | none: no updates |
+| xv6 | `XV6` (mkxv6) | none: no updates |
 | SCO XENIX 386 2.3.4 with MGR | `M_XENIX` | `xenix386` |
 | SCO XENIX 386 2.3.4 with X11 | `M_XENIX`, `XENIX11` (mkxenix11) | `xenix386x11` |
 | SCO XENIX 386 2.3.4 with SCO CGI | `M_XENIX`, `XENIXCGI` (mkxenixcgi) | `xenix386cgi` |
@@ -1335,7 +1335,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | Atari System V (ASV) on the Atari TT (X11) | [ports/asv.md](ports/asv.md) | Hatari |
 | SCO XENIX 386 2.3.4 (MGR, X11, SCO CGI) | [ports/xenix.md](ports/xenix.md) | QEMU (LEMU) |
 | MINIX 2.0.2 on the Atari ST (MGR) | [ports/minixst.md](ports/minixst.md) | Hatari |
-| xv6 for RISC-V (the kernel of LEMU's kit) | [ports/xv6.md](ports/xv6.md) | QEMU (LEMU) |
+| xv6 for RISC-V and x86-64 (the kernels of LEMU's kits) | [ports/xv6.md](ports/xv6.md) | QEMU (LEMU) |
 | INTERACTIVE UNIX 2.2 (X11) | [ports/isc.md](ports/isc.md) | QEMU (LEMU) |
 | QNX 2.21 with QNX Windows | [ports/qnx2.md](ports/qnx2.md) | QEMU (LEMU) |
 | QNX 4.25 with Photon 1.14 | [ports/qnx4.md](ports/qnx4.md) | QEMU (LEMU) |

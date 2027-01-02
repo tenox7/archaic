@@ -1,12 +1,13 @@
-/* xv6.c - Archaic's display on xv6 (RISC-V), with the screen, keyboard and
+/* xv6.c - Archaic's display on xv6 (RISC-V and x86-64), with the screen, keyboard and
  * mouse of the kernel in LEMU's kit (kernel/gfx.c there): one system call,
  * gfx(). Archaic has all of the screen, 1024 x 768 in true color, as
  * fb.c's screen in memory; g_flush copies what changed. At its end the
  * kernel shows xv6's console again.
  * - The pointer: this file draws it, into a copy of the pixels under it.
  * - The keys and the mouse: Linux's event codes, from QEMU's virtio
- *   keyboard and tablet. The tablet says where the pointer is, so it is
- *   where the computer's own pointer is.
+ *   keyboard and tablet; on x86-64 from the PC's keyboard and QEMU's
+ *   vmmouse. Both mice say where the pointer is, so it is where the
+ *   computer's own pointer is.
  * - Keys: as sdl.c. Ctrl-Q quits. The arrows, Page Up, Page Down, Home
  *   and End scroll. The US keyboard.
  */
@@ -20,6 +21,11 @@ int gfx(int op, void *arg, int n);
 int waitio(int fd, int ticks);
 long xv6_ms(void);
 #define NEV 32
+#ifdef __x86_64__
+#define SCREEN "-vga std"
+#else
+#define SCREEN "-device ramfb"
+#endif
 
 int g_bar = 1;
 
@@ -116,7 +122,7 @@ int *w, *h;
 	static struct gfxinfo gi;
 
 	if (gfx(GFX_OPEN, &gi, 0) < 0) {
-		fprintf(stderr, "archaic: no screen (start QEMU with -device ramfb), or another program has it\n");
+		fprintf(stderr, "archaic: no screen (start QEMU with " SCREEN "), or another program has it\n");
 		return -1;
 	}
 	opened = 1;

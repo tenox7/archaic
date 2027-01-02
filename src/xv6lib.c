@@ -1,12 +1,12 @@
 /* xv6lib.c - the small part of a C library that Archaic needs on xv6
- * (RISC-V). xv6's own one (ulib.c, umalloc.c) has the system calls,
+ * (RISC-V and x86-64). xv6's own one (ulib.c, umalloc.c) has the system calls,
  * malloc() and atoi(), but no files with a buffer, no sprintf() and no
  * clock. The names of xv6's printf() clash with these: mkxv6 links
  * without its printf.o.
  *
- * The clock is the CPU's time counter (rdtime, 10 MHz in QEMU's virt
- * machine). xv6's kernel must allow it for programs (scounteren: the
- * kernel of LEMU's kit does).
+ * The clock on RISC-V is the CPU's time counter (rdtime, 10 MHz in QEMU's
+ * virt machine). xv6's kernel must allow it for programs (scounteren: the
+ * kernel of LEMU's kit does). On x86-64 it is uptime(), 100 ticks a second.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,13 +20,31 @@ int close(int fd);
 #define O_RDONLY 0		/* kernel/fcntl.h */
 #define O_WRONLY 1
 #define O_CREATE 0x200
+#ifdef __x86_64__
+#define O_TRUNC 0		/* it has none: fopen() deletes the file */
+int unlink(const char *name);
+int uptime(void);
+#else
 #define O_TRUNC 0x400
+#endif
 
 FILE _iobs[3] = { { 0, 0, 0, 1, { 0 } }, { 1, 0, 0, 2, { 0 } }, { 2, 0, 0, 2, { 0 } } };
 
 /* xv6 gives a program a stack of one page: too small. The program starts
- * here (mkxv6), takes its own one and goes on with start() in ulib.c */
+ * here (mkxv6), takes its own one and goes on with start() in ulib.c.
+ * x86-64's xv6 has no start(): main() and exit() */
 char xv6_stack[65536] __attribute__((aligned(16)));
+#ifdef __x86_64__
+__asm__(".globl xv6_start\n"
+	"xv6_start: lea xv6_stack + 65536(%rip), %rsp\n"
+	"	call main\n"
+	"	call exit\n");
+
+long xv6_ms()
+{
+	return uptime() * 10L;
+}
+#else
 __asm__(".globl xv6_start\n"
 	"xv6_start: la sp, xv6_stack + 65536\n"
 	"	j start\n");
@@ -38,6 +56,7 @@ long xv6_ms()
 	__asm__ volatile("rdtime %0" : "=r"(t));
 	return (long)(t / 10000);
 }
+#endif
 
 time_t time(time_t *t)
 {
@@ -57,7 +76,13 @@ char *getenv(const char *name)	/* xv6 has no environment */
 FILE *fopen(const char *name, const char *mode)
 {
 	FILE *fp;
-	int fd = open(name, *mode == 'r' ? O_RDONLY : O_WRONLY | O_CREATE | O_TRUNC);
+	int fd;
+
+#ifdef __x86_64__
+	if (*mode == 'w')
+		unlink(name);
+#endif
+	fd = open(name, *mode == 'r' ? O_RDONLY : O_WRONLY | O_CREATE | O_TRUNC);
 
 	if (fd < 0)
 		return 0;

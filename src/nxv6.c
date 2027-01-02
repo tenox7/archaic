@@ -4,7 +4,8 @@
  * most 2048 bytes in a recv() or send().
  *
  * waitio(fd, ticks) of the kernel in LEMU's kit waits for the socket, a
- * key or the mouse, at most some ticks of 1/10 s: xv6.c uses it too.
+ * key or the mouse, at most some ticks (1/10 s, on x86-64 1/100 s):
+ * xv6.c uses it too.
  *
  * The connect waits: a refused one ends at once, one with no answer
  * after 12 seconds. The window is not drawn meanwhile.
