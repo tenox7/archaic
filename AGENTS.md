@@ -44,7 +44,7 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/fb.c`, `fb.h` | a screen in memory, for `cocoa.m`, `sdl.c`, `gem.c`, `cgi.c`, `sixel.c`, `w9k.c`, `photon.c` and `headless.c`; writes PNG screenshots. `FB_OWNCOPY`: the display has its own `g_copy` (`cgi.c`) |
 | `src/font6x13.h` | the X11 6x13 font (public domain), for `fb.c` |
 | `src/candle.h` | Archaic's logo, the candle: 9 frames (no flame, then 8 lit), 1 bit a pixel. Made by `tools/candle.c` |
-| `src/nsock.c` | network for BSD sockets (Unix, macOS, FreeMiNT, A/UX, SCO XENIX, QNX 4). On A/UX it waits in the Toolbox's `WaitNextEvent` (see `ports/aux3.md`) |
+| `src/nsock.c` | network for BSD sockets (Unix, macOS, FreeMiNT, A/UX, SCO XENIX, QNX 4, QNX 6). On A/UX it waits in the Toolbox's `WaitNextEvent` (see `ports/aux3.md`) |
 | `src/fetch`, `mkinc`, `mk`, `lka` | Idris scripts: get the sources, headers, compile, link |
 | `src/heap.c` | Idris tool: sets how much memory a program file asks for. `lka` links with a copy of the linker that asks for more |
 | `src/unixpc.c` | display for the AT&T UNIX PC (3B1) window system |
@@ -98,8 +98,9 @@ Test on a copy of a system's disk, never on the user's own disk.
 | `src/nxv6.c` | network for xv6 with microps (TCP/IP): sockets, and `waitio()` in place of `select()` |
 | `src/xv6lib.c`, `xv6/` | a small C library for xv6: `sprintf`, `FILE`, the clock, a stack of its own, and its headers |
 | `src/mkxv6` | xv6: build with a riscv64 or an x86_64 gcc on your computer, into an xv6 source tree |
-| `src/photon.c` | display for Photon 1.14 on QNX 4: a `PtWindow` with a `PtRaw` widget, showing `fb.c`'s screen in memory (see `ports/qnx4.md`) |
+| `src/photon.c` | display for Photon on QNX 4 and QNX 6: a `PtWindow` with a `PtRaw` widget, showing `fb.c`'s screen in memory (see `ports/qnx4.md`) |
 | `src/mkqnx4` | QNX 4.25 script: compile and link with Watcom C 10.6, for Photon (`photon.c`, `fb.c`, `nsock.c`, `photon3r.lib`, `socket3r.lib`) |
+| `src/mkqnx6` | QNX 6 script: compile and link with gcc, for Photon (`photon.c` too, see `ports/qnx6.md`) |
 | `tools/idris.py` | host tool: run commands in Idris over telnet, serve files |
 | `tools/hget.c` | Idris tool: download one file over HTTP (through netd) |
 | `tools/slowline.py` | host tool: a TCP proxy that is a slow line (bytes a second), to try Archaic on a slow line with WRP |
@@ -1106,6 +1107,8 @@ The release's file is `archaic-` and the system name; on the Atari (TOS, FreeMiN
 | Sequent DYNIX/ptx 4 (Intel) | `PTX4` (mkptx) | `ptx4` |
 | NCR MP-RAS 3 (Intel) | `MPRAS` (mkmpras) | `mpras` |
 | QNX 4.25 with Photon (Intel) | `QNX4` (mkqnx4) | `qnx4` |
+| QNX 6.0 (Intel) | `QNX6`, `QNX60` (mkqnx6 on 6.0) | `qnx60` |
+| QNX 6.1 to 6.5 (Intel) | `QNX6` (mkqnx6 on 6.1) | `qnx6` |
 | Atari System V (ASV) on the Atari TT | `ASV` (mkasv) | `asv` |
 | MINIX 2.0.2 on the Atari ST with MGR | `MINIXST` (mkminixst) | `minixst` |
 | xv6 | `XV6` (mkxv6) | none: no updates |
@@ -1339,6 +1342,7 @@ Read the system's file before work on its port. Put the facts of one system in i
 | INTERACTIVE UNIX 2.2 (X11) | [ports/isc.md](ports/isc.md) | QEMU (LEMU) |
 | QNX 2.21 with QNX Windows | [ports/qnx2.md](ports/qnx2.md) | QEMU (LEMU) |
 | QNX 4.25 with Photon 1.14 | [ports/qnx4.md](ports/qnx4.md) | QEMU (LEMU) |
+| QNX 6.0 to 6.5 with Photon | [ports/qnx6.md](ports/qnx6.md) | QEMU (LEMU) |
 | VAX/VMS 5.5-2 with DECwindows (X11) | [ports/vms.md](ports/vms.md) | SIMH |
 | MicroVMS 4.7, VAX/VMS 5.4 and 5.5-2 with VWS (UIS) | [ports/vws.md](ports/vws.md) | SIMH |
 | OpenVMS 8.4 on Itanium with DECwindows Motif (X11) | [ports/vms.md](ports/vms.md) | QEMU (LEMU) |

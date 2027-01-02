@@ -54,8 +54,12 @@ and TCP/IP's (`socket3r.lib`, the TCP/IP toolkit). The kit has all three.
 - `PtFlush()` does not draw a damaged widget: the damage waits for the next Photon event.
   So `g_flush` draws the changed rectangle itself, on the window's region (`PgSetRegion(PtWidgetRid(win))`).
   The raw widget's draw function draws what Photon asks for again (uncovered, moved).
-- `PgDrawImage` draws nothing of an image with rows of 4 KB or more (1024 pixels; 1000 work).
-  `blit` copies pieces of at most 1000 x 8 pixels into a buffer of 32 KB, which the draw buffer holds.
+- `PgDrawImage` draws nothing of an image with rows of 4 KB or more (1024 pixels), and on QNX 6.0 a row that
+  does not fit in the 4 KB draw buffer next to Photon's own state makes it try again without end.
+  `blit` copies pieces of at most 500 x 8 pixels into a buffer.
+- `blit` keeps a copy of what the screen has (`shown`) and sends only the pixels that changed. Before, each turn of
+  the wheel in the status line drew the whole window again. After a new window size, and after each event of the
+  window manager, all is drawn once (`again`): what went to a window that was not open yet is lost.
 - A `PtWindow` grows to hold its children: the window could get bigger, never smaller.
   `Pt_ARG_RESIZE_FLAGS` 0 lets it get smaller. `Pt_CB_RESIZE` gives the new size.
 - Events: `PhEventPeek()` arms nothing, so while Archaic only looked, no event came. `g_event` arms Photon's proxy

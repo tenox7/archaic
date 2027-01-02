@@ -130,6 +130,9 @@ QNX 2.21 with QNX Windows on a 486 PC (LEMU)
 ![Archaic in LEMU (QEMU): QNX 4.25 with Photon 1.14 on a Pentium III PC, 1280 x 1024, showing Wikipedia's QNX article](screenshots/lemu-qnx4.png)<br>
 QNX 4.25 with Photon 1.14 on a Pentium III PC (LEMU)
 
+![Archaic in LEMU (QEMU): QNX 6.5 with Photon on a Pentium III PC, 1280 x 1024, showing Wikipedia's QNX article](screenshots/lemu-qnx6.png)<br>
+QNX 6.5 with Photon on a Pentium III PC (LEMU)
+
 ![Archaic in LEMU (QEMU): INTERACTIVE UNIX 2.2 with X11 on a 486 PC and a LaserView Plus screen, showing Wikipedia at 1664 x 1200](screenshots/lemu-isc.png)<br>
 INTERACTIVE UNIX 2.2 with X11 on a LaserView Plus screen (LEMU)
 
@@ -183,8 +186,9 @@ OpenVMS 8.4 with DECwindows Motif (CDE) on an HP rx2660, Itanium (LEMU)
 | NCR MP-RAS 3.02 (System V Release 4) on a PC (Intel) | X11, in color | BSD sockets | release: `archaic-mpras` |
 | SCO XENIX 386 2.3.4 on a PC (386, 486) | MGR, X11, SCO CGI (the console) | BSD sockets (SCO TCP/IP) | release: `archaic-xenix386` (MGR), `archaic-xenix386x11` (X11), `archaic-xenix386cgi` (SCO CGI), or build it on XENIX: `make`, `make xenix11`, `make xenixcgi` |
 | INTERACTIVE UNIX 2.2 (System V Release 3.2) on a PC (386, 486) | X11, in color | BSD sockets (ISC TCP/IP) | release: `archaic-isc` |
-| QNX 2.21 on a PC (486) | QNX Windows, in color | SpiderTCP | build it on QNX: `sh mkqnx2` |
-| QNX 4.25 on a PC (Pentium) | Photon 1.14, in color | TCP/IP 5 (BSD sockets) | build it on QNX: `sh mkqnx4` |
+| QNX 2.15 and 2.21 on a PC (486) | QNX Windows, in color | SpiderTCP | `archaic-qnx2` |
+| QNX 4.25 on a PC (Pentium) | Photon 1.14, in color | TCP/IP 5 (BSD sockets) | `archaic-qnx4` |
+| QNX 6.0 to 6.5 on a PC | Photon, in color | BSD sockets | `archaic-qnx60` (6.0), `archaic-qnx6` (6.1 to 6.5) |
 | Atari System V 1.1-06 (UNIX System V Release 4.0) on an Atari TT030 | X11 | BSD sockets (Riebl card) | release: `archaic-asv`, or in the ASV disk `asv-ultimate` |
 | MINIX 2.0.2 on an Atari ST or Mega STE | MGR | MINIX's TCP/IP (`/dev/tcp`), SLIP | in the MINIX kit, or build it on MINIX: `sh mkminixst` |
 | xv6 (MIT's teaching Unix) on RISC-V and x86-64 | the whole screen, in color (the kernels of LEMU's kits) | microps (TCP/IP) | in the xv6 kits `xv6-riscv64-lemu` and `xv6-x86_64-lemu`, or `sh mkxv6` |
@@ -309,6 +313,8 @@ On the old systems, copy the sources in, then:
 | MINIX 2.0.2 (Atari ST) | `sh mkminixst` | gcc |
 | xv6 (RISC-V, x86-64) | `sh mkxv6 XV6DIR`, on your computer | a riscv64 or an x86_64 gcc |
 | QNX 2 | `sh mkqnx2` | C86 Plus (`cq`), and nasm for `qnx0.asm` |
+| QNX 4 | `sh mkqnx4` | Watcom C 10.6 (`cc`) |
+| QNX 6 | `sh mkqnx6` | gcc |
 
 With the whole repository, `make` runs the right script on AIX, HP-UX, DG/UX, Ultrix, SunOS, Solaris 2, A/UX, Dell UNIX, UnixWare 1 and INTERACTIVE UNIX.
 `CC=gcc make` uses gcc where the script takes it.

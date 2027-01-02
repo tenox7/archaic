@@ -8,7 +8,8 @@ The parts that all systems share (Colors, Pictures, Updates, Porting ...) are in
 
 - **QNX 2.21** (Quantum Software Systems) with **QNX Windows 2.3.5** and the TCP/IP package (SpiderTCP),
   in QEMU (LEMU, `-M pc`, a 486 with an IBM 8514/A). The user's VM (`~/VM/QNX2LEMU`), and the kit `qnx221x86-lemu`.
-- Copy `archaic` as `/cmds/archaic`. Start TCP/IP and QNX Windows (the VM: `net`, then `win`).
+- **QNX 2.15C** too, with the same QNX Windows and SpiderTCP: the same program (the kit `qnx215x86-lemu`).
+- Copy the release's file `archaic-qnx2` as `/cmds/archaic`. Start TCP/IP and QNX Windows (the VM: `net`, then `win`).
 - To have it in the Programs menu, add two lines to `/windows/apps/Olwm/olwm.list`: the name, then `/cmds/archaic`.
   In a Shell window, type `archaic`. `archaic =WxH+X+Y` sets the window's size and place (default: 800 x 600).
 - **Ctrl-Q**, Quit in the window's menu, or Ctrl-C in the shell quits.

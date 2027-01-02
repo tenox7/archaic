@@ -1,0 +1,18 @@
+# mkqnx6 - build Archaic on QNX 6 (Neutrino) for Photon: sh mkqnx6
+# cc is QNX's gcc. -DQNX6 names the system (archaic.h). The display is
+# photon.c with fb.c's screen in memory, linked with Photon's library
+# (libph). The network is BSD sockets (libsocket). Built on QNX 6.0 it
+# is the program for 6.0 (-DQNX60: libph.so.1, libc.so.1), built on 6.1
+# the one for 6.1 to 6.5 (libph.so.2 and libc.so.2 are on all of them).
+CC=${CC:-gcc}
+D=-DQNX6
+case `uname -r` in
+6.0*)	D="$D -DQNX60" ;;
+esac
+for f in main page html http gif pic update fb photon nsock
+do
+	$CC -c -O2 $D $f.c || exit 1
+done
+$CC -o archaic main.o page.o html.o http.o gif.o pic.o update.o fb.o photon.o nsock.o -lph -lsocket &&
+strip archaic &&
+ls -l archaic

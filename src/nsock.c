@@ -53,8 +53,8 @@ struct timeval *t;
 #ifdef PTX4
 #include <sys/select.h>	/* DYNIX/ptx: fd_set is here */
 #endif
-#ifdef QNX4
-#include <sys/select.h>	/* QNX 4 (TCP/IP 5): fd_set is here */
+#if defined(QNX4) || defined(QNX6)
+#include <sys/select.h>	/* QNX 4 (TCP/IP 5) and QNX 6: fd_set is here */
 #endif
 #ifdef PLAN9
 #include <select.h>		/* Plan 9's APE: select() is here */
@@ -276,6 +276,14 @@ int port;
 #ifdef EINPROGRESS
 		if (e == EINPROGRESS)
 			e = cwait(s, err);
+#endif
+#ifdef QNX60
+		/* 6.0 has no SO_ERROR: a second connect says how the first
+		 * went (EINPROGRESS: that was refused, and a new one goes) */
+		if (e == EOPNOTSUPP && connect(s, (struct sockaddr *)&sa,
+			sizeof sa) < 0)
+			e = errno == EISCONN ? 0 : errno == EINPROGRESS ?
+				ECONNREFUSED : errno;
 #endif
 	}
 #endif

@@ -27,13 +27,16 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
-#include <sys/kernel.h>
+#ifndef __QNXNTO__
+#include <sys/kernel.h>		/* QNX 4: Receive, Creceive, Reply */
+#endif
 #include <Pt.h>
 
 static PtWidget_t *win, *raw;
 static char *ebuf;		/* Photon's event */
 static unsigned esize;
 static int quit;
+static int again;		/* draw the whole window again */
 
 #define NQ 64
 static Event q[NQ];		/* Archaic's events, from the handlers */
@@ -74,17 +77,28 @@ int t, x, y, k;
 
 /* fb's x0..x1-1, y0..y1-1 on the screen, at the canvas' corner ox, oy.
  * Photon draws nothing of an image with rows of 4 KB or more (1024
- * pixels; 1000 work), so the pixels go through buf: pieces at most 1000
- * pixels wide, 32 KB in all (the draw buffer holds that). */
-#define PHW 1000
-static unsigned int buf[8192];
+ * pixels; 1000 work), so the pixels go through buf: pieces at most 500
+ * pixels wide, 16 KB in all. A row of pixels and Photon's own state must
+ * go in its draw buffer of 4 KB: with a wider row QNX 6.0's PgDrawImage
+ * flushes and tries again without end.
+ * shown is what the screen has. Without all only the pixels that differ
+ * go, 8 rows at a time: a whole window takes up to 0.4 s (QNX 6.0, 6.2),
+ * and fb.c's one rectangle is the window when two far corners change (the
+ * wheel in the status line and the address box). */
+#define PHW 500
+#define PHH 8
+static unsigned int buf[PHW * PHH];
+static unsigned int *shown;
+static int showw, showh;
 
-static void blit(ox, oy, x0, y0, x1, y1)
-int ox, oy, x0, y0, x1, y1;
+static void blit(ox, oy, x0, y0, x1, y1, all)
+int ox, oy, x0, y0, x1, y1, all;
 {
 	PhPoint_t p;
 	PhDim_t d;
-	int x, y, i, n;
+	unsigned int *a, *b;
+	int x, y, i, l, r;
+	long n;
 
 	if (x0 < 0)
 		x0 = 0;
@@ -94,16 +108,49 @@ int ox, oy, x0, y0, x1, y1;
 		x1 = fbw;
 	if (y1 > fbh)
 		y1 = fbh;
-	for (x = x0; x < x1; x += PHW) {
-		d.w = x1 - x > PHW ? PHW : x1 - x;
-		n = 8192 / d.w;
-		for (y = y0; y < y1; y += n) {
+	if (x0 >= x1 || y0 >= y1)
+		return;
+	if (!shown || showw != fbw || showh != fbh) {
+		if (shown)
+			free(shown);
+		showw = fbw;
+		showh = fbh;
+		n = (long)fbw * fbh;
+		if ((shown = (unsigned int *)malloc(n * 4)) != NULL)
+			while (--n >= 0)
+				shown[n] = ~fb[n];	/* not there yet */
+	}
+	for (y = y0; y < y1; y += PHH) {
+		d.h = y + PHH > y1 ? y1 - y : PHH;
+		l = x0;
+		r = x1;
+		if (!all && shown) {
+			l = x1;
+			r = x0;
+			for (i = 0; i < d.h; ++i) {
+				a = fb + (long)(y + i) * fbw;
+				b = shown + (long)(y + i) * fbw;
+				if (memcmp(a + x0, b + x0, (x1 - x0) * 4) == 0)
+					continue;
+				for (x = x0; x < l && a[x] == b[x]; ++x)
+					;
+				l = x;
+				for (x = x1; x > r && a[x - 1] == b[x - 1]; --x)
+					;
+				r = x;
+			}
+		}
+		for (x = l; x < r; x += PHW) {
+			d.w = r - x > PHW ? PHW : r - x;
 			p.x = ox + x;
 			p.y = oy + y;
-			d.h = y + n > y1 ? y1 - y : n;
-			for (i = 0; i < d.h; ++i)
-				memcpy(buf + i * d.w, fb + (long)(y + i) * fbw + x,
-					d.w * 4);
+			for (i = 0; i < d.h; ++i) {
+				a = fb + (long)(y + i) * fbw + x;
+				memcpy(buf + i * d.w, a, d.w * 4);
+				if (shown)
+					memcpy(shown + (long)(y + i) * fbw + x,
+						a, d.w * 4);
+			}
 			PgDrawImage(buf, Pg_IMAGE_DIRECT_8888, &p, &d, d.w * 4, 0);
 		}
 	}
@@ -120,7 +167,7 @@ static void draw(PtWidget_t *w, PhTile_t *damage)
 	for (t = damage->next ? damage->next : damage; t; t = t->next)
 		blit(c.ul.x, c.ul.y, t->rect.ul.x - c.ul.x,
 			t->rect.ul.y - c.ul.y, t->rect.lr.x - c.ul.x + 1,
-			t->rect.lr.y - c.ul.y + 1);
+			t->rect.lr.y - c.ul.y + 1, 1);
 }
 
 static int button(b)
@@ -192,6 +239,18 @@ PhKeyEvent_t *k;
 		put(E_KEY, 0, 0, (int)s);
 }
 
+/* a part of fb right on the window's region: PtFlush draws no damaged
+ * widget */
+static void flush(x0, y0, x1, y1, all)
+int x0, y0, x1, y1, all;
+{
+	PhRect_t c;
+
+	PtWidgetCanvas(raw, &c);
+	PgSetRegion(PtWidgetRid(win));
+	blit(c.ul.x, c.ul.y, x0, y0, x1, y1, all);
+}
+
 /* the raw widget's events: buttons, moves with a button down, keys */
 static int rawev(PtWidget_t *w, void *data, PtCallbackInfo_t *cb)
 {
@@ -239,6 +298,7 @@ static int resized(PtWidget_t *w, void *data, PtCallbackInfo_t *cb)
 		quit = 1;
 		return Pt_CONTINUE;
 	}
+	again = 1;
 	if ((e = put(E_SIZE, 0, 0, 0)) != 0) {
 		e->w = d.w;
 		e->h = d.h;
@@ -357,13 +417,8 @@ char *s;
 
 void g_flush()
 {
-	PhRect_t c;
-
-	/* right on the window's region: PtFlush draws no damaged widget */
 	if (raw && fbx0 < fbx1) {
-		PtWidgetCanvas(raw, &c);
-		PgSetRegion(PtWidgetRid(win));
-		blit(c.ul.x, c.ul.y, fbx0, fby0, fbx1, fby1);
+		flush(fbx0, fby0, fbx1, fby1, 0);
 		fb_done();
 	}
 	PgFlush();
@@ -383,11 +438,40 @@ long g_ms()
 	return (long)((ts.tv_sec * 1000L + ts.tv_nsec / 1000000L) & 0x3fffffffL);
 }
 
+/* Photon's event for the widget library. One of the window manager (the
+ * window opens, gets the keyboard, comes back): all is drawn again */
+static void handle()
+{
+	if (((PhEvent_t *)ebuf)->type == Ph_EV_WM)
+		again = 1;
+	PtEventHandler((PhEvent_t *)ebuf);
+}
+
 /* one of Photon's events to the widget library: 1 one went, 0 none,
  * -1 Photon is gone. Photon triggers the process' proxy when an event
  * comes, if PhEventArm asked for that; PhEventRead then gets the event.
  * (PhEventPeek arms nothing: while Archaic only looked, no event came.)
  * A message that is not Photon's gets an empty reply. */
+#ifdef __QNXNTO__
+static int photon(block)
+int block;
+{
+	int r;
+
+	for (;;) {
+		r = block ? PhEventNext(ebuf, esize) : PhEventPeek(ebuf, esize);
+		if (r == Ph_EVENT_MSG) {
+			handle();
+			return 1;
+		}
+		if (r != Ph_RESIZE_MSG)
+			return r < 0 ? -1 : 0;
+		esize = PhGetMsgSize((PhEvent_t *)ebuf);
+		if ((ebuf = realloc(ebuf, esize)) == NULL)
+			return -1;
+	}
+}
+#else
 static int photon(block)
 int block;
 {
@@ -401,7 +485,7 @@ int block;
 			return 0;
 		r = PhEventRead(pid, ebuf, esize);
 		if (r == Ph_EVENT_MSG) {
-			PtEventHandler((PhEvent_t *)ebuf);
+			handle();
 			return 1;
 		}
 		if (r == Ph_RESIZE_MSG) {	/* the event waits in Photon */
@@ -415,6 +499,7 @@ int block;
 		Reply(pid, 0, 0);
 	}
 }
+#endif
 
 int g_event(e, wait)
 Event *e;
@@ -443,6 +528,14 @@ int wait;
 		if (r)
 			continue;
 		PtFlush();		/* draws the damaged parts */
+		if (again && raw) {
+			/* what went while the window still had its old size,
+			 * or was not open yet (QNX 6.3 and 6.4 give no
+			 * expose then), is lost, but shown has it */
+			again = 0;
+			flush(0, 0, fbw, fbh, 1);
+			PgFlush();
+		}
 		if (qh != qt)
 			continue;
 		if (!wait || (wait == 2 && i > 10))

@@ -166,6 +166,9 @@ extern char ident[];
 #ifdef QNX4			/* QNX 4.25 in LEMU (mkqnx4) */
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
+#ifdef QNX6			/* QNX 6.0 to 6.5 in LEMU (mkqnx6) */
+#define DEFURL "http://10.0.2.2:8080/"
+#endif
 #ifdef MINIXST			/* Minix 2.0 on the Atari ST in Hatari (mkminixst) */
 #define DEFURL "http://10.0.2.2:8080/"
 #endif
@@ -318,6 +321,15 @@ extern char ident[];
 #endif
 #ifdef QNX4
 #define SYSID "@(#)Archaic for qnx4"
+#endif
+/* QNX 6 (mkqnx6): one program for 6.0 (libph.so.1), one for 6.1 to 6.5
+ * (built on 6.1: libph.so.2, which the later ones have too) */
+#ifdef QNX6
+#ifdef QNX60
+#define SYSID "@(#)Archaic for qnx60"
+#else
+#define SYSID "@(#)Archaic for qnx6"
+#endif
 #endif
 #ifdef ASV
 #define SYSID "@(#)Archaic for asv"
